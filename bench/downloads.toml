@@ -1,0 +1,13 @@
+# Models and datasets Oculyx may download, with size, checksum and licence.
+# Nothing here is fetched without `oculyx-bench fetch --yes`. Entries are added only after
+# the owner has approved the plan (see docs/DOWNLOAD_PLAN.md). Hosts are restricted to an
+# allowlist in oculyx/bench/fetch.py.
+#
+# [[item]]
+# id = "example"
+# kind = "model"            # model | dataset | binary
+# url = "https://huggingface.co/<org>/<repo>/resolve/<commit-sha>/<file>"
+# dest = "models/<name>"    # relative to data/
+# size_bytes = 0
+# sha256 = "<64 hex characters>"
+# license = "Apache-2.0"

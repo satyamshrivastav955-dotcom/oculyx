@@ -1,0 +1,7 @@
+{
+  "suite": "synthetic",
+  "system": "toy-bgsub",
+  "note": "Synthetic smoke gate: catches harness and metric regressions only. Not evidence about real-world accuracy.",
+  "min": {"overall.precision": 0.9, "overall.recall": 0.9, "overall.f1": 0.9},
+  "max": {"overall.fp_per_camera_day": 0.0}
+}
