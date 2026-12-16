@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Everything downloaded, recorded or generated lives here and never enters git.
+data/
+# Local recordings must never be committed, wherever they are put.
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.npz
+# Model weights
+*.pt
+*.onnx
+*.engine
+*.gguf
+*.safetensors
+# Local-only configuration and secrets
+.env
+*.local.toml
+oculyx.toml
+# Benchmark outputs (committed baselines live in bench/baselines)
+bench/results/
+# Node (later phases)
+node_modules/
+.astro/
