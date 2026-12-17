@@ -11,3 +11,1023 @@
 # size_bytes = 0
 # sha256 = "<64 hex characters>"
 # license = "Apache-2.0"
+
+[[item]]
+id = "Qwen/Qwen3-VL-2B-Instruct-GGUF/Qwen3VL-2B-Instruct-Q4_K_M.gguf"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/Qwen3VL-2B-Instruct-Q4_K_M.gguf"
+dest = "models/qwen3-vl-2b-gguf/Qwen3VL-2B-Instruct-Q4_K_M.gguf"
+size_bytes = 1107409952
+sha256 = "089d75c52f4b7ffc56ba998ffc50aae89fcafc755f9e7208aacca281dca6c2ae"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-2B-Instruct-GGUF@52d6c8ffea26"
+
+[[item]]
+id = "Qwen/Qwen3-VL-2B-Instruct-GGUF/mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf"
+dest = "models/qwen3-vl-2b-gguf/mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf"
+size_bytes = 445053216
+sha256 = "f9a68fabba69c3b81e153367b2c7521030b0fa8bb0de400c9599c8e6725f9c82"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-2B-Instruct-GGUF@52d6c8ffea26"
+
+[[item]]
+id = "Qwen/Qwen3-VL-4B-Instruct-GGUF/Qwen3VL-4B-Instruct-Q4_K_M.gguf"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/1cd86afb9a95c410a6038ab3b40d8b578c892266/Qwen3VL-4B-Instruct-Q4_K_M.gguf"
+dest = "models/qwen3-vl-4b-gguf/Qwen3VL-4B-Instruct-Q4_K_M.gguf"
+size_bytes = 2497281664
+sha256 = "66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-4B-Instruct-GGUF@1cd86afb9a95"
+
+[[item]]
+id = "Qwen/Qwen3-VL-4B-Instruct-GGUF/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/1cd86afb9a95c410a6038ab3b40d8b578c892266/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"
+dest = "models/qwen3-vl-4b-gguf/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"
+size_bytes = 453974304
+sha256 = "30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-4B-Instruct-GGUF@1cd86afb9a95"
+
+[[item]]
+id = "ggml-org/gemma-4-E2B-it-GGUF/gemma-4-E2B-it-Q4_0.gguf"
+kind = "model"
+url = "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/6938c58e698502037401a5f19f6905f2fb2f7dee/gemma-4-E2B-it-Q4_0.gguf"
+dest = "models/gemma-4-e2b-gguf/gemma-4-E2B-it-Q4_0.gguf"
+size_bytes = 2841481184
+sha256 = "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52"
+license = "apache-2.0"
+notes = "ggml-org/gemma-4-E2B-it-GGUF@6938c58e6985"
+
+[[item]]
+id = "ggml-org/gemma-4-E2B-it-GGUF/mmproj-gemma-4-E2B-it-Q8_0.gguf"
+kind = "model"
+url = "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/6938c58e698502037401a5f19f6905f2fb2f7dee/mmproj-gemma-4-E2B-it-Q8_0.gguf"
+dest = "models/gemma-4-e2b-gguf/mmproj-gemma-4-E2B-it-Q8_0.gguf"
+size_bytes = 557368064
+sha256 = "9406f99c16d68cda4f1f0552192dcc99021ea1fc6d2fd50b1dc3ccf30d04b292"
+license = "apache-2.0"
+notes = "ggml-org/gemma-4-E2B-it-GGUF@6938c58e6985"
+
+[[item]]
+id = "ggml-org/SmolVLM2-2.2B-Instruct-GGUF/SmolVLM2-2.2B-Instruct-Q4_K_M.gguf"
+kind = "model"
+url = "https://huggingface.co/ggml-org/SmolVLM2-2.2B-Instruct-GGUF/resolve/1bc3c9f74ceafd4c8d4411cc9cf188bba3798f91/SmolVLM2-2.2B-Instruct-Q4_K_M.gguf"
+dest = "models/smolvlm2-2b-gguf/SmolVLM2-2.2B-Instruct-Q4_K_M.gguf"
+size_bytes = 1112602656
+sha256 = "0cf76814555b8665149075b74ab6b5c1d428ea1d3d01c1918c12012e8d7c9f58"
+license = "apache-2.0"
+notes = "ggml-org/SmolVLM2-2.2B-Instruct-GGUF@1bc3c9f74cea"
+
+[[item]]
+id = "ggml-org/SmolVLM2-2.2B-Instruct-GGUF/mmproj-SmolVLM2-2.2B-Instruct-Q8_0.gguf"
+kind = "model"
+url = "https://huggingface.co/ggml-org/SmolVLM2-2.2B-Instruct-GGUF/resolve/1bc3c9f74ceafd4c8d4411cc9cf188bba3798f91/mmproj-SmolVLM2-2.2B-Instruct-Q8_0.gguf"
+dest = "models/smolvlm2-2b-gguf/mmproj-SmolVLM2-2.2B-Instruct-Q8_0.gguf"
+size_bytes = 592523200
+sha256 = "ae07ea1facd07dd3230c4483b63e8cda96c6944ad2481f33d531f79e892dd024"
+license = "apache-2.0"
+notes = "ggml-org/SmolVLM2-2.2B-Instruct-GGUF@1bc3c9f74cea"
+
+[[item]]
+id = "Qwen/Qwen3-VL-2B-Instruct/chat_template.json"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct/resolve/89644892e4d85e24eaac8bacfd4f463576704203/chat_template.json"
+dest = "models/qwen3-vl-2b-hf/chat_template.json"
+size_bytes = 5502
+git_sha1 = "e49e75bdda104c8de941eb20e0b3765184fb27bc"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-2B-Instruct@89644892e4d8"
+
+[[item]]
+id = "Qwen/Qwen3-VL-2B-Instruct/config.json"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct/resolve/89644892e4d85e24eaac8bacfd4f463576704203/config.json"
+dest = "models/qwen3-vl-2b-hf/config.json"
+size_bytes = 1505
+git_sha1 = "0cd8c646eb55794594b14fefcd1d3acea5cc000f"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-2B-Instruct@89644892e4d8"
+
+[[item]]
+id = "Qwen/Qwen3-VL-2B-Instruct/generation_config.json"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct/resolve/89644892e4d85e24eaac8bacfd4f463576704203/generation_config.json"
+dest = "models/qwen3-vl-2b-hf/generation_config.json"
+size_bytes = 269
+git_sha1 = "7bb37933d2d86e4ceaabcc6540be989658f238e9"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-2B-Instruct@89644892e4d8"
+
+[[item]]
+id = "Qwen/Qwen3-VL-2B-Instruct/merges.txt"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct/resolve/89644892e4d85e24eaac8bacfd4f463576704203/merges.txt"
+dest = "models/qwen3-vl-2b-hf/merges.txt"
+size_bytes = 1671839
+git_sha1 = "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-2B-Instruct@89644892e4d8"
+
+[[item]]
+id = "Qwen/Qwen3-VL-2B-Instruct/model.safetensors"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct/resolve/89644892e4d85e24eaac8bacfd4f463576704203/model.safetensors"
+dest = "models/qwen3-vl-2b-hf/model.safetensors"
+size_bytes = 4255140312
+sha256 = "7de1838c87a5349b016c26a1c3f7d2bc400a3d485f95ef39a7059ffd734977a0"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-2B-Instruct@89644892e4d8"
+
+[[item]]
+id = "Qwen/Qwen3-VL-2B-Instruct/preprocessor_config.json"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct/resolve/89644892e4d85e24eaac8bacfd4f463576704203/preprocessor_config.json"
+dest = "models/qwen3-vl-2b-hf/preprocessor_config.json"
+size_bytes = 390
+git_sha1 = "2ea84a437d448ff71b08df68fdd949d5cc4ebb64"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-2B-Instruct@89644892e4d8"
+
+[[item]]
+id = "Qwen/Qwen3-VL-2B-Instruct/tokenizer.json"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct/resolve/89644892e4d85e24eaac8bacfd4f463576704203/tokenizer.json"
+dest = "models/qwen3-vl-2b-hf/tokenizer.json"
+size_bytes = 7032403
+git_sha1 = "c6cc1014128b19d1fc46b1d30a23e3b1d35db421"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-2B-Instruct@89644892e4d8"
+
+[[item]]
+id = "Qwen/Qwen3-VL-2B-Instruct/tokenizer_config.json"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct/resolve/89644892e4d85e24eaac8bacfd4f463576704203/tokenizer_config.json"
+dest = "models/qwen3-vl-2b-hf/tokenizer_config.json"
+size_bytes = 10868
+git_sha1 = "d3d3763207692c78780f4bf42d4dadf49a5c8012"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-2B-Instruct@89644892e4d8"
+
+[[item]]
+id = "Qwen/Qwen3-VL-2B-Instruct/video_preprocessor_config.json"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct/resolve/89644892e4d85e24eaac8bacfd4f463576704203/video_preprocessor_config.json"
+dest = "models/qwen3-vl-2b-hf/video_preprocessor_config.json"
+size_bytes = 385
+git_sha1 = "3ba673a5ad7d4d13f54155ecd38b2a94a6dac8fe"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-2B-Instruct@89644892e4d8"
+
+[[item]]
+id = "Qwen/Qwen3-VL-2B-Instruct/vocab.json"
+kind = "model"
+url = "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct/resolve/89644892e4d85e24eaac8bacfd4f463576704203/vocab.json"
+dest = "models/qwen3-vl-2b-hf/vocab.json"
+size_bytes = 2776833
+git_sha1 = "4783fe10ac3adce15ac8f358ef5462739852c569"
+license = "apache-2.0"
+notes = "Qwen/Qwen3-VL-2B-Instruct@89644892e4d8"
+
+[[item]]
+id = "simplexsigil2/omnifall/CONFIGS.md"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/CONFIGS.md"
+dest = "datasets/omnifall/CONFIGS.md"
+size_bytes = 4402
+git_sha1 = "967b1f5cb7a030d7ac15f89073ab224881519639"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/KNOWN_PITFALLS.md"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/KNOWN_PITFALLS.md"
+dest = "datasets/omnifall/KNOWN_PITFALLS.md"
+size_bytes = 2226
+git_sha1 = "cd59a96c3792d0fe2ce4940dd7fa98eb03280322"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/LABELS.md"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/LABELS.md"
+dest = "datasets/omnifall/LABELS.md"
+size_bytes = 4283
+git_sha1 = "bbb18255c0733042f10993842d8ba3bcb5803490"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/README.md"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/README.md"
+dest = "datasets/omnifall/README.md"
+size_bytes = 99762
+git_sha1 = "2374ae46a429f270d77e6ca31c6b1a325f0a7e36"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/STRUCTURE.md"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/STRUCTURE.md"
+dest = "datasets/omnifall/STRUCTURE.md"
+size_bytes = 5478
+git_sha1 = "a3af03dd8e4fb6765c8beeada119831394936ebe"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/labels/GMDCSA24.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/labels/GMDCSA24.csv"
+dest = "datasets/omnifall/labels/GMDCSA24.csv"
+size_bytes = 19737
+git_sha1 = "d24fe2056af80bc445c3cf1aa6c67c73ebcbee10"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/labels/OOPS.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/labels/OOPS.csv"
+dest = "datasets/omnifall/labels/OOPS.csv"
+size_bytes = 320126
+git_sha1 = "a2621e467056b922fa5896057af1e0fd589603b8"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/labels/caucafall.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/labels/caucafall.csv"
+dest = "datasets/omnifall/labels/caucafall.csv"
+size_bytes = 11425
+git_sha1 = "b69e017f2b72139f4247cbeef9ea7ada421319dc"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/labels/cmdfall.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/labels/cmdfall.csv"
+dest = "datasets/omnifall/labels/cmdfall.csv"
+size_bytes = 1972075
+git_sha1 = "7782b8aa7ed77209c3d0948a4bad9313d9699345"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/labels/edf.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/labels/edf.csv"
+dest = "datasets/omnifall/labels/edf.csv"
+size_bytes = 31361
+git_sha1 = "8c38bdd291d753cf8fd8603fd60de06cb802dac5"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/labels/label2id.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/labels/label2id.csv"
+dest = "datasets/omnifall/labels/label2id.csv"
+size_bytes = 172
+git_sha1 = "679e10d711d4d4879249afaffeb3d7b831d85c37"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/labels/le2i.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/labels/le2i.csv"
+dest = "datasets/omnifall/labels/le2i.csv"
+size_bytes = 43510
+git_sha1 = "a6cbf52fd1622bc47220aa6df9707e0dd28fb632"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/labels/mcfd.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/labels/mcfd.csv"
+dest = "datasets/omnifall/labels/mcfd.csv"
+size_bytes = 68256
+git_sha1 = "66b9d471eb352472b987292e1836159a38e4d6d4"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/labels/occu.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/labels/occu.csv"
+dest = "datasets/omnifall/labels/occu.csv"
+size_bytes = 28096
+git_sha1 = "705c043882e77f8684bf8eb7d95bdc8cfafd6ffa"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/labels/of-syn.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/labels/of-syn.csv"
+dest = "datasets/omnifall/labels/of-syn.csv"
+size_bytes = 2722580
+git_sha1 = "468175fef0593ab246f4b74e999c6bb2e81bcfe1"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/labels/up_fall.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/labels/up_fall.csv"
+dest = "datasets/omnifall/labels/up_fall.csv"
+size_bytes = 209431
+git_sha1 = "c207b802855972b97ea3bdeaf6a2a028fc7e3c94"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/OOPS/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/OOPS/test.csv"
+dest = "datasets/omnifall/splits/cs/OOPS/test.csv"
+size_bytes = 39155
+git_sha1 = "016ff431d2aca9ecc08adb4ec5fa6b3564b1adc5"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/OOPS/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/OOPS/train.csv"
+dest = "datasets/omnifall/splits/cs/OOPS/train.csv"
+size_bytes = 11263
+git_sha1 = "9d42b9c4c5c9d6d282c006f80a94cab8f5946f01"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/OOPS/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/OOPS/val.csv"
+dest = "datasets/omnifall/splits/cs/OOPS/val.csv"
+size_bytes = 5129
+git_sha1 = "0f3e88de932e5ff88734a16c0bd852b5aee8112d"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/caucafall/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/caucafall/test.csv"
+dest = "datasets/omnifall/splits/cs/caucafall/test.csv"
+size_bytes = 311
+git_sha1 = "24207b15579058ee6289a39a77823506dc126850"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/caucafall/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/caucafall/train.csv"
+dest = "datasets/omnifall/splits/cs/caucafall/train.csv"
+size_bytes = 1153
+git_sha1 = "460db2c38c937957baa39d60ddc48046c7b3462e"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/caucafall/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/caucafall/val.csv"
+dest = "datasets/omnifall/splits/cs/caucafall/val.csv"
+size_bytes = 154
+git_sha1 = "e084c21e14832f50a78183d94da8ef76df80f0fd"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/cmdfall/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/cmdfall/test.csv"
+dest = "datasets/omnifall/splits/cs/cmdfall/test.csv"
+size_bytes = 2427
+git_sha1 = "68ac0622f8875a78df3331096af30c1ead3ecab0"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/cmdfall/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/cmdfall/train.csv"
+dest = "datasets/omnifall/splits/cs/cmdfall/train.csv"
+size_bytes = 2930
+git_sha1 = "20e323c18c81e5ed23bb83ab15d524e471626741"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/cmdfall/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/cmdfall/val.csv"
+dest = "datasets/omnifall/splits/cs/cmdfall/val.csv"
+size_bytes = 649
+git_sha1 = "e4187a4c4e1418f2c29f05e9006cc962d1221cc8"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/edf/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/edf/test.csv"
+dest = "datasets/omnifall/splits/cs/edf/test.csv"
+size_bytes = 69
+git_sha1 = "d207a0e1a1a27361b7f6a819f10e932252262976"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/edf/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/edf/train.csv"
+dest = "datasets/omnifall/splits/cs/edf/train.csv"
+size_bytes = 209
+git_sha1 = "c8df8eefd2210381d957e15030852eb8aac651cd"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/edf/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/edf/val.csv"
+dest = "datasets/omnifall/splits/cs/edf/val.csv"
+size_bytes = 81
+git_sha1 = "1dabef4bae257e020932983ffffb353cc8c91416"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/gmdcsa24/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/gmdcsa24/test.csv"
+dest = "datasets/omnifall/splits/cs/gmdcsa24/test.csv"
+size_bytes = 651
+git_sha1 = "2689508db217ed1ea526e50802399e654d6b1758"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/gmdcsa24/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/gmdcsa24/train.csv"
+dest = "datasets/omnifall/splits/cs/gmdcsa24/train.csv"
+size_bytes = 1317
+git_sha1 = "4a43bb263d8c20ece4e36fa0e77a753f97f40fd8"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/gmdcsa24/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/gmdcsa24/val.csv"
+dest = "datasets/omnifall/splits/cs/gmdcsa24/val.csv"
+size_bytes = 846
+git_sha1 = "e255688aa4928512b22fa047fc82ba78997d6ce5"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/le2i/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/le2i/test.csv"
+dest = "datasets/omnifall/splits/cs/le2i/test.csv"
+size_bytes = 775
+git_sha1 = "39e11794750e013e5593f1ffad861273e9620d7a"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/le2i/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/le2i/train.csv"
+dest = "datasets/omnifall/splits/cs/le2i/train.csv"
+size_bytes = 2666
+git_sha1 = "5ce22df9253de860b9c895dd064f93a5b9ceacf1"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/le2i/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/le2i/val.csv"
+dest = "datasets/omnifall/splits/cs/le2i/val.csv"
+size_bytes = 360
+git_sha1 = "2767214a41929a87aef43531473c410d1bb95eee"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/mcfd/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/mcfd/test.csv"
+dest = "datasets/omnifall/splits/cs/mcfd/test.csv"
+size_bytes = 5
+git_sha1 = "e7a8fd4d0a8d87356d50e1f950a5be802aa2b1a3"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/mcfd/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/mcfd/train.csv"
+dest = "datasets/omnifall/splits/cs/mcfd/train.csv"
+size_bytes = 2501
+git_sha1 = "51ec7989ae38cc7b0136c9e1d178ad37d32baeb7"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/mcfd/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/mcfd/val.csv"
+dest = "datasets/omnifall/splits/cs/mcfd/val.csv"
+size_bytes = 5
+git_sha1 = "e7a8fd4d0a8d87356d50e1f950a5be802aa2b1a3"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/occu/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/occu/test.csv"
+dest = "datasets/omnifall/splits/cs/occu/test.csv"
+size_bytes = 77
+git_sha1 = "d35b9afd7a494d5c3503193fb18e3dfe159aa88c"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/occu/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/occu/train.csv"
+dest = "datasets/omnifall/splits/cs/occu/train.csv"
+size_bytes = 209
+git_sha1 = "7793ad3b0c599a6777e15697c1f67ab72fbfd329"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/occu/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/occu/val.csv"
+dest = "datasets/omnifall/splits/cs/occu/val.csv"
+size_bytes = 77
+git_sha1 = "ce25c1b7e2f5ea6f7eed19b9a844b58555a77ec5"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/up_fall/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/up_fall/test.csv"
+dest = "datasets/omnifall/splits/cs/up_fall/test.csv"
+size_bytes = 15413
+git_sha1 = "c228db8aea961c1bebc601a295faf4e18058ea0a"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/up_fall/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/up_fall/train.csv"
+dest = "datasets/omnifall/splits/cs/up_fall/train.csv"
+size_bytes = 57615
+git_sha1 = "5b58a3007a551853f23ae6b2fd48c69b6c0c8065"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cs/up_fall/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cs/up_fall/val.csv"
+dest = "datasets/omnifall/splits/cs/up_fall/val.csv"
+size_bytes = 3923
+git_sha1 = "7edc1d09beec192eba8e6f07b6c2f5712f8149e7"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/OOPS/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/OOPS/test.csv"
+dest = "datasets/omnifall/splits/cv/OOPS/test.csv"
+size_bytes = 39155
+git_sha1 = "016ff431d2aca9ecc08adb4ec5fa6b3564b1adc5"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/OOPS/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/OOPS/train.csv"
+dest = "datasets/omnifall/splits/cv/OOPS/train.csv"
+size_bytes = 11263
+git_sha1 = "9d42b9c4c5c9d6d282c006f80a94cab8f5946f01"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/OOPS/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/OOPS/val.csv"
+dest = "datasets/omnifall/splits/cv/OOPS/val.csv"
+size_bytes = 5129
+git_sha1 = "0f3e88de932e5ff88734a16c0bd852b5aee8112d"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/caucafall/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/caucafall/test.csv"
+dest = "datasets/omnifall/splits/cv/caucafall/test.csv"
+size_bytes = 5
+git_sha1 = "e7a8fd4d0a8d87356d50e1f950a5be802aa2b1a3"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/caucafall/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/caucafall/train.csv"
+dest = "datasets/omnifall/splits/cv/caucafall/train.csv"
+size_bytes = 1661
+git_sha1 = "af1b4df77e165caee5753ff0e56499f360d08954"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/caucafall/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/caucafall/val.csv"
+dest = "datasets/omnifall/splits/cv/caucafall/val.csv"
+size_bytes = 5
+git_sha1 = "e7a8fd4d0a8d87356d50e1f950a5be802aa2b1a3"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/cmdfall/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/cmdfall/test.csv"
+dest = "datasets/omnifall/splits/cv/cmdfall/test.csv"
+size_bytes = 3437
+git_sha1 = "cd845e255e4b8497a38ed6afe276f234d215f56a"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/cmdfall/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/cmdfall/train.csv"
+dest = "datasets/omnifall/splits/cv/cmdfall/train.csv"
+size_bytes = 848
+git_sha1 = "17cff9f5ec74683ce54381d1f623dbfbc00ae3de"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/cmdfall/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/cmdfall/val.csv"
+dest = "datasets/omnifall/splits/cv/cmdfall/val.csv"
+size_bytes = 863
+git_sha1 = "d5f4803982ee006e9a602bef0ba8fa0e3fa2ae39"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/edf/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/edf/test.csv"
+dest = "datasets/omnifall/splits/cv/edf/test.csv"
+size_bytes = 177
+git_sha1 = "4f782673c4c542faa43fca4f1367ca43d7620d3b"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/edf/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/edf/train.csv"
+dest = "datasets/omnifall/splits/cv/edf/train.csv"
+size_bytes = 177
+git_sha1 = "49752b0bac8248b29b35475afddaa97b3792f83a"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/edf/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/edf/val.csv"
+dest = "datasets/omnifall/splits/cv/edf/val.csv"
+size_bytes = 177
+git_sha1 = "4f782673c4c542faa43fca4f1367ca43d7620d3b"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/gmdcsa24/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/gmdcsa24/test.csv"
+dest = "datasets/omnifall/splits/cv/gmdcsa24/test.csv"
+size_bytes = 651
+git_sha1 = "2689508db217ed1ea526e50802399e654d6b1758"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/gmdcsa24/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/gmdcsa24/train.csv"
+dest = "datasets/omnifall/splits/cv/gmdcsa24/train.csv"
+size_bytes = 1598
+git_sha1 = "722b084ea2cddc372879abb192ca2d4630dcb1f4"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/gmdcsa24/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/gmdcsa24/val.csv"
+dest = "datasets/omnifall/splits/cv/gmdcsa24/val.csv"
+size_bytes = 565
+git_sha1 = "f7499e966e2eebba2d63a839408bfa7060dbd4d8"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/le2i/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/le2i/test.csv"
+dest = "datasets/omnifall/splits/cv/le2i/test.csv"
+size_bytes = 1016
+git_sha1 = "dcaeca7f00a2af9d5864478b87a9326faabbd0d6"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/le2i/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/le2i/train.csv"
+dest = "datasets/omnifall/splits/cv/le2i/train.csv"
+size_bytes = 2261
+git_sha1 = "b6c83defc7f2ee70c91e887307355454c06e5f73"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/le2i/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/le2i/val.csv"
+dest = "datasets/omnifall/splits/cv/le2i/val.csv"
+size_bytes = 524
+git_sha1 = "753ebcef184dffba8c48676c6a0d6b46ecd945ca"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/mcfd/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/mcfd/test.csv"
+dest = "datasets/omnifall/splits/cv/mcfd/test.csv"
+size_bytes = 1877
+git_sha1 = "4998820aee65d4a88ed79a08a2079196ea84cb45"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/mcfd/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/mcfd/train.csv"
+dest = "datasets/omnifall/splits/cv/mcfd/train.csv"
+size_bytes = 317
+git_sha1 = "bec7972061492be5e3207b5b660c086cf6eed0d3"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/mcfd/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/mcfd/val.csv"
+dest = "datasets/omnifall/splits/cv/mcfd/val.csv"
+size_bytes = 317
+git_sha1 = "3b529dc01a7033b1457d76b3f14c79c7e19bd47b"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/occu/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/occu/test.csv"
+dest = "datasets/omnifall/splits/cv/occu/test.csv"
+size_bytes = 179
+git_sha1 = "8a181397e1f7b1c2860dad749e2bb0490abe483b"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/occu/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/occu/train.csv"
+dest = "datasets/omnifall/splits/cv/occu/train.csv"
+size_bytes = 179
+git_sha1 = "8502d76762e5a38a0f21ec45073fa4b7364b80ed"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/occu/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/occu/val.csv"
+dest = "datasets/omnifall/splits/cv/occu/val.csv"
+size_bytes = 179
+git_sha1 = "8a181397e1f7b1c2860dad749e2bb0490abe483b"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/up_fall/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/up_fall/test.csv"
+dest = "datasets/omnifall/splits/cv/up_fall/test.csv"
+size_bytes = 32596
+git_sha1 = "043f24c31befcea50cf7fbdf0c0d5728c617bf71"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/up_fall/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/up_fall/train.csv"
+dest = "datasets/omnifall/splits/cv/up_fall/train.csv"
+size_bytes = 32690
+git_sha1 = "473bc45aa44bfa8946350e965b72747ead138f20"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/cv/up_fall/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/cv/up_fall/val.csv"
+dest = "datasets/omnifall/splits/cv/up_fall/val.csv"
+size_bytes = 32690
+git_sha1 = "473bc45aa44bfa8946350e965b72747ead138f20"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/syn/cross_age/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/syn/cross_age/test.csv"
+dest = "datasets/omnifall/splits/syn/cross_age/test.csv"
+size_bytes = 133205
+git_sha1 = "54db8b6334936ab1dc28ac94dcf662a5510e5bbe"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/syn/cross_age/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/syn/cross_age/train.csv"
+dest = "datasets/omnifall/splits/syn/cross_age/train.csv"
+size_bytes = 88805
+git_sha1 = "4ffd55cfb7dccaae9d80bdde43fdc91ac43f11db"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/syn/cross_age/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/syn/cross_age/val.csv"
+dest = "datasets/omnifall/splits/syn/cross_age/val.csv"
+size_bytes = 44405
+git_sha1 = "b05f034d1d1b28315fd20ec24d5f2b4d74122fe1"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/syn/cross_bmi/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/syn/cross_bmi/test.csv"
+dest = "datasets/omnifall/splits/syn/cross_bmi/test.csv"
+size_bytes = 65717
+git_sha1 = "5b76b65c8e55c11e6457a2c8528df983b1b8efbc"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/syn/cross_bmi/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/syn/cross_bmi/train.csv"
+dest = "datasets/omnifall/splits/syn/cross_bmi/train.csv"
+size_bytes = 134877
+git_sha1 = "e8836c174ef5adbccad935dc8a14ba8230161e50"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/syn/cross_bmi/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/syn/cross_bmi/val.csv"
+dest = "datasets/omnifall/splits/syn/cross_bmi/val.csv"
+size_bytes = 65821
+git_sha1 = "342b5522b878a926b83e24fd37bf8280f166764c"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/syn/cross_ethnicity/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/syn/cross_ethnicity/test.csv"
+dest = "datasets/omnifall/splits/syn/cross_ethnicity/test.csv"
+size_bytes = 112526
+git_sha1 = "64d827745fe7142553a6d6573548f10b96bdda6a"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/syn/cross_ethnicity/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/syn/cross_ethnicity/train.csv"
+dest = "datasets/omnifall/splits/syn/cross_ethnicity/train.csv"
+size_bytes = 115121
+git_sha1 = "c4cea60078147fd1753fdc6b9263cbffb6413b47"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/syn/cross_ethnicity/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/syn/cross_ethnicity/val.csv"
+dest = "datasets/omnifall/splits/syn/cross_ethnicity/val.csv"
+size_bytes = 38768
+git_sha1 = "4f5c4aece1d12581c7b5081932140e399c2e94a6"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/syn/random/test.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/syn/random/test.csv"
+dest = "datasets/omnifall/splits/syn/random/test.csv"
+size_bytes = 27778
+git_sha1 = "37e1d02db98cb3cd918ec201c3ffced16011495b"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/syn/random/train.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/syn/random/train.csv"
+dest = "datasets/omnifall/splits/syn/random/train.csv"
+size_bytes = 222750
+git_sha1 = "4121d4d630c3b3932c869d316b95a11fdc239007"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/splits/syn/random/val.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/splits/syn/random/val.csv"
+dest = "datasets/omnifall/splits/syn/random/val.csv"
+size_bytes = 27890
+git_sha1 = "de57724a8c77ffbb6966f436e96e2ac1ef7b104f"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/statistics.md"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/statistics.md"
+dest = "datasets/omnifall/statistics.md"
+size_bytes = 2867
+git_sha1 = "a5c0c17c7712da6e3ca92b5e4a742e46672be01c"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "simplexsigil2/omnifall/videos/metadata.csv"
+kind = "dataset"
+url = "https://huggingface.co/datasets/simplexsigil2/omnifall/resolve/83572a37b9e3081df8c06a56874b1d1f2a19386c/videos/metadata.csv"
+dest = "datasets/omnifall/videos/metadata.csv"
+size_bytes = 1562052
+git_sha1 = "1fec00b96ea43510f6cbcc97fdcf460f0076baca"
+license = "cc-by-nc-4.0"
+notes = "simplexsigil2/omnifall@83572a37b9e3"

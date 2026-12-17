@@ -2,7 +2,9 @@
 
 Rules enforced here, not left to discipline:
   * only hosts on the allowlist, including every redirect hop;
-  * an entry must carry a sha256 and a size, and both are verified;
+  * an entry must carry a size and a checksum, and both are verified. The checksum is the
+    sha256 for large (LFS) files, or the git blob sha1 for small non-LFS files, which is the
+    only content hash Hugging Face publishes for those;
   * nothing is fetched without --yes, and the plan (size, licence) is printed first;
   * files land under data/ (gitignored) and are written atomically.
 """
@@ -37,8 +39,9 @@ class Item:
     url: str
     dest: str
     size_bytes: int
-    sha256: str
     license: str
+    sha256: str = ""
+    git_sha1: str = ""
     notes: str = ""
 
 
@@ -64,20 +67,38 @@ def load_items(manifest: Path) -> list[Item]:
             url=entry["url"],
             dest=entry["dest"],
             size_bytes=int(entry["size_bytes"]),
-            sha256=entry["sha256"].lower(),
+            sha256=entry.get("sha256", "").lower(),
+            git_sha1=entry.get("git_sha1", "").lower(),
             license=entry["license"],
             notes=entry.get("notes", ""),
         )
         if not host_allowed(item.url):
             raise FetchError(f"{item.id}: host of {item.url} is not on the allowlist")
-        if len(item.sha256) != 64:
+        if bool(item.sha256) == bool(item.git_sha1):
+            raise FetchError(f"{item.id}: give exactly one of sha256 or git_sha1")
+        if item.sha256 and len(item.sha256) != 64:
             raise FetchError(f"{item.id}: sha256 must be 64 hex characters")
+        if item.git_sha1 and len(item.git_sha1) != 40:
+            raise FetchError(f"{item.id}: git_sha1 must be 40 hex characters")
         items.append(item)
     return items
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
+def _new_digest(item: Item, size: int):
+    """The hash named by the manifest. A git blob hash covers a 'blob <size>' header too."""
+    if item.sha256:
+        return hashlib.sha256()
+    digest = hashlib.sha1(usedforsecurity=False)  # noqa: S324 - git object id, verified for integrity only
+    digest.update(f"blob {size}\x00".encode())
+    return digest
+
+
+def _expected(item: Item) -> str:
+    return item.sha256 or item.git_sha1
+
+
+def file_digest(path: Path, item: Item) -> str:
+    digest = _new_digest(item, path.stat().st_size)
     with path.open("rb") as fh:
         while chunk := fh.read(CHUNK):
             digest.update(chunk)
@@ -93,13 +114,13 @@ class _AllowlistedRedirects(urllib.request.HTTPRedirectHandler):
 
 def fetch(item: Item, data_dir: Path) -> Path:
     dest = data_dir / item.dest
-    if dest.exists() and sha256_file(dest) == item.sha256:
+    if dest.exists() and file_digest(dest, item) == _expected(item):
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     partial = dest.with_suffix(dest.suffix + ".part")
 
     opener = urllib.request.build_opener(_AllowlistedRedirects)
-    digest, written = hashlib.sha256(), 0
+    digest, written = _new_digest(item, item.size_bytes), 0
     with opener.open(item.url, timeout=60) as resp, partial.open("wb") as out:  # noqa: S310
         while chunk := resp.read(CHUNK):
             out.write(chunk)
@@ -111,9 +132,9 @@ def fetch(item: Item, data_dir: Path) -> Path:
     if written != item.size_bytes:
         partial.unlink(missing_ok=True)
         raise FetchError(f"{item.id}: expected {item.size_bytes} bytes, got {written}")
-    if digest.hexdigest() != item.sha256:
+    if digest.hexdigest() != _expected(item):
         partial.unlink(missing_ok=True)
-        raise FetchError(f"{item.id}: sha256 mismatch (file discarded)")
+        raise FetchError(f"{item.id}: checksum mismatch (file discarded)")
     partial.replace(dest)
     return dest
 
@@ -123,6 +144,6 @@ def verify(item: Item, data_dir: Path) -> str:
     path = data_dir / item.dest
     if not path.exists():
         return "missing"
-    if path.stat().st_size != item.size_bytes or sha256_file(path) != item.sha256:
+    if path.stat().st_size != item.size_bytes or file_digest(path, item) != _expected(item):
         return "corrupt"
     return "ok"

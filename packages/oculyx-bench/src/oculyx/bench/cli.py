@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from oculyx.bench import fetch as fetch_mod
-from oculyx.bench import gate, synthetic
+from oculyx.bench import gate, pin_hf, synthetic
 from oculyx.bench.runner import format_markdown, run_suite, write_results
 from oculyx.bench.schema import LabelError, load_suite
 from oculyx.bench.systems import NullSystem, ToyEventBaseline
@@ -89,6 +89,23 @@ def cmd_fetch(args) -> int:
     return 0
 
 
+def cmd_pin_hf(args) -> int:
+    info = pin_hf.fetch_repo_info(args.repo, args.type)
+    entries = pin_hf.build_entries(
+        info, args.repo, args.type, args.include, args.dest, args.license, args.id_prefix or args.repo
+    )
+    text = pin_hf.to_toml(entries)
+    total = sum(e["size_bytes"] for e in entries)
+    print(f"{len(entries)} files, {total / 1e6:.1f} MB, revision {info['sha']}", file=sys.stderr)
+    if args.append:
+        with args.manifest.open("a", encoding="utf-8", newline="\n") as fh:
+            fh.write("\n" + text)
+        print(f"appended to {args.manifest}", file=sys.stderr)
+    else:
+        print(text)
+    return 0
+
+
 def cmd_verify(args) -> int:
     bad = 0
     for item in fetch_mod.load_items(args.manifest):
@@ -135,6 +152,17 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("ids", nargs="*")
             p.add_argument("--yes", action="store_true")
         p.set_defaults(func=func)
+
+    pin = sub.add_parser("pin-hf", help="print or append pinned manifest entries for a HF repo")
+    pin.add_argument("repo", help="e.g. Qwen/Qwen3-VL-2B-Instruct")
+    pin.add_argument("--type", choices=["model", "dataset"], default="model")
+    pin.add_argument("--include", action="append", required=True, help="glob, repeatable")
+    pin.add_argument("--dest", required=True, help="directory under data/")
+    pin.add_argument("--license", required=True, help="expected licence; must match the repo")
+    pin.add_argument("--id-prefix")
+    pin.add_argument("--append", action="store_true")
+    pin.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    pin.set_defaults(func=cmd_pin_hf)
 
     args = parser.parse_args(argv)
     return args.func(args)
