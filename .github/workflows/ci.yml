@@ -18,13 +18,17 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Install
         run: uv sync --locked
+      - name: Repository hygiene (no data, media, weights, NUL bytes or secrets)
+        run: python tools/check_repo.py
       - name: Lint
         run: |
           uv run ruff check .
           uv run ruff format --check .
+      - name: Benchmark tables match their records
+        run: uv run oculyx-bench report --check
       - name: Unit tests
         run: uv run pytest
       - name: Hardware report

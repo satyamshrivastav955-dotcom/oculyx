@@ -1,0 +1,209 @@
+{
+  "schema": "oculyx.b0/1",
+  "model": "Qwen3-VL-2B-Instruct",
+  "device": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "total_vram_mb": 6140,
+  "torch": "2.12.1+cu126",
+  "transformers": "5.14.1",
+  "bitsandbytes": "0.50.0",
+  "python": "3.13.13",
+  "vram_fraction": 0.95,
+  "date": "2026-11-03",
+  "command": "python -I experiments/b0_token_budget.py --precision {bf16,nf4} --frames 4 16 32 64 --sizes 252x448 360x640 720x1280",
+  "inputs": "synthetic frames: valid for cost (tokens, latency, memory), not for pruning ratio or quality",
+  "weights_mb": {
+    "bf16": 4059,
+    "nf4": 1505
+  },
+  "runs": [
+    {
+      "precision": "bf16",
+      "weights_mb": 4059,
+      "frames": 4,
+      "resolution": "448x252",
+      "prompt_tokens": 261,
+      "visual_tokens": 224,
+      "prefill_s": 0.176,
+      "decode_tok_s": 21.8,
+      "peak_vram_mb": 4133
+    },
+    {
+      "precision": "bf16",
+      "weights_mb": 4059,
+      "frames": 16,
+      "resolution": "448x252",
+      "prompt_tokens": 981,
+      "visual_tokens": 896,
+      "prefill_s": 0.624,
+      "decode_tok_s": 21.8,
+      "peak_vram_mb": 4416
+    },
+    {
+      "precision": "bf16",
+      "weights_mb": 4059,
+      "frames": 32,
+      "resolution": "448x252",
+      "prompt_tokens": 1947,
+      "visual_tokens": 1792,
+      "prefill_s": 1.507,
+      "decode_tok_s": 31.0,
+      "peak_vram_mb": 5018
+    },
+    {
+      "precision": "bf16",
+      "weights_mb": 4059,
+      "frames": 64,
+      "resolution": "448x252",
+      "error": "CUDA out of memory"
+    },
+    {
+      "precision": "bf16",
+      "weights_mb": 4059,
+      "frames": 4,
+      "resolution": "640x360",
+      "prompt_tokens": 477,
+      "visual_tokens": 440,
+      "prefill_s": 0.257,
+      "decode_tok_s": 19.8,
+      "peak_vram_mb": 4201
+    },
+    {
+      "precision": "bf16",
+      "weights_mb": 4059,
+      "frames": 16,
+      "resolution": "640x360",
+      "prompt_tokens": 1845,
+      "visual_tokens": 1760,
+      "prefill_s": 1.388,
+      "decode_tok_s": 17.6,
+      "peak_vram_mb": 4942
+    },
+    {
+      "precision": "bf16",
+      "weights_mb": 4059,
+      "frames": 32,
+      "resolution": "640x360",
+      "error": "CUDA out of memory"
+    },
+    {
+      "precision": "bf16",
+      "weights_mb": 4059,
+      "frames": 4,
+      "resolution": "1280x720",
+      "prompt_tokens": 1797,
+      "visual_tokens": 1760,
+      "prefill_s": 1.522,
+      "decode_tok_s": 19.4,
+      "peak_vram_mb": 4913
+    },
+    {
+      "precision": "bf16",
+      "weights_mb": 4059,
+      "frames": 16,
+      "resolution": "1280x720",
+      "error": "CUDA out of memory"
+    },
+    {
+      "precision": "nf4",
+      "weights_mb": 1505,
+      "frames": 4,
+      "resolution": "448x252",
+      "prompt_tokens": 261,
+      "visual_tokens": 224,
+      "prefill_s": 0.345,
+      "decode_tok_s": 11.1,
+      "peak_vram_mb": 1590
+    },
+    {
+      "precision": "nf4",
+      "weights_mb": 1505,
+      "frames": 16,
+      "resolution": "448x252",
+      "prompt_tokens": 981,
+      "visual_tokens": 896,
+      "prefill_s": 0.688,
+      "decode_tok_s": 6.5,
+      "peak_vram_mb": 1860
+    },
+    {
+      "precision": "nf4",
+      "weights_mb": 1505,
+      "frames": 32,
+      "resolution": "448x252",
+      "prompt_tokens": 1947,
+      "visual_tokens": 1792,
+      "prefill_s": 1.626,
+      "decode_tok_s": 12.8,
+      "peak_vram_mb": 2466
+    },
+    {
+      "precision": "nf4",
+      "weights_mb": 1505,
+      "frames": 64,
+      "resolution": "448x252",
+      "prompt_tokens": 3883,
+      "visual_tokens": 3584,
+      "prefill_s": 4.47,
+      "decode_tok_s": 12.5,
+      "peak_vram_mb": 4466
+    },
+    {
+      "precision": "nf4",
+      "weights_mb": 1505,
+      "frames": 4,
+      "resolution": "640x360",
+      "prompt_tokens": 477,
+      "visual_tokens": 440,
+      "prefill_s": 0.286,
+      "decode_tok_s": 27.0,
+      "peak_vram_mb": 1650
+    },
+    {
+      "precision": "nf4",
+      "weights_mb": 1505,
+      "frames": 16,
+      "resolution": "640x360",
+      "prompt_tokens": 1845,
+      "visual_tokens": 1760,
+      "prefill_s": 1.436,
+      "decode_tok_s": 17.9,
+      "peak_vram_mb": 2391
+    },
+    {
+      "precision": "nf4",
+      "weights_mb": 1505,
+      "frames": 32,
+      "resolution": "640x360",
+      "prompt_tokens": 3675,
+      "visual_tokens": 3520,
+      "prefill_s": 4.139,
+      "decode_tok_s": 14.8,
+      "peak_vram_mb": 4206
+    },
+    {
+      "precision": "nf4",
+      "weights_mb": 1505,
+      "frames": 64,
+      "resolution": "640x360",
+      "error": "CUDA out of memory"
+    },
+    {
+      "precision": "nf4",
+      "weights_mb": 1505,
+      "frames": 4,
+      "resolution": "1280x720",
+      "prompt_tokens": 1797,
+      "visual_tokens": 1760,
+      "prefill_s": 1.549,
+      "decode_tok_s": 13.7,
+      "peak_vram_mb": 2359
+    },
+    {
+      "precision": "nf4",
+      "weights_mb": 1505,
+      "frames": 16,
+      "resolution": "1280x720",
+      "error": "CUDA out of memory"
+    }
+  ]
+}

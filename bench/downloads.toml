@@ -1031,3 +1031,53 @@ size_bytes = 1562052
 git_sha1 = "1fec00b96ea43510f6cbcc97fdcf460f0076baca"
 license = "cc-by-nc-4.0"
 notes = "simplexsigil2/omnifall@83572a37b9e3"
+
+[[item]]
+id = "gmdcsa24/v2.0.zip"
+kind = "dataset"
+url = "https://zenodo.org/api/records/12921216/files/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos-v2.0.zip/content"
+dest = "datasets/gmdcsa24/GMDCSA24-v2.0.zip"
+size_bytes = 1107543412
+md5 = "49bf4eb15a84cc84cb0a4f9c6ddd59e6"
+license = "CC-BY-4.0"
+notes = "Zenodo 10.5281/zenodo.12921216, v2.0; GitHub copy is MIT."
+
+[[item]]
+id = "rfdetr/nano"
+kind = "model"
+url = "https://storage.googleapis.com/rfdetr/nano_coco/checkpoint_best_regular.pth"
+dest = "models/rfdetr/rf-detr-nano.pth"
+size_bytes = 366287238
+md5 = "fb6504cce7fbdc783f7a46991f07639f"
+license = "Apache-2.0"
+notes = "md5 as pinned in rfdetr 1.11.2 assets/model_weights.py and matching the bucket's x-goog-hash"
+
+[[item]]
+id = "rfdetr/small"
+kind = "model"
+url = "https://storage.googleapis.com/rfdetr/small_coco/checkpoint_best_regular.pth"
+dest = "models/rfdetr/rf-detr-small.pth"
+size_bytes = 386045550
+md5 = "fb37061c1af7bace359c91b723a8d5c1"
+license = "Apache-2.0"
+notes = "md5 as pinned in rfdetr 1.11.2 assets/model_weights.py and matching the bucket's x-goog-hash"
+
+[[item]]
+id = "rfdetr/medium"
+kind = "model"
+url = "https://storage.googleapis.com/rfdetr/medium_coco/checkpoint_best_regular.pth"
+dest = "models/rfdetr/rf-detr-medium.pth"
+size_bytes = 404992918
+md5 = "7223f764a87b863f02eb8d52bf0ce2ee"
+license = "Apache-2.0"
+notes = "md5 as pinned in rfdetr 1.11.2 assets/model_weights.py and matching the bucket's x-goog-hash"
+
+[[item]]
+id = "rfdetr/keypoint-preview"
+kind = "model"
+url = "https://storage.googleapis.com/rfdetr/rf-detr-keypoint-preview-xlarge.pth"
+dest = "models/rfdetr/rf-detr-keypoint-preview-xlarge.pth"
+size_bytes = 163696618
+md5 = "6de511943ee85a547d4c5cb527daf0eb"
+license = "Apache-2.0"
+notes = "md5 as pinned in rfdetr 1.11.2 assets/model_weights.py and matching the bucket's x-goog-hash"

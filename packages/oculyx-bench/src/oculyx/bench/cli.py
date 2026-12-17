@@ -8,12 +8,55 @@ import sys
 from pathlib import Path
 
 from oculyx.bench import fetch as fetch_mod
-from oculyx.bench import gate, pin_hf, synthetic
+from oculyx.bench import gate, omnifall, pin_hf, report, synthetic
 from oculyx.bench.runner import format_markdown, run_suite, write_results
 from oculyx.bench.schema import LabelError, load_suite
 from oculyx.bench.systems import NullSystem, ToyEventBaseline
 
 SYSTEMS = {"null": NullSystem, "toy-bgsub": ToyEventBaseline}
+
+
+def make_system(spec: str):
+    """`null`, `toy-bgsub`, or `fall:<rfdetr size>[:<threshold>]` (needs oculyx-perceive and the ml group)."""
+    if spec in SYSTEMS:
+        return SYSTEMS[spec]()
+    if spec.startswith("fall+confirm:"):
+        from oculyx.perceive.bench_system import PerceiveFallSystem
+        from oculyx.reason.bench_system import ConfirmedFallSystem
+        from oculyx.reason.prompts import PROMPT_VERSION
+
+        parts = spec.split(":")[1:]
+        size = parts[0]
+        precision = parts[1] if len(parts) > 1 else "bf16"
+        frames = int(parts[2]) if len(parts) > 2 else 8
+
+        def factory():
+            from oculyx.reason.transformers_reasoner import TransformersReasoner
+
+            return TransformersReasoner(precision=precision, frames=frames)
+
+        name = f"qwen3vl-2b-{precision}-f{frames}-s640-{PROMPT_VERSION}"
+        return ConfirmedFallSystem(PerceiveFallSystem(detector_size=size), factory, name)
+    if spec.startswith("fall:"):
+        from oculyx.perceive.bench_system import PerceiveFallSystem
+
+        parts = spec.split(":")
+        size = parts[1]
+        threshold = float(parts[2]) if len(parts) > 2 else 0.4
+        return PerceiveFallSystem(detector_size=size, threshold=threshold)
+    raise SystemExit(f"unknown system {spec!r}")
+
+
+def filter_clips(clips, where: list[str], where_not: list[str]):
+    """Keep clips whose `conditions` match every KEY=VALUE in `where` and none in `where_not`."""
+
+    def match(clip, cond):
+        key, _, value = cond.partition("=")
+        return str(clip.conditions.get(key)) == value
+
+    return [c for c in clips if all(match(c, w) for w in where) and not any(match(c, w) for w in where_not)]
+
+
 DEFAULT_DATA = Path("data")
 DEFAULT_RESULTS = Path("bench/results")
 DEFAULT_MANIFEST = Path("bench/downloads.toml")
@@ -39,7 +82,14 @@ def cmd_run(args) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    results = run_suite(args.suite, clips, SYSTEMS[args.system](), args.tolerance)
+    clips = filter_clips(clips, args.where, args.where_not)
+    if not clips:
+        print("error: no clips left after --where/--where-not filters", file=sys.stderr)
+        return 2
+    suite_name = (
+        args.suite + "".join(f"[{w}]" for w in args.where) + "".join(f"[!{w}]" for w in args.where_not)
+    )
+    results = run_suite(suite_name, clips, make_system(args.system), args.tolerance)
     path = write_results(results, args.results)
     print(format_markdown(results))
     print(f"results: {path}")
@@ -106,6 +156,35 @@ def cmd_pin_hf(args) -> int:
     return 0
 
 
+def cmd_import_omnifall(args) -> int:
+    old, _, new = args.path_replace.partition("=")
+    result = omnifall.import_dataset(
+        args.labels, args.dataset, args.media, args.out, (old, new), args.camera_prefix
+    )
+    print(f"{result['clips']} clips written, {result['falls']} fall events, {len(result['missing'])} missing")
+    for m in result["missing"][:5]:
+        print(f"  missing: {m}", file=sys.stderr)
+    return 1 if result["missing"] else 0
+
+
+def cmd_report(args) -> int:
+    records = report.load_records(args.records)
+    text = args.markdown.read_text(encoding="utf-8")
+    new, changed = report.update(text, records)
+    if args.check:
+        for name in changed:
+            print(f"out of date: block {name!r} differs from bench/records/{name}.json", file=sys.stderr)
+        print(
+            "report: "
+            + ("up to date" if not changed else f"{len(changed)} block(s) stale; run oculyx-bench report")
+        )
+        return 1 if changed else 0
+    if changed:
+        args.markdown.write_text(new, encoding="utf-8", newline="\n")
+    print(f"report: regenerated {len(changed)} block(s) from {len(records)} record(s)")
+    return 0
+
+
 def cmd_verify(args) -> int:
     bad = 0
     for item in fetch_mod.load_items(args.manifest):
@@ -127,7 +206,13 @@ def main(argv: list[str] | None = None) -> int:
     run = sub.add_parser("run", help="run a system over a suite")
     run.add_argument("--suite", default="synthetic")
     run.add_argument("--suite-dir", type=Path)
-    run.add_argument("--system", choices=sorted(SYSTEMS), default="toy-bgsub")
+    run.add_argument(
+        "--system",
+        default="toy-bgsub",
+        help="null | toy-bgsub | fall:<size>[:thr] | fall+confirm:<size>[:bf16|nf4[:frames]]",
+    )
+    run.add_argument("--where", action="append", default=[], help="KEY=VALUE on clip conditions")
+    run.add_argument("--where-not", action="append", default=[], help="exclude KEY=VALUE")
     run.add_argument("--tolerance", type=float, default=2.0)
     run.add_argument("--seed", type=int, default=0)
     run.add_argument("--data", type=Path, default=DEFAULT_DATA)
@@ -163,6 +248,21 @@ def main(argv: list[str] | None = None) -> int:
     pin.add_argument("--append", action="store_true")
     pin.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     pin.set_defaults(func=cmd_pin_hf)
+
+    imp = sub.add_parser("import-omnifall", help="join OmniFall labels with the original videos")
+    imp.add_argument("--dataset", required=True, help="OmniFall dataset column, e.g. GMDCSA24")
+    imp.add_argument("--labels", type=Path, required=True)
+    imp.add_argument("--media", type=Path, required=True, help="root holding <path>.mp4")
+    imp.add_argument("--out", type=Path, required=True)
+    imp.add_argument("--path-replace", default="", help="OLD=NEW applied to OmniFall paths")
+    imp.add_argument("--camera-prefix")
+    imp.set_defaults(func=cmd_import_omnifall)
+
+    rep = sub.add_parser("report", help="regenerate BENCHMARKS.md tables from bench/records")
+    rep.add_argument("--records", type=Path, default=Path("bench/records"))
+    rep.add_argument("--markdown", type=Path, default=Path("BENCHMARKS.md"))
+    rep.add_argument("--check", action="store_true", help="fail if any table is out of date")
+    rep.set_defaults(func=cmd_report)
 
     args = parser.parse_args(argv)
     return args.func(args)

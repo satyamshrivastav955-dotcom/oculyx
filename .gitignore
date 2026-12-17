@@ -31,3 +31,4 @@ bench/results/
 # Node (later phases)
 node_modules/
 .astro/
+.venv-*/

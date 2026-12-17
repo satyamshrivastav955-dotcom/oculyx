@@ -43,12 +43,45 @@ The VLM never runs on every frame. It runs on a short clip around an event candi
 If the VLM is unavailable (CPU tier, out of memory), high-confidence rule hits still alert, flagged
 as unconfirmed.
 
-## Process model
+## Process model (D-015)
 
-One Python process per concern, talking through an in-process asyncio bus on a single machine.
-SQLite (WAL) is the durable outbox, so an alert that fails to send is retried after a restart.
-MQTT is an *output* (alerts, Home Assistant discovery), not the internal bus. NATS is not used.
-Reasons and numbers: [DECISIONS.md](DECISIONS.md) D-004.
+```mermaid
+flowchart LR
+    subgraph P1[perceive process]
+        CAMS[cameras] --> DT[detect + track + rules]
+        DT --> CLIPS[(clips and keyframes on disk)]
+    end
+    subgraph P2[reasoner process - GPU]
+        SRV[OpenAI-compatible API<br/>llama-server / Ollama / research server]
+    end
+    subgraph P3[api process]
+        API[FastAPI + SSE] --> TX[alert transports]
+    end
+    DB[(SQLite WAL<br/>event state machine)]
+    DT -->|candidate + clip path| DB
+    DB -->|next candidate| SRV
+    SRV -->|assessment| DB
+    DB --> API
+    TX -->|delivery result| DB
+```
+
+- Frames never cross a process boundary; only event IDs and file paths do.
+- Event states: `candidate -> assessing -> confirmed | rejected | unconfirmed -> alerted`. After a crash
+  or restart, work resumes from the stored state, so an alert is neither lost nor sent twice.
+- The reasoner can be killed and restarted without touching cameras. If it is down or exceeds its
+  deadline, a high-confidence candidate is alerted as `unconfirmed`.
+- MQTT is an output (Home Assistant discovery and events), not the internal bus.
+
+## Research stack vs runtime stack (D-014)
+
+| | Research and evaluation | Shipped runtime |
+|---|---|---|
+| Detector, pose | PyTorch (RF-DETR, rtmlib) | ONNX on onnxruntime-gpu; TensorRT per tier |
+| VLM | Transformers, with pruning hooks | llama.cpp `llama-server` or Ollama |
+| Install | `uv sync --group ml` (several GB) | no PyTorch |
+
+Pruning has two levels: frame and region selection before encoding (any runtime), and token-level
+temporal pruning inside the encoder (research, or an upstream llama.cpp contribution).
 
 ## Safe by default (**built**)
 
@@ -68,8 +101,8 @@ silently falls back to CPU is reported as unusable. Thresholds are hypotheses:
 | `cpu` | no NVIDIA GPU, or under 4 GB VRAM | none yet |
 | `gpu-small` | 4 GB to under 10 GB (design target: 6 GB laptop GPU) | none yet |
 | `gpu-large` | 10 GB and up | none yet |
-| `jetson` | device-tree model says Jetson | none; no hardware available |
-| `apple-silicon` | Darwin on arm64 | none; no hardware available |
+| `jetson` | device-tree model says Jetson | none; not claimed in v1 |
+| `apple-silicon` | Darwin on arm64 | none; not claimed in v1 |
 
 ## Evaluation harness (**built**)
 
@@ -94,11 +127,15 @@ detector A vs B, hardware tier) differ only in the system under test.
 packages/
   oculyx-core/    config, hardware detection, tiering, CLI            (built)
   oculyx-bench/   labels, metrics, runner, gate, downloader, synthetic  (built)
-  oculyx-perceive/ oculyx-reason/ oculyx-memory/ oculyx-alerts/ oculyx-api/   (added with their phase)
+  oculyx-perceive/ frame source, detector and tracker adapters, rules, pipeline (in progress)
+  oculyx-reason/   prompts, research reasoner (Qwen3-VL via Transformers), confirmation system
+  oculyx-memory/ oculyx-alerts/ oculyx-api/   (added with their phase)
 apps/web, apps/site                                                    (P5, P6)
-bench/            baselines and download manifest
+bench/            baselines, records (source of BENCHMARKS.md tables), download manifest
 docs/             living documents
 tools/labeller/   offline labelling page
+tools/check_repo.py  hygiene check (CI and optional pre-commit hook)
+experiments/      one-off research scripts whose results become records
 ```
 
 Packages are added when they have code, not before.

@@ -3,6 +3,10 @@
 Method, hardware and results. Every number here is reproducible with the command shown. Numbers
 from this file may be quoted elsewhere; anything not in this file may not.
 
+Tables between `<!-- generated:NAME -->` markers are written by `uv run oculyx-bench report` from the
+committed record `bench/records/NAME.json`; do not edit them by hand. CI fails if a table and its
+record disagree (`oculyx-bench report --check`).
+
 ## Method
 
 - **Unit of evaluation:** an *event*, not a frame. A prediction is a true positive if its label
@@ -29,15 +33,18 @@ from this file may be quoted elsewhere; anything not in this file may not.
 
 ### 1. Synthetic smoke suite (harness check only)
 
-`uv run oculyx-bench run` — 18 generated clips (360 s), system `toy-bgsub` (background subtraction,
-not a product candidate), run on the machine above, 2026-11-03.
+`uv run oculyx-bench run`, system `toy-bgsub` (background subtraction, not a product candidate).
 
-| label | TP | FP | FN | precision | recall | F1 | FP / camera-day | median delay (s) |
+<!-- generated:synthetic__toy-bgsub -->
+Suite `synthetic`, system `toy-bgsub`: 18 clips, 6.0 min of footage, tolerance +/-2.0 s. NVIDIA GeForce RTX 4050 Laptop GPU, tier `gpu-small`, commit `526eed6-dirty`, 2026-12-16T03:11:09+00:00.
+
+| label | TP | FP | FN | precision [95% CI] | recall [95% CI] | F1 | FP / camera-day | median delay (s) |
 |---|---|---|---|---|---|---|---|---|
-| all | 12 | 0 | 0 | 1.00 | 1.00 | 1.00 | 0.0 | 0.69 |
-| fall | 3 | 0 | 0 | 1.00 | 1.00 | 1.00 | 0.0 | 0.98 |
-| fire | 3 | 0 | 0 | 1.00 | 1.00 | 1.00 | 0.0 | 0.86 |
-| intrusion | 6 | 0 | 0 | 1.00 | 1.00 | 1.00 | 0.0 | 0.48 |
+| all | 12 | 0 | 0 | 1.00 [0.76-1.00] | 1.00 [0.76-1.00] | 1.00 | 0.0 | 0.69 |
+| fall | 3 | 0 | 0 | 1.00 [0.44-1.00] | 1.00 [0.44-1.00] | 1.00 | 0.0 | 0.98 |
+| fire | 3 | 0 | 0 | 1.00 [0.44-1.00] | 1.00 [0.44-1.00] | 1.00 | 0.0 | 0.86 |
+| intrusion | 6 | 0 | 0 | 1.00 [0.61-1.00] | 1.00 [0.61-1.00] | 1.00 | 0.0 | 0.48 |
+<!-- /generated:synthetic__toy-bgsub -->
 
 **What this means:** the harness, matching and gate work end to end, including two hard negatives
 (global brightness step, a pet-sized blob). **What it does not mean:** nothing about real-world
@@ -55,6 +62,118 @@ YOLOv8n ONNX FP32, 640x640 synthetic input, 100 runs after 10 warm-up, ONNX Runt
 
 PyTorch FP16 `predict()` end to end was 12.45 ms but includes pre/post-processing, so it is **not
 comparable** to the ONNX rows. This is context for D-007, not a detector comparison.
+
+### 3. B0 part 1: visual-token budget of Qwen3-VL-2B on the 6 GB card (Transformers, SDPA)
+
+Command and environment are in the record. **Synthetic frames**: token count and compute depend on
+resolution and frame count, not pixel content, so this is valid for cost and says nothing about
+pruning ratio or answer quality. Prefill is the best of 3 runs. "OOM" means the 95% allocator cap was hit.
+
+<!-- generated:b0_token_budget -->
+Qwen3-VL-2B-Instruct on NVIDIA GeForce RTX 4050 Laptop GPU (6140 MB), transformers 5.14.1, torch 2.12.1+cu126, bitsandbytes 0.50.0, allocator capped at 95% of VRAM, 2026-11-03. Weights resident: bf16 4059 MB, nf4 1505 MB.
+
+| Precision | Frames x resolution | Visual tokens | Prefill (s) | Peak VRAM (MB) |
+|---|---|---|---|---|
+| bf16 | 4 x 448x252 | 224 | 0.18 | 4133 |
+| bf16 | 16 x 448x252 | 896 | 0.62 | 4416 |
+| bf16 | 32 x 448x252 | 1792 | 1.51 | 5018 |
+| bf16 | 64 x 448x252 | | OOM | |
+| bf16 | 4 x 640x360 | 440 | 0.26 | 4201 |
+| bf16 | 16 x 640x360 | 1760 | 1.39 | 4942 |
+| bf16 | 32 x 640x360 | | OOM | |
+| bf16 | 4 x 1280x720 | 1760 | 1.52 | 4913 |
+| bf16 | 16 x 1280x720 | | OOM | |
+| nf4 | 4 x 448x252 | 224 | 0.34 | 1590 |
+| nf4 | 16 x 448x252 | 896 | 0.69 | 1860 |
+| nf4 | 32 x 448x252 | 1792 | 1.63 | 2466 |
+| nf4 | 64 x 448x252 | 3584 | 4.47 | 4466 |
+| nf4 | 4 x 640x360 | 440 | 0.29 | 1650 |
+| nf4 | 16 x 640x360 | 1760 | 1.44 | 2391 |
+| nf4 | 32 x 640x360 | 3520 | 4.14 | 4206 |
+| nf4 | 64 x 640x360 | | OOM | |
+| nf4 | 4 x 1280x720 | 1760 | 1.55 | 2359 |
+| nf4 | 16 x 1280x720 | | OOM | |
+<!-- /generated:b0_token_budget -->
+
+What this shows (and does not):
+- **Cost grows faster than linearly.** Doubling visual tokens from about 1800 to about 3500 raised NF4
+  prefill from 1.6 s to 4.1-4.5 s and peak VRAM by about 1.7-2.0 GB.
+- **On a 6 GB card, bf16 tops out near 1800 visual tokens** (32 frames at 448x252, 16 at 640x360, 4 at
+  1280x720), before any detector shares the GPU. NF4 reaches about 3500 but is not faster at equal tokens.
+- **A short event clip is already cheap.** 4 frames at 640x360 prefill in 0.26 s. At that size, generating
+  the ~40-token answer (about 2 s at 20 tokens/s) costs more than reading the video. So pruning is worth
+  building for *longer or higher-resolution clips*, not for 8-frame 360p clips. **Not yet tested:** whether
+  pruned clips keep answer quality; that needs real clips.
+- **Windows hides running out of VRAM.** In an uncapped first run, bf16 at 3584 tokens reported a peak of
+  7017 MB on a 6141 MB card and a 44 s prefill (about 30x slower): the driver silently spilled to system
+  RAM. Oculyx must cap the allocator or check headroom before every VLM call; see D-012.
+
+### 4. Falls on real video: GMDCSA24, box rule vs box rule + VLM confirmation
+
+**Data.** GMDCSA24 v2.0 (CC-BY-4.0): 160 short clips of 4 adults in home-like rooms, 78 falls and 82
+everyday-activity clips (sitting, lying down on a bed, bending). Fall windows come from OmniFall's
+class-1 labels (CC-BY-NC-4.0, evaluation only). **Split fixed before any result was seen:** OmniFall's
+cross-subject split; subjects 1-3 are used for development, subject 4 is held out and run once.
+
+**Systems.** Both use RF-DETR Nano (COCO, threshold 0.4) at 10 analysed frames per second, the in-house
+IoU tracker and the box-geometry fall rule with default parameters, which were not tuned on these clips.
+"+ VLM" shows every fall candidate (1.5 s before to 0.5 s after) as 8 frames at 640 px to
+Qwen3-VL-2B (bf16, Transformers) with prompt `fall-confirm-v1`; only "yes" answers alert.
+
+**Read with care.** These are short staged clips, so false alerts per camera-day are extrapolated from
+about 17 minutes of event-dense footage and are not a field estimate. Two missed falls begin in the
+first frame of their clip, so the rule had no standing reference; they are counted as misses.
+
+#### Development subjects 1-3
+
+<!-- generated:gmdcsa24-dev__box -->
+Suite `gmdcsa24[!subject=4]`, system `fall-bbox+rfdetr-nano-t0.4@10fps`: 123 clips, 16.6 min of footage, tolerance +/-2.0 s. NVIDIA GeForce RTX 4050 Laptop GPU, tier `gpu-small`, commit `526eed6-dirty`, 2026-12-16T03:40:04+00:00.
+
+| label | TP | FP | FN | precision [95% CI] | recall [95% CI] | F1 | FP / camera-day | median delay (s) |
+|---|---|---|---|---|---|---|---|---|
+| all | 52 | 8 | 9 | 0.87 [0.76-0.93] | 0.85 [0.74-0.92] | 0.86 | 692.1 | 2.26 |
+| fall | 52 | 8 | 9 | 0.87 [0.76-0.93] | 0.85 [0.74-0.92] | 0.86 | 692.1 | 2.26 |
+<!-- /generated:gmdcsa24-dev__box -->
+
+<!-- generated:gmdcsa24-dev__box+vlm -->
+Suite `gmdcsa24[!subject=4]`, system `fall-bbox+rfdetr-nano-t0.4@10fps+confirm:qwen3vl-2b-bf16-f8-s640-fall-confirm-v1`: 123 clips, 16.6 min of footage, tolerance +/-2.0 s. NVIDIA GeForce RTX 4050 Laptop GPU, tier `gpu-small`, commit `526eed6-dirty`, 2026-12-16T03:48:41+00:00.
+
+| label | TP | FP | FN | precision [95% CI] | recall [95% CI] | F1 | FP / camera-day | median delay (s) |
+|---|---|---|---|---|---|---|---|---|
+| all | 51 | 4 | 10 | 0.93 [0.83-0.97] | 0.84 [0.72-0.91] | 0.88 | 346.1 | 2.91 |
+| fall | 51 | 4 | 10 | 0.93 [0.83-0.97] | 0.84 [0.72-0.91] | 0.88 | 346.1 | 2.91 |
+
+Reasoner: 60 candidates, 55 confirmed, 5 rejected, 0 unanswered (fail-open: True); median 0.56 s, max 2.81 s per check; median 880 visual tokens.
+<!-- /generated:gmdcsa24-dev__box+vlm -->
+
+#### Held-out subject 4 (run once, configuration frozen beforehand)
+
+<!-- generated:gmdcsa24-test__box -->
+Suite `gmdcsa24[subject=4]`, system `fall-bbox+rfdetr-nano-t0.4@10fps`: 37 clips, 4.8 min of footage, tolerance +/-2.0 s. NVIDIA GeForce RTX 4050 Laptop GPU, tier `gpu-small`, commit `526eed6-dirty`, 2026-12-16T03:46:53+00:00.
+
+| label | TP | FP | FN | precision [95% CI] | recall [95% CI] | F1 | FP / camera-day | median delay (s) |
+|---|---|---|---|---|---|---|---|---|
+| all | 14 | 5 | 3 | 0.74 [0.51-0.88] | 0.82 [0.59-0.94] | 0.78 | 1494.5 | 1.86 |
+| fall | 14 | 5 | 3 | 0.74 [0.51-0.88] | 0.82 [0.59-0.94] | 0.78 | 1494.5 | 1.86 |
+<!-- /generated:gmdcsa24-test__box -->
+
+<!-- generated:gmdcsa24-test__box+vlm -->
+Suite `gmdcsa24[subject=4]`, system `fall-bbox+rfdetr-nano-t0.4@10fps+confirm:qwen3vl-2b-bf16-f8-s640-fall-confirm-v1`: 37 clips, 4.8 min of footage, tolerance +/-2.0 s. NVIDIA GeForce RTX 4050 Laptop GPU, tier `gpu-small`, commit `526eed6-dirty`, 2026-12-16T03:48:48+00:00.
+
+| label | TP | FP | FN | precision [95% CI] | recall [95% CI] | F1 | FP / camera-day | median delay (s) |
+|---|---|---|---|---|---|---|---|---|
+| all | 14 | 4 | 3 | 0.78 [0.55-0.91] | 0.82 [0.59-0.94] | 0.80 | 1195.6 | 2.39 |
+| fall | 14 | 4 | 3 | 0.78 [0.55-0.91] | 0.82 [0.59-0.94] | 0.80 | 1195.6 | 2.39 |
+
+Reasoner: 19 candidates, 18 confirmed, 1 rejected, 0 unanswered (fail-open: True); median 0.55 s, max 3.41 s per check; median 880 visual tokens.
+<!-- /generated:gmdcsa24-test__box+vlm -->
+
+**What this shows.** The box rule alone finds most falls on unseen data. VLM confirmation removed half
+the false alerts on the development subjects but only one of five on the held-out subject, never
+rejected the deliberate "lying down on a bed" clips it was meant to catch, and adds its own latency
+to every alert. With 17 held-out falls the confidence intervals of the two configurations overlap
+almost completely, so **neither a gain nor a loss from VLM confirmation is established yet**.
+Alert delay includes the reasoner's measured time; the first check of a run also pays model warm-up.
 
 ## Planned (see ROADMAP.md)
 

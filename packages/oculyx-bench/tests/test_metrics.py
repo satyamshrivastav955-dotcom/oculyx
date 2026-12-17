@@ -81,3 +81,19 @@ def test_per_label_breakdown_and_delay_stats():
     assert r["per_label"]["fire"]["recall"] == 0.0
     assert r["per_label"]["fall"]["alert_delay_median_s"] == pytest.approx(2.0)
     assert r["overall"]["tp"] == 2 and r["overall"]["fn"] == 1
+
+
+def test_wilson_interval_known_values():
+    from oculyx.bench.metrics import wilson_interval
+
+    lo, hi = wilson_interval(28, 30)
+    assert lo == pytest.approx(0.787, abs=0.002) and hi == pytest.approx(0.982, abs=0.002)
+    assert wilson_interval(0, 0) is None
+    lo, hi = wilson_interval(0, 10)
+    assert lo == 0.0 and hi == pytest.approx(0.278, abs=0.002)
+
+
+def test_summary_reports_intervals():
+    r = compute_metrics([ClipOutcome(clip([FALL]), (Prediction("fall", 11.0),))])
+    lo, hi = r["overall"]["recall_ci95"]
+    assert lo < 1.0 == hi

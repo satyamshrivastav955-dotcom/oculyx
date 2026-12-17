@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import tomllib
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +25,9 @@ ALLOWED_HOST_SUFFIXES = (
     "github.com",
     "githubusercontent.com",
     "zenodo.org",
+    "data.mendeley.com",
+    "images.cocodataset.org",
+    "storage.googleapis.com",  # RF-DETR official weights (bucket rfdetr/)
 )
 CHUNK = 1024 * 1024
 
@@ -42,6 +46,7 @@ class Item:
     license: str
     sha256: str = ""
     git_sha1: str = ""
+    md5: str = ""  # only where the official host publishes nothing stronger (Zenodo)
     notes: str = ""
 
 
@@ -69,13 +74,16 @@ def load_items(manifest: Path) -> list[Item]:
             size_bytes=int(entry["size_bytes"]),
             sha256=entry.get("sha256", "").lower(),
             git_sha1=entry.get("git_sha1", "").lower(),
+            md5=entry.get("md5", "").lower(),
             license=entry["license"],
             notes=entry.get("notes", ""),
         )
         if not host_allowed(item.url):
             raise FetchError(f"{item.id}: host of {item.url} is not on the allowlist")
-        if bool(item.sha256) == bool(item.git_sha1):
-            raise FetchError(f"{item.id}: give exactly one of sha256 or git_sha1")
+        if sum(bool(x) for x in (item.sha256, item.git_sha1, item.md5)) != 1:
+            raise FetchError(f"{item.id}: give exactly one of sha256, git_sha1 or md5")
+        if item.md5 and len(item.md5) != 32:
+            raise FetchError(f"{item.id}: md5 must be 32 hex characters")
         if item.sha256 and len(item.sha256) != 64:
             raise FetchError(f"{item.id}: sha256 must be 64 hex characters")
         if item.git_sha1 and len(item.git_sha1) != 40:
@@ -88,13 +96,15 @@ def _new_digest(item: Item, size: int):
     """The hash named by the manifest. A git blob hash covers a 'blob <size>' header too."""
     if item.sha256:
         return hashlib.sha256()
+    if item.md5:
+        return hashlib.md5(usedforsecurity=False)  # noqa: S324 - the checksum the host publishes
     digest = hashlib.sha1(usedforsecurity=False)  # noqa: S324 - git object id, verified for integrity only
     digest.update(f"blob {size}\x00".encode())
     return digest
 
 
 def _expected(item: Item) -> str:
-    return item.sha256 or item.git_sha1
+    return item.sha256 or item.md5 or item.git_sha1
 
 
 def file_digest(path: Path, item: Item) -> str:
@@ -113,25 +123,57 @@ class _AllowlistedRedirects(urllib.request.HTTPRedirectHandler):
 
 
 def fetch(item: Item, data_dir: Path) -> Path:
+    """Download one item. An interrupted download leaves a `.part` file that the next call resumes
+    with an HTTP Range request; the checksum always covers the whole file, old bytes included."""
     dest = data_dir / item.dest
     if dest.exists() and file_digest(dest, item) == _expected(item):
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     partial = dest.with_suffix(dest.suffix + ".part")
 
+    have = partial.stat().st_size if partial.exists() else 0
+    if have > item.size_bytes:
+        partial.unlink()
+        have = 0
+    digest = _new_digest(item, item.size_bytes)
+    if have:
+        with partial.open("rb") as fh:
+            while chunk := fh.read(CHUNK):
+                digest.update(chunk)
+
+    request = urllib.request.Request(item.url)  # noqa: S310 - host checked by load_items
+    if have:
+        request.add_header("Range", f"bytes={have}-")
     opener = urllib.request.build_opener(_AllowlistedRedirects)
-    digest, written = _new_digest(item, item.size_bytes), 0
-    with opener.open(item.url, timeout=60) as resp, partial.open("wb") as out:  # noqa: S310
-        while chunk := resp.read(CHUNK):
-            out.write(chunk)
-            digest.update(chunk)
-            written += len(chunk)
-            if written > item.size_bytes:
-                break
+    written = have
+    try:
+        with opener.open(request, timeout=60) as resp:
+            status = getattr(resp, "status", 200)
+            if have and status != 206:  # server ignored the range: start again
+                digest, written = _new_digest(item, item.size_bytes), 0
+                mode = "wb"
+            else:
+                mode = "ab" if have else "wb"
+            with partial.open(mode) as out:
+                while chunk := resp.read(CHUNK):
+                    out.write(chunk)
+                    digest.update(chunk)
+                    written += len(chunk)
+                    if written > item.size_bytes:
+                        break
+    except (OSError, urllib.error.URLError) as exc:
+        raise FetchError(
+            f"{item.id}: download interrupted at {written} of {item.size_bytes} bytes ({exc}); "
+            "run fetch again to resume"
+        ) from exc
 
     if written != item.size_bytes:
-        partial.unlink(missing_ok=True)
-        raise FetchError(f"{item.id}: expected {item.size_bytes} bytes, got {written}")
+        if written > item.size_bytes:
+            partial.unlink(missing_ok=True)
+            raise FetchError(f"{item.id}: expected {item.size_bytes} bytes, got more; discarded")
+        raise FetchError(
+            f"{item.id}: expected {item.size_bytes} bytes, got {written}; run fetch again to resume"
+        )
     if digest.hexdigest() != _expected(item):
         partial.unlink(missing_ok=True)
         raise FetchError(f"{item.id}: checksum mismatch (file discarded)")

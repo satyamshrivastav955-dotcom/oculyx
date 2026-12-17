@@ -19,7 +19,9 @@ LGPL, verify at packaging time in P7).
 | Gemma 4 E2B (ggml-org GGUF) | Apache-2.0 | HF API | downloaded, verified |
 | Gemma 4 E4B (ggml-org GGUF) | Apache-2.0 | HF API | proposed (Tier B) |
 | SmolVLM2-2.2B (ggml-org GGUF) | Apache-2.0 | HF API | downloaded, verified |
-| RF-DETR Nano/Small/Medium | Apache-2.0 | [repo README](https://github.com/roboflow/rf-detr) | proposed; weights host to confirm |
+| RF-DETR Nano/Small/Medium (COCO) | Apache-2.0 | [repo README](https://github.com/roboflow/rf-detr) | downloaded from `storage.googleapis.com/rfdetr/`, md5-verified |
+| RF-DETR Keypoint (preview, XLarge) | Apache-2.0 per the repo README; training-data terms not yet checked | repo README | downloaded, md5-verified; not used until checked |
+| RTMPose Body7 weights (via rtmlib) | disputed: trained partly on non-commercial data (MPII) | [mmpose #3275](https://github.com/open-mmlab/mmpose/issues/3275) | **not used** (D-016) |
 | RF-DETR XL / 2XL | PML 1.0 | repo README | **not used** |
 | Ultralytics YOLO (any version) | AGPL-3.0 / paid | [docs](https://docs.ultralytics.com/models/yolo26) | optional extra only, never bundled |
 | InsightFace pretrained models | verify | n/a | **not used** (no identity features) |
@@ -29,8 +31,10 @@ LGPL, verify at packaging time in P7).
 | Dataset | Licence | Use | Status |
 |---|---|---|---|
 | OmniFall labels and splits (HF `simplexsigil2/omnifall`) | CC-BY-NC-4.0 | evaluation only; never redistributed | downloaded, verified (labels only; no videos) |
-| Le2i, UR Fall, CAUCAFall, other staged fall sets | verify each at its host | evaluation | proposed |
-| D-Fire | CC0 per a secondary source; verify at the primary repo | training and evaluation | proposed |
+| GMDCSA24 v2.0 (Zenodo 10.5281/zenodo.12921216) | CC-BY-4.0 (GitHub copy: MIT) | evaluation; may be used for training with attribution | downloaded, md5-verified |
+| Le2i (server refused connections on 2026-11-03), UR Fall, CAUCAFall | verify each at its host | evaluation | not downloaded |
+| EDF, OCCU (Zenodo 10.5281/zenodo.15494102) | CC-BY-4.0 | evaluation | not downloaded: 16.0 GB + 10.8 GB, over budget |
+| D-Fire | **no licence file in the official repo**; CC0 claimed only by secondary sources | training and evaluation | not downloaded; hosted on OneDrive |
 | UCF-Crime, ShanghaiTech, Avenue | verify | anomaly evaluation | not planned for download yet (size) |
 | Owner's own recordings | consent forms; never leave the machine | evaluation | protocol written |
 

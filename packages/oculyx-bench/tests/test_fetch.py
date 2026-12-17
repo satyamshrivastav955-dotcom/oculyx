@@ -114,16 +114,32 @@ def test_entry_needs_exactly_one_checksum(tmp_path):
         fetch.load_items(path)
 
 
+class _FakeResponse(io.BytesIO):
+    def __init__(self, payload, status):
+        super().__init__(payload)
+        self.status = status
+
+
 class _FakeOpener:
-    def __init__(self, payload):
-        self.payload = payload
+    """Serves `payload`, honouring a Range header like a real server unless `ignore_range`."""
 
-    def open(self, url, timeout=0):
-        return io.BytesIO(self.payload)
+    def __init__(self, payload, ignore_range=False):
+        self.payload, self.ignore_range = payload, ignore_range
+        self.ranges = []
+
+    def open(self, request, timeout=0):
+        rng = request.get_header("Range")
+        self.ranges.append(rng)
+        if rng and not self.ignore_range:
+            start = int(rng.split("=")[1].rstrip("-"))
+            return _FakeResponse(self.payload[start:], 206)
+        return _FakeResponse(self.payload, 200)
 
 
-def _patch_network(monkeypatch, payload):
-    monkeypatch.setattr(fetch.urllib.request, "build_opener", lambda *a: _FakeOpener(payload))
+def _patch_network(monkeypatch, payload, ignore_range=False):
+    opener = _FakeOpener(payload, ignore_range)
+    monkeypatch.setattr(fetch.urllib.request, "build_opener", lambda *a: opener)
+    return opener
 
 
 def test_fetch_writes_verified_file(tmp_path, monkeypatch):
@@ -148,6 +164,46 @@ def test_fetch_rejects_wrong_size(tmp_path, monkeypatch):
     _patch_network(monkeypatch, b"hello\nextra")
     with pytest.raises(fetch.FetchError, match="expected 6 bytes"):
         fetch.fetch(item, tmp_path)
+    assert not list(tmp_path.rglob("*.part"))
+
+
+def test_short_download_keeps_part_file_for_resume(tmp_path, monkeypatch):
+    (item,) = fetch.load_items(git_manifest(tmp_path))
+    _patch_network(monkeypatch, b"hel")
+    with pytest.raises(fetch.FetchError, match="resume"):
+        fetch.fetch(item, tmp_path)
+    assert (tmp_path / "m" / "f.txt.part").read_bytes() == b"hel"
+
+
+def test_resume_requests_only_the_missing_bytes(tmp_path, monkeypatch):
+    (item,) = fetch.load_items(git_manifest(tmp_path))
+    part = tmp_path / "m" / "f.txt.part"
+    part.parent.mkdir(parents=True)
+    part.write_bytes(b"hel")
+    opener = _patch_network(monkeypatch, b"hello\n")
+    path = fetch.fetch(item, tmp_path)
+    assert opener.ranges == ["bytes=3-"]
+    assert path.read_bytes() == b"hello\n"
+
+
+def test_resume_restarts_cleanly_when_server_ignores_range(tmp_path, monkeypatch):
+    (item,) = fetch.load_items(git_manifest(tmp_path))
+    part = tmp_path / "m" / "f.txt.part"
+    part.parent.mkdir(parents=True)
+    part.write_bytes(b"hel")
+    _patch_network(monkeypatch, b"hello\n", ignore_range=True)
+    assert fetch.fetch(item, tmp_path).read_bytes() == b"hello\n"
+
+
+def test_corrupt_part_file_is_caught_by_checksum(tmp_path, monkeypatch):
+    (item,) = fetch.load_items(git_manifest(tmp_path))
+    part = tmp_path / "m" / "f.txt.part"
+    part.parent.mkdir(parents=True)
+    part.write_bytes(b"jel")  # wrong old bytes; the server sends the correct tail
+    _patch_network(monkeypatch, b"hello\n")
+    with pytest.raises(fetch.FetchError, match="checksum"):
+        fetch.fetch(item, tmp_path)
+    assert not part.exists()
 
 
 INFO = {
@@ -196,3 +252,21 @@ def test_pinned_toml_round_trips_through_the_loader(tmp_path):
     path.write_text(pin_hf.to_toml(entries))
     (item,) = fetch.load_items(path)
     assert item.git_sha1 == "c" * 40 and item.size_bytes == 5
+
+
+def test_md5_checksum_verifies(tmp_path):
+    import hashlib as h
+
+    payload = b"zenodo file"
+    path = tmp_path / "z.toml"
+    path.write_text(
+        '[[item]]\nid="z"\nkind="dataset"\nurl="https://zenodo.org/api/records/1/files/a/content"\n'
+        f'dest="d/a"\nsize_bytes={len(payload)}\nmd5="{h.md5(payload).hexdigest()}"\nlicense="CC-BY-4.0"\n'
+    )
+    (item,) = fetch.load_items(path)
+    dest = tmp_path / item.dest
+    dest.parent.mkdir(parents=True)
+    dest.write_bytes(payload)
+    assert fetch.verify(item, tmp_path) == "ok"
+    dest.write_bytes(b"zenodo fil3")
+    assert fetch.verify(item, tmp_path) == "corrupt"

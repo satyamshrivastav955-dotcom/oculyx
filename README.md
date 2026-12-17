@@ -19,7 +19,9 @@ subscription, no telemetry.
 | Evaluation harness (event precision/recall, false alerts per camera-day, alert delay) | working, unit-tested |
 | CI: lint, tests, benchmark regression gate on a synthetic smoke suite | configured, not yet run on GitHub |
 | Recording protocol, consent form, labelling tool | written; labeller tested in a browser, not with real recordings |
-| Perception, reasoning (VLM + token pruning), memory, alerts, app, site | not started |
+| Perception: RF-DETR detector, in-house tracker, box-based fall rule | working; first real-video results in BENCHMARKS.md |
+| Reasoning: VLM confirmation of fall candidates (research path) | working; being measured |
+| Token pruning in the live path, memory, alerts, app, site | not started |
 
 ## Try it
 
@@ -28,6 +30,14 @@ uv sync
 uv run oculyx doctor          # what machine is this, and which tier
 uv run pytest                 # unit tests
 uv run oculyx-bench run       # synthetic smoke suite (exercises the harness, proves nothing about accuracy)
+uv run oculyx-bench report --check   # benchmark tables match their committed records
+python tools/check_repo.py    # no data, media, weights, NUL bytes or secrets in git
+```
+
+Model and evaluation work needs the research stack (several GB; see D-014):
+
+```bash
+uv sync --group ml           # on Windows, set UV_CACHE_DIR to a short path such as C:\uvcache first
 ```
 
 ## Documents

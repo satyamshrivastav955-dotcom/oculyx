@@ -3,7 +3,7 @@ name = "oculyx-workspace"
 version = "0.0.0"
 description = "Workspace root for Oculyx. Not published."
 requires-python = ">=3.11"
-dependencies = ["oculyx-core", "oculyx-bench"]
+dependencies = ["oculyx-core", "oculyx-bench", "oculyx-perceive", "oculyx-reason"]
 
 [tool.uv.workspace]
 members = ["packages/*"]
@@ -11,9 +11,31 @@ members = ["packages/*"]
 [tool.uv.sources]
 oculyx-core = { workspace = true }
 oculyx-bench = { workspace = true }
+oculyx-perceive = { workspace = true }
+oculyx-reason = { workspace = true }
+# CUDA 12.6 builds of PyTorch for Windows and Linux; macOS uses the default PyPI wheels.
+torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cu126", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8", "onnxruntime>=1.20"]
+# Heavy model stack, installed with `uv sync --group ml`. Not needed for unit tests or CI.
+ml = [
+    "torch",
+    "torchvision",
+    "transformers>=5.1",
+    "accelerate",
+    "bitsandbytes",
+    "rfdetr>=1.11",
+    "supervision>=0.29",
+    "pycocotools",
+    "scipy",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["packages"]
@@ -22,7 +44,7 @@ addopts = "-ra"
 [tool.ruff]
 line-length = 110
 target-version = "py311"
-src = ["packages/oculyx-core/src", "packages/oculyx-bench/src"]
+src = ["packages/oculyx-core/src", "packages/oculyx-bench/src", "packages/oculyx-perceive/src", "packages/oculyx-reason/src"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S"]

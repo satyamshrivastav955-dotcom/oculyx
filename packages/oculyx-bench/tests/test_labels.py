@@ -54,3 +54,15 @@ def test_suite_with_missing_media_is_rejected(tmp_path):
 def test_empty_suite_dir_is_rejected(tmp_path):
     with pytest.raises(LabelError):
         load_suite(tmp_path)
+
+
+def test_clip_id_comes_from_label_file_not_media_name(tmp_path):
+    for sub in ("s1", "s2"):
+        (tmp_path / sub).mkdir()
+        (tmp_path / sub / "01.mp4").write_bytes(b"x")
+    for sub in ("s1", "s2"):
+        doc = {"schema": LABEL_SCHEMA, "clip": f"{sub}/01.mp4", "fps": 30, "duration_s": 5.0,
+               "camera_id": "c", "events": []}  # fmt: skip
+        (tmp_path / f"{sub}__01.json").write_text(json.dumps(doc))
+    ids = sorted(r.clip_id for r in load_suite(tmp_path))
+    assert ids == ["s1__01", "s2__01"]

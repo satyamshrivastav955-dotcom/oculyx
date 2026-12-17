@@ -1,0 +1,2262 @@
+{
+  "schema": "oculyx.results/1",
+  "suite": "gmdcsa24[!subject=4]",
+  "system": "fall-bbox+rfdetr-nano-t0.4@10fps+confirm:qwen3vl-2b-bf16-f8-s640-fall-confirm-v1",
+  "env": {
+    "oculyx_core": "0.0.1",
+    "oculyx_bench": "0.0.1",
+    "git": "526eed6-dirty",
+    "python": "3.12.14",
+    "numpy": "2.5.4",
+    "opencv": "5.0.0",
+    "tier": "gpu-small",
+    "hardware": {
+      "os": "Windows",
+      "machine": "AMD64",
+      "cpu_name": "13th Gen Intel(R) Core(TM) i5-13450HX",
+      "cpu_threads": 16,
+      "ram_total_mb": 16091,
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+          "vram_total_mb": 6141,
+          "vram_free_mb": 5914,
+          "driver": "581.86"
+        }
+      ],
+      "is_jetson": false,
+      "is_apple_silicon": false,
+      "onnx_providers": []
+    },
+    "timestamp_utc": "2026-12-16T03:48:41+00:00"
+  },
+  "metrics": {
+    "tolerance_s": 2.0,
+    "clips": 123,
+    "footage_s": 998.6499999999997,
+    "overall": {
+      "tp": 51,
+      "fp": 4,
+      "fn": 10,
+      "precision": 0.9272727272727272,
+      "recall": 0.8360655737704918,
+      "precision_ci95": [
+        0.827398219083632,
+        0.9713564034963114
+      ],
+      "recall_ci95": [
+        0.7238692567544832,
+        0.9084408651425705
+      ],
+      "f1": 0.8793103448275862,
+      "fp_per_camera_day": 346.06719070745515,
+      "alert_delay_median_s": 2.9121875,
+      "alert_delay_p95_s": 4.072315789473684
+    },
+    "per_label": {
+      "fall": {
+        "tp": 51,
+        "fp": 4,
+        "fn": 10,
+        "precision": 0.9272727272727272,
+        "recall": 0.8360655737704918,
+        "precision_ci95": [
+          0.827398219083632,
+          0.9713564034963114
+        ],
+        "recall_ci95": [
+          0.7238692567544832,
+          0.9084408651425705
+        ],
+        "f1": 0.8793103448275862,
+        "fp_per_camera_day": 346.06719070745515,
+        "alert_delay_median_s": 2.9121875,
+        "alert_delay_p95_s": 4.072315789473684
+      }
+    }
+  },
+  "throughput": {
+    "total_wall_s": 5.781,
+    "footage_s": 998.65,
+    "realtime_factor": 172.73
+  },
+  "per_clip": [
+    {
+      "clip": "Subject_1__ADL__01",
+      "duration_s": 8.274,
+      "wall_s": 3.279,
+      "realtime_factor": 2.52,
+      "events": [],
+      "predictions": [
+        [
+          "fall",
+          5.85
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__ADL__02",
+      "duration_s": 6.69,
+      "wall_s": 0.0117,
+      "realtime_factor": 570.48,
+      "events": [],
+      "predictions": [
+        [
+          "fall",
+          2.74
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__ADL__03",
+      "duration_s": 6.689,
+      "wall_s": 0.0116,
+      "realtime_factor": 576.22,
+      "events": [],
+      "predictions": [
+        [
+          "fall",
+          2.576
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__ADL__04",
+      "duration_s": 5.809,
+      "wall_s": 0.0094,
+      "realtime_factor": 615.01,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__ADL__05",
+      "duration_s": 10.546,
+      "wall_s": 0.0143,
+      "realtime_factor": 739.87,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__ADL__06",
+      "duration_s": 12.226,
+      "wall_s": 0.0183,
+      "realtime_factor": 669.24,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__ADL__07",
+      "duration_s": 7.537,
+      "wall_s": 0.0127,
+      "realtime_factor": 595.49,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__ADL__08",
+      "duration_s": 6.289,
+      "wall_s": 0.0106,
+      "realtime_factor": 591.35,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__ADL__09",
+      "duration_s": 4.994,
+      "wall_s": 0.0085,
+      "realtime_factor": 585.83,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__ADL__10",
+      "duration_s": 3.921,
+      "wall_s": 0.0078,
+      "realtime_factor": 505.52,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__ADL__11",
+      "duration_s": 9.314,
+      "wall_s": 0.0149,
+      "realtime_factor": 626.46,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__ADL__12",
+      "duration_s": 7.33,
+      "wall_s": 0.0119,
+      "realtime_factor": 616.59,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__ADL__13",
+      "duration_s": 6.306,
+      "wall_s": 0.0103,
+      "realtime_factor": 611.82,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__ADL__14",
+      "duration_s": 5.858,
+      "wall_s": 0.0096,
+      "realtime_factor": 607.34,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__ADL__15",
+      "duration_s": 7.169,
+      "wall_s": 0.0113,
+      "realtime_factor": 632.78,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__ADL__16",
+      "duration_s": 3.521,
+      "wall_s": 0.007,
+      "realtime_factor": 502.05,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__Fall__01",
+      "duration_s": 6.866,
+      "wall_s": 0.01,
+      "realtime_factor": 687.93,
+      "events": [
+        [
+          "fall",
+          2.28,
+          4.42
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          6.16
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__02",
+      "duration_s": 6.369,
+      "wall_s": 0.0097,
+      "realtime_factor": 657.98,
+      "events": [
+        [
+          "fall",
+          1.14,
+          2.78
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.514
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__03",
+      "duration_s": 5.922,
+      "wall_s": 0.0276,
+      "realtime_factor": 214.46,
+      "events": [
+        [
+          "fall",
+          0.8,
+          3.28
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.614
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__04",
+      "duration_s": 4.961,
+      "wall_s": 0.0251,
+      "realtime_factor": 197.64,
+      "events": [
+        [
+          "fall",
+          0.72,
+          3.06
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.322
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__05",
+      "duration_s": 5.858,
+      "wall_s": 0.0253,
+      "realtime_factor": 231.51,
+      "events": [
+        [
+          "fall",
+          1.76,
+          3.6
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.265
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__06",
+      "duration_s": 5.697,
+      "wall_s": 0.0261,
+      "realtime_factor": 218.21,
+      "events": [
+        [
+          "fall",
+          2.24,
+          4.5
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.201
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__07",
+      "duration_s": 5.153,
+      "wall_s": 0.026,
+      "realtime_factor": 198.33,
+      "events": [
+        [
+          "fall",
+          1.0,
+          2.74
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.407
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__08",
+      "duration_s": 4.353,
+      "wall_s": 0.0231,
+      "realtime_factor": 188.36,
+      "events": [
+        [
+          "fall",
+          0.76,
+          2.4
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.193
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__09",
+      "duration_s": 4.482,
+      "wall_s": 0.0244,
+      "realtime_factor": 183.48,
+      "events": [
+        [
+          "fall",
+          0.64,
+          2.16
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.786
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__10",
+      "duration_s": 4.497,
+      "wall_s": 0.0046,
+      "realtime_factor": 968.91,
+      "events": [
+        [
+          "fall",
+          0.72,
+          2.34
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_1__Fall__11",
+      "duration_s": 6.097,
+      "wall_s": 0.0258,
+      "realtime_factor": 235.95,
+      "events": [
+        [
+          "fall",
+          0.52,
+          2.7
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.267
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__12",
+      "duration_s": 6.833,
+      "wall_s": 0.0264,
+      "realtime_factor": 258.98,
+      "events": [
+        [
+          "fall",
+          1.66,
+          3.78
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.339
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__13",
+      "duration_s": 4.321,
+      "wall_s": 0.0246,
+      "realtime_factor": 175.71,
+      "events": [
+        [
+          "fall",
+          0.0,
+          1.92
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          2.912
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__14",
+      "duration_s": 5.697,
+      "wall_s": 0.0315,
+      "realtime_factor": 180.8,
+      "events": [
+        [
+          "fall",
+          0.014,
+          2.274
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.186
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__15",
+      "duration_s": 6.002,
+      "wall_s": 0.0282,
+      "realtime_factor": 212.64,
+      "events": [
+        [
+          "fall",
+          0.26,
+          3.62
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.963
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_1__Fall__16",
+      "duration_s": 6.097,
+      "wall_s": 0.0244,
+      "realtime_factor": 250.08,
+      "events": [
+        [
+          "fall",
+          1.52,
+          4.5
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.093
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__ADL__01",
+      "duration_s": 11.394,
+      "wall_s": 0.0163,
+      "realtime_factor": 697.52,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__02",
+      "duration_s": 11.793,
+      "wall_s": 0.0174,
+      "realtime_factor": 676.34,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__03",
+      "duration_s": 11.937,
+      "wall_s": 0.035,
+      "realtime_factor": 341.52,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__04",
+      "duration_s": 7.842,
+      "wall_s": 0.0126,
+      "realtime_factor": 620.33,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__05",
+      "duration_s": 10.818,
+      "wall_s": 0.016,
+      "realtime_factor": 677.75,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__06",
+      "duration_s": 10.753,
+      "wall_s": 0.016,
+      "realtime_factor": 670.77,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__07",
+      "duration_s": 12.993,
+      "wall_s": 0.019,
+      "realtime_factor": 682.18,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__08",
+      "duration_s": 13.666,
+      "wall_s": 0.0338,
+      "realtime_factor": 404.54,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__09",
+      "duration_s": 10.96,
+      "wall_s": 0.016,
+      "realtime_factor": 683.18,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__10",
+      "duration_s": 7.568,
+      "wall_s": 0.0121,
+      "realtime_factor": 624.8,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__11",
+      "duration_s": 9.985,
+      "wall_s": 0.0153,
+      "realtime_factor": 653.55,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__12",
+      "duration_s": 7.602,
+      "wall_s": 0.0294,
+      "realtime_factor": 258.51,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__13",
+      "duration_s": 4.848,
+      "wall_s": 0.0086,
+      "realtime_factor": 566.91,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__14",
+      "duration_s": 11.058,
+      "wall_s": 0.0125,
+      "realtime_factor": 882.63,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__15",
+      "duration_s": 11.921,
+      "wall_s": 0.0151,
+      "realtime_factor": 791.46,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__16",
+      "duration_s": 11.537,
+      "wall_s": 0.0239,
+      "realtime_factor": 483.07,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__17",
+      "duration_s": 11.666,
+      "wall_s": 0.0133,
+      "realtime_factor": 877.46,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__18",
+      "duration_s": 11.665,
+      "wall_s": 0.0137,
+      "realtime_factor": 853.6,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__19",
+      "duration_s": 11.329,
+      "wall_s": 0.0126,
+      "realtime_factor": 901.76,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__20",
+      "duration_s": 11.665,
+      "wall_s": 0.0133,
+      "realtime_factor": 879.64,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__21",
+      "duration_s": 10.529,
+      "wall_s": 0.012,
+      "realtime_factor": 877.07,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__22",
+      "duration_s": 12.129,
+      "wall_s": 0.0133,
+      "realtime_factor": 912.9,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__ADL__23",
+      "duration_s": 7.28,
+      "wall_s": 0.0174,
+      "realtime_factor": 418.13,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__Fall__01",
+      "duration_s": 6.368,
+      "wall_s": 0.0276,
+      "realtime_factor": 231.02,
+      "events": [
+        [
+          "fall",
+          0.58,
+          4.04
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.596
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__02",
+      "duration_s": 8.448,
+      "wall_s": 0.0327,
+      "realtime_factor": 258.31,
+      "events": [
+        [
+          "fall",
+          2.6,
+          4.68
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          6.285
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__03",
+      "duration_s": 7.042,
+      "wall_s": 0.011,
+      "realtime_factor": 642.18,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__Fall__04",
+      "duration_s": 10.21,
+      "wall_s": 0.0295,
+      "realtime_factor": 345.85,
+      "events": [
+        [
+          "fall",
+          2.88,
+          6.4
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.995
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__05",
+      "duration_s": 4.528,
+      "wall_s": 0.024,
+      "realtime_factor": 188.78,
+      "events": [
+        [
+          "fall",
+          0.78,
+          3.28
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.867
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__06",
+      "duration_s": 6.496,
+      "wall_s": 0.0286,
+      "realtime_factor": 227.09,
+      "events": [
+        [
+          "fall",
+          1.9,
+          4.08
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.9
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__07",
+      "duration_s": 4.528,
+      "wall_s": 0.0237,
+      "realtime_factor": 191.19,
+      "events": [
+        [
+          "fall",
+          1.78,
+          3.48
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.809
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__08",
+      "duration_s": 6.064,
+      "wall_s": 0.0299,
+      "realtime_factor": 203.09,
+      "events": [
+        [
+          "fall",
+          2.62,
+          3.76
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.737
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__09",
+      "duration_s": 5.6,
+      "wall_s": 0.0262,
+      "realtime_factor": 213.88,
+      "events": [
+        [
+          "fall",
+          1.6,
+          3.78
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.883
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__10",
+      "duration_s": 11.138,
+      "wall_s": 0.048,
+      "realtime_factor": 231.81,
+      "events": [
+        [
+          "fall",
+          1.7,
+          4.18
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.047
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__11",
+      "duration_s": 10.593,
+      "wall_s": 0.0317,
+      "realtime_factor": 334.57,
+      "events": [
+        [
+          "fall",
+          5.26,
+          7.0
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__Fall__12",
+      "duration_s": 12.257,
+      "wall_s": 0.0314,
+      "realtime_factor": 389.9,
+      "events": [
+        [
+          "fall",
+          6.36,
+          9.16
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          9.991
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__13",
+      "duration_s": 8.896,
+      "wall_s": 0.0375,
+      "realtime_factor": 237.41,
+      "events": [
+        [
+          "fall",
+          1.78,
+          5.2
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.852
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__14",
+      "duration_s": 11.201,
+      "wall_s": 0.0448,
+      "realtime_factor": 249.82,
+      "events": [
+        [
+          "fall",
+          3.2,
+          5.44
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__Fall__15",
+      "duration_s": 11.665,
+      "wall_s": 0.0374,
+      "realtime_factor": 311.89,
+      "events": [
+        [
+          "fall",
+          6.14,
+          9.54
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          10.4
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__16",
+      "duration_s": 4.017,
+      "wall_s": 0.0232,
+      "realtime_factor": 173.13,
+      "events": [
+        [
+          "fall",
+          0.44,
+          1.92
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          2.926
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__17",
+      "duration_s": 6.497,
+      "wall_s": 0.0239,
+      "realtime_factor": 272.31,
+      "events": [
+        [
+          "fall",
+          2.148,
+          3.808
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.662
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__18",
+      "duration_s": 11.554,
+      "wall_s": 0.0179,
+      "realtime_factor": 647.14,
+      "events": [
+        [
+          "fall",
+          9.46,
+          11.16
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_2__Fall__19",
+      "duration_s": 15.521,
+      "wall_s": 0.0363,
+      "realtime_factor": 427.82,
+      "events": [
+        [
+          "fall",
+          7.6,
+          9.7
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          10.174
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__20",
+      "duration_s": 11.458,
+      "wall_s": 0.0312,
+      "realtime_factor": 367.77,
+      "events": [
+        [
+          "fall",
+          6.96,
+          9.48
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          10.32
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__21",
+      "duration_s": 9.49,
+      "wall_s": 0.0335,
+      "realtime_factor": 282.88,
+      "events": [
+        [
+          "fall",
+          6.2,
+          7.4
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          8.921
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__22",
+      "duration_s": 5.201,
+      "wall_s": 0.0225,
+      "realtime_factor": 231.58,
+      "events": [
+        [
+          "fall",
+          0.9,
+          2.46
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.669
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__23",
+      "duration_s": 7.538,
+      "wall_s": 0.0296,
+      "realtime_factor": 254.8,
+      "events": [
+        [
+          "fall",
+          3.28,
+          4.9
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.952
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__24",
+      "duration_s": 7.137,
+      "wall_s": 0.0278,
+      "realtime_factor": 256.97,
+      "events": [
+        [
+          "fall",
+          3.3,
+          4.94
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.891
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_2__Fall__25",
+      "duration_s": 7.298,
+      "wall_s": 0.0268,
+      "realtime_factor": 271.82,
+      "events": [
+        [
+          "fall",
+          2.52,
+          4.26
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.775
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__ADL__01",
+      "duration_s": 8.754,
+      "wall_s": 0.0145,
+      "realtime_factor": 602.34,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__02",
+      "duration_s": 9.138,
+      "wall_s": 0.0136,
+      "realtime_factor": 670.02,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__03",
+      "duration_s": 9.922,
+      "wall_s": 0.0145,
+      "realtime_factor": 682.82,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__04",
+      "duration_s": 10.05,
+      "wall_s": 0.0165,
+      "realtime_factor": 609.49,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__05",
+      "duration_s": 5.169,
+      "wall_s": 0.0091,
+      "realtime_factor": 568.07,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__06",
+      "duration_s": 8.945,
+      "wall_s": 0.0132,
+      "realtime_factor": 675.3,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__07",
+      "duration_s": 3.345,
+      "wall_s": 0.0064,
+      "realtime_factor": 519.47,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__08",
+      "duration_s": 4.896,
+      "wall_s": 0.025,
+      "realtime_factor": 195.81,
+      "events": [],
+      "predictions": [
+        [
+          "fall",
+          1.936
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__ADL__09",
+      "duration_s": 7.776,
+      "wall_s": 0.012,
+      "realtime_factor": 648.25,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__10",
+      "duration_s": 12.434,
+      "wall_s": 0.0183,
+      "realtime_factor": 679.19,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__11",
+      "duration_s": 12.082,
+      "wall_s": 0.0176,
+      "realtime_factor": 687.07,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__12",
+      "duration_s": 10.673,
+      "wall_s": 0.0234,
+      "realtime_factor": 455.67,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__13",
+      "duration_s": 8.642,
+      "wall_s": 0.0134,
+      "realtime_factor": 646.45,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__14",
+      "duration_s": 8.866,
+      "wall_s": 0.0106,
+      "realtime_factor": 833.32,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__15",
+      "duration_s": 7.665,
+      "wall_s": 0.0104,
+      "realtime_factor": 740.48,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__16",
+      "duration_s": 10.257,
+      "wall_s": 0.0153,
+      "realtime_factor": 671.65,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__17",
+      "duration_s": 12.129,
+      "wall_s": 0.0136,
+      "realtime_factor": 892.02,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__18",
+      "duration_s": 11.121,
+      "wall_s": 0.0133,
+      "realtime_factor": 838.5,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__19",
+      "duration_s": 6.513,
+      "wall_s": 0.0084,
+      "realtime_factor": 778.65,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__20",
+      "duration_s": 9.393,
+      "wall_s": 0.0112,
+      "realtime_factor": 838.92,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__21",
+      "duration_s": 10.225,
+      "wall_s": 0.0152,
+      "realtime_factor": 672.3,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__ADL__22",
+      "duration_s": 9.49,
+      "wall_s": 0.0141,
+      "realtime_factor": 674.39,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__Fall__01",
+      "duration_s": 3.809,
+      "wall_s": 0.0068,
+      "realtime_factor": 556.84,
+      "events": [
+        [
+          "fall",
+          0.0,
+          1.737
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__Fall__02",
+      "duration_s": 6.562,
+      "wall_s": 0.0084,
+      "realtime_factor": 781.04,
+      "events": [
+        [
+          "fall",
+          2.6,
+          4.362
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__Fall__03",
+      "duration_s": 5.602,
+      "wall_s": 0.0278,
+      "realtime_factor": 201.67,
+      "events": [
+        [
+          "fall",
+          1.341,
+          4.091
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.159
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__04",
+      "duration_s": 5.458,
+      "wall_s": 0.0258,
+      "realtime_factor": 211.55,
+      "events": [
+        [
+          "fall",
+          1.2,
+          2.883
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.662
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__05",
+      "duration_s": 10.049,
+      "wall_s": 0.0316,
+      "realtime_factor": 317.87,
+      "events": [
+        [
+          "fall",
+          3.2,
+          5.216
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.665
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__06",
+      "duration_s": 5.554,
+      "wall_s": 0.0091,
+      "realtime_factor": 608.12,
+      "events": [
+        [
+          "fall",
+          0.0,
+          1.697
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__Fall__07",
+      "duration_s": 9.025,
+      "wall_s": 0.0282,
+      "realtime_factor": 320.49,
+      "events": [
+        [
+          "fall",
+          1.0,
+          3.862
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.265
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__08",
+      "duration_s": 6.337,
+      "wall_s": 0.0317,
+      "realtime_factor": 199.73,
+      "events": [
+        [
+          "fall",
+          0.0,
+          2.612
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          2.108
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__09",
+      "duration_s": 6.224,
+      "wall_s": 0.0195,
+      "realtime_factor": 319.43,
+      "events": [
+        [
+          "fall",
+          3.3,
+          4.883
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__Fall__10",
+      "duration_s": 4.386,
+      "wall_s": 0.0312,
+      "realtime_factor": 140.39,
+      "events": [
+        [
+          "fall",
+          1.7,
+          2.674
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.549
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__11",
+      "duration_s": 8.946,
+      "wall_s": 0.0391,
+      "realtime_factor": 228.96,
+      "events": [
+        [
+          "fall",
+          4.7,
+          7.133
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          7.537
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__12",
+      "duration_s": 4.256,
+      "wall_s": 0.0342,
+      "realtime_factor": 124.36,
+      "events": [
+        [
+          "fall",
+          1.653,
+          4.256
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.535
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__13",
+      "duration_s": 4.048,
+      "wall_s": 0.0075,
+      "realtime_factor": 541.73,
+      "events": [
+        [
+          "fall",
+          1.174,
+          2.57
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__Fall__14",
+      "duration_s": 12.306,
+      "wall_s": 0.0346,
+      "realtime_factor": 355.4,
+      "events": [
+        [
+          "fall",
+          8.1,
+          10.258
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          10.793
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__15",
+      "duration_s": 5.65,
+      "wall_s": 0.0224,
+      "realtime_factor": 252.71,
+      "events": [
+        [
+          "fall",
+          1.9,
+          4.258
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.641
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__16",
+      "duration_s": 6.08,
+      "wall_s": 0.0127,
+      "realtime_factor": 478.5,
+      "events": [
+        [
+          "fall",
+          1.7,
+          3.778
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_3__Fall__17",
+      "duration_s": 8.513,
+      "wall_s": 0.0272,
+      "realtime_factor": 313.47,
+      "events": [
+        [
+          "fall",
+          1.4,
+          3.153
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.342
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__18",
+      "duration_s": 11.874,
+      "wall_s": 0.0407,
+      "realtime_factor": 291.97,
+      "events": [
+        [
+          "fall",
+          4.07,
+          6.841
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          8.695
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__19",
+      "duration_s": 5.714,
+      "wall_s": 0.0356,
+      "realtime_factor": 160.63,
+      "events": [
+        [
+          "fall",
+          2.0,
+          4.028
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.204
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__20",
+      "duration_s": 6.241,
+      "wall_s": 0.0255,
+      "realtime_factor": 244.44,
+      "events": [
+        [
+          "fall",
+          2.3,
+          4.018
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.705
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_3__Fall__21",
+      "duration_s": 9.17,
+      "wall_s": 0.0294,
+      "realtime_factor": 311.71,
+      "events": [
+        [
+          "fall",
+          5.091,
+          7.383
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          8.078
+        ]
+      ]
+    }
+  ],
+  "system_stats": {
+    "candidates": 60,
+    "confirmed": 55,
+    "rejected": 5,
+    "unanswered": 0,
+    "fail_open": true,
+    "reasoner_latency_median_s": 0.5555000000000001,
+    "reasoner_latency_max_s": 2.811,
+    "visual_tokens_median": 880.0,
+    "assessments": [
+      {
+        "clip": "Subject_1__ADL__01",
+        "ts": 3.039257142857143,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 2.811,
+        "visual_tokens": 880,
+        "frames_in_window": 27
+      },
+      {
+        "clip": "Subject_1__ADL__02",
+        "ts": 2.2298444444444443,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.51,
+        "visual_tokens": 880,
+        "frames_in_window": 21
+      },
+      {
+        "clip": "Subject_1__ADL__03",
+        "ts": 2.0169145728643216,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.559,
+        "visual_tokens": 880,
+        "frames_in_window": 19
+      },
+      {
+        "clip": "Subject_1__ADL__06",
+        "ts": 2.518990384615385,
+        "confirmed": false,
+        "answer": "no",
+        "latency_s": 0.569,
+        "visual_tokens": 880,
+        "frames_in_window": 23
+      },
+      {
+        "clip": "Subject_1__Fall__01",
+        "ts": 5.58035960591133,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.58,
+        "visual_tokens": 880,
+        "frames_in_window": 32
+      },
+      {
+        "clip": "Subject_1__Fall__02",
+        "ts": 3.9430238095238095,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.571,
+        "visual_tokens": 880,
+        "frames_in_window": 32
+      },
+      {
+        "clip": "Subject_1__Fall__03",
+        "ts": 4.037477272727273,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.577,
+        "visual_tokens": 880,
+        "frames_in_window": 27
+      },
+      {
+        "clip": "Subject_1__Fall__04",
+        "ts": 3.7719472602739725,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.55,
+        "visual_tokens": 880,
+        "frames_in_window": 27
+      },
+      {
+        "clip": "Subject_1__Fall__05",
+        "ts": 3.736766091954023,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.528,
+        "visual_tokens": 880,
+        "frames_in_window": 28
+      },
+      {
+        "clip": "Subject_1__Fall__06",
+        "ts": 4.652178698224852,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.549,
+        "visual_tokens": 880,
+        "frames_in_window": 33
+      },
+      {
+        "clip": "Subject_1__Fall__07",
+        "ts": 2.8293725490196078,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.578,
+        "visual_tokens": 880,
+        "frames_in_window": 25
+      },
+      {
+        "clip": "Subject_1__Fall__08",
+        "ts": 2.6323085271317828,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.561,
+        "visual_tokens": 880,
+        "frames_in_window": 24
+      },
+      {
+        "clip": "Subject_1__Fall__09",
+        "ts": 3.181546564885496,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.604,
+        "visual_tokens": 880,
+        "frames_in_window": 27
+      },
+      {
+        "clip": "Subject_1__Fall__11",
+        "ts": 2.728670718232044,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.538,
+        "visual_tokens": 880,
+        "frames_in_window": 24
+      },
+      {
+        "clip": "Subject_1__Fall__12",
+        "ts": 3.7925370000000003,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.546,
+        "visual_tokens": 880,
+        "frames_in_window": 27
+      },
+      {
+        "clip": "Subject_1__Fall__13",
+        "ts": 2.2281874999999998,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.684,
+        "visual_tokens": 1200,
+        "frames_in_window": 21
+      },
+      {
+        "clip": "Subject_1__Fall__14",
+        "ts": 2.427266272189349,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.759,
+        "visual_tokens": 1200,
+        "frames_in_window": 22
+      },
+      {
+        "clip": "Subject_1__Fall__15",
+        "ts": 3.2368,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.726,
+        "visual_tokens": 1200,
+        "frames_in_window": 25
+      },
+      {
+        "clip": "Subject_1__Fall__16",
+        "ts": 4.547709944751381,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.545,
+        "visual_tokens": 880,
+        "frames_in_window": 29
+      },
+      {
+        "clip": "Subject_2__ADL__03",
+        "ts": 8.953,
+        "confirmed": false,
+        "answer": "no",
+        "latency_s": 0.55,
+        "visual_tokens": 880,
+        "frames_in_window": 22
+      },
+      {
+        "clip": "Subject_2__ADL__08",
+        "ts": 2.713023529411765,
+        "confirmed": false,
+        "answer": "no",
+        "latency_s": 0.55,
+        "visual_tokens": 880,
+        "frames_in_window": 24
+      },
+      {
+        "clip": "Subject_2__ADL__12",
+        "ts": 3.5161277533039645,
+        "confirmed": false,
+        "answer": "no",
+        "latency_s": 0.502,
+        "visual_tokens": 880,
+        "frames_in_window": 30
+      },
+      {
+        "clip": "Subject_2__Fall__01",
+        "ts": 4.021957894736842,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.574,
+        "visual_tokens": 880,
+        "frames_in_window": 32
+      },
+      {
+        "clip": "Subject_2__Fall__02",
+        "ts": 5.7325035714285715,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.552,
+        "visual_tokens": 880,
+        "frames_in_window": 37
+      },
+      {
+        "clip": "Subject_2__Fall__04",
+        "ts": 5.422821639344262,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.572,
+        "visual_tokens": 880,
+        "frames_in_window": 30
+      },
+      {
+        "clip": "Subject_2__Fall__05",
+        "ts": 3.320631111111111,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.546,
+        "visual_tokens": 880,
+        "frames_in_window": 29
+      },
+      {
+        "clip": "Subject_2__Fall__06",
+        "ts": 4.319549484536083,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.58,
+        "visual_tokens": 880,
+        "frames_in_window": 27
+      },
+      {
+        "clip": "Subject_2__Fall__07",
+        "ts": 4.125571851851852,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.683,
+        "visual_tokens": 880,
+        "frames_in_window": 30
+      },
+      {
+        "clip": "Subject_2__Fall__08",
+        "ts": 4.2215801104972375,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.515,
+        "visual_tokens": 880,
+        "frames_in_window": 23
+      },
+      {
+        "clip": "Subject_2__Fall__09",
+        "ts": 4.325877245508982,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.557,
+        "visual_tokens": 880,
+        "frames_in_window": 34
+      },
+      {
+        "clip": "Subject_2__Fall__10",
+        "ts": 4.468338323353294,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.579,
+        "visual_tokens": 880,
+        "frames_in_window": 34
+      },
+      {
+        "clip": "Subject_2__Fall__11",
+        "ts": 3.5977358490566034,
+        "confirmed": false,
+        "answer": "no",
+        "latency_s": 0.554,
+        "visual_tokens": 880,
+        "frames_in_window": 31
+      },
+      {
+        "clip": "Subject_2__Fall__12",
+        "ts": 9.326282608695651,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.665,
+        "visual_tokens": 1200,
+        "frames_in_window": 30
+      },
+      {
+        "clip": "Subject_2__Fall__13",
+        "ts": 5.150315789473685,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.702,
+        "visual_tokens": 1200,
+        "frames_in_window": 32
+      },
+      {
+        "clip": "Subject_2__Fall__15",
+        "ts": 9.754604310344828,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.645,
+        "visual_tokens": 880,
+        "frames_in_window": 22
+      },
+      {
+        "clip": "Subject_2__Fall__16",
+        "ts": 2.41048,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.516,
+        "visual_tokens": 880,
+        "frames_in_window": 22
+      },
+      {
+        "clip": "Subject_2__Fall__17",
+        "ts": 4.119464432989691,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.543,
+        "visual_tokens": 880,
+        "frames_in_window": 25
+      },
+      {
+        "clip": "Subject_2__Fall__19",
+        "ts": 9.654717926565874,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.519,
+        "visual_tokens": 880,
+        "frames_in_window": 24
+      },
+      {
+        "clip": "Subject_2__Fall__20",
+        "ts": 9.74903888888889,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.571,
+        "visual_tokens": 880,
+        "frames_in_window": 27
+      },
+      {
+        "clip": "Subject_2__Fall__21",
+        "ts": 8.349594699646643,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.571,
+        "visual_tokens": 880,
+        "frames_in_window": 29
+      },
+      {
+        "clip": "Subject_2__Fall__22",
+        "ts": 3.1208,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.548,
+        "visual_tokens": 880,
+        "frames_in_window": 26
+      },
+      {
+        "clip": "Subject_2__Fall__23",
+        "ts": 5.42724,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.525,
+        "visual_tokens": 880,
+        "frames_in_window": 27
+      },
+      {
+        "clip": "Subject_2__Fall__24",
+        "ts": 5.327843661971831,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.563,
+        "visual_tokens": 880,
+        "frames_in_window": 22
+      },
+      {
+        "clip": "Subject_2__Fall__25",
+        "ts": 5.222350458715597,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.553,
+        "visual_tokens": 880,
+        "frames_in_window": 30
+      },
+      {
+        "clip": "Subject_3__ADL__08",
+        "ts": 1.408486301369863,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.528,
+        "visual_tokens": 880,
+        "frames_in_window": 15
+      },
+      {
+        "clip": "Subject_3__Fall__03",
+        "ts": 3.6226131736526948,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.536,
+        "visual_tokens": 880,
+        "frames_in_window": 29
+      },
+      {
+        "clip": "Subject_3__Fall__04",
+        "ts": 3.11380736196319,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.548,
+        "visual_tokens": 880,
+        "frames_in_window": 27
+      },
+      {
+        "clip": "Subject_3__Fall__05",
+        "ts": 5.125177,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.54,
+        "visual_tokens": 880,
+        "frames_in_window": 29
+      },
+      {
+        "clip": "Subject_3__Fall__07",
+        "ts": 2.7176855018587363,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.547,
+        "visual_tokens": 880,
+        "frames_in_window": 24
+      },
+      {
+        "clip": "Subject_3__Fall__08",
+        "ts": 1.5332177419354838,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.575,
+        "visual_tokens": 880,
+        "frames_in_window": 15
+      },
+      {
+        "clip": "Subject_3__Fall__10",
+        "ts": 2.9125519083969467,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.636,
+        "visual_tokens": 880,
+        "frames_in_window": 25
+      },
+      {
+        "clip": "Subject_3__Fall__11",
+        "ts": 6.9352752808988765,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.602,
+        "visual_tokens": 880,
+        "frames_in_window": 30
+      },
+      {
+        "clip": "Subject_3__Fall__12",
+        "ts": 3.0161811023622045,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.519,
+        "visual_tokens": 880,
+        "frames_in_window": 22
+      },
+      {
+        "clip": "Subject_3__Fall__14",
+        "ts": 10.260255040871934,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.533,
+        "visual_tokens": 880,
+        "frames_in_window": 32
+      },
+      {
+        "clip": "Subject_3__Fall__15",
+        "ts": 4.1209090196078435,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.52,
+        "visual_tokens": 880,
+        "frames_in_window": 32
+      },
+      {
+        "clip": "Subject_3__Fall__17",
+        "ts": 2.7934484375,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.549,
+        "visual_tokens": 880,
+        "frames_in_window": 25
+      },
+      {
+        "clip": "Subject_3__Fall__18",
+        "ts": 8.138085393258427,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.557,
+        "visual_tokens": 880,
+        "frames_in_window": 44
+      },
+      {
+        "clip": "Subject_3__Fall__19",
+        "ts": 4.5177829457364345,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.686,
+        "visual_tokens": 1200,
+        "frames_in_window": 35
+      },
+      {
+        "clip": "Subject_3__Fall__20",
+        "ts": 3.983872340425532,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.721,
+        "visual_tokens": 1200,
+        "frames_in_window": 29
+      },
+      {
+        "clip": "Subject_3__Fall__21",
+        "ts": 7.529808394160583,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.548,
+        "visual_tokens": 880,
+        "frames_in_window": 31
+      }
+    ]
+  }
+}

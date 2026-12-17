@@ -82,6 +82,7 @@ def run_suite(suite_name: str, clips: list[ClipRecord], system: System, toleranc
             "realtime_factor": round(footage / total_wall, 2) if total_wall > 0 else None,
         },
         "per_clip": per_clip,
+        **({"system_stats": system.stats()} if hasattr(system, "stats") else {}),
     }
 
 
@@ -94,17 +95,22 @@ def format_markdown(results: dict) -> str:
         f"Hardware tier `{results['env']['tier']}`, commit `{results['env']['git']}`, "
         f"{results['env']['timestamp_utc']}.",
         "",
-        "| label | TP | FP | FN | precision | recall | F1 | FP / camera-day | median delay (s) |",
+        "| label | TP | FP | FN | precision [95% CI] | recall [95% CI] | F1 | FP / camera-day | median delay (s) |",  # noqa: E501
         "|---|---|---|---|---|---|---|---|---|",
     ]
+
+    def ci(interval):
+        return "" if not interval else f" [{interval[0]:.2f}-{interval[1]:.2f}]"
 
     def fmt(v, digits=2):
         return "n/a" if v is None else f"{v:.{digits}f}"
 
     for name, s in [("**all**", m["overall"]), *sorted(m["per_label"].items())]:
         lines.append(
-            f"| {name} | {s['tp']} | {s['fp']} | {s['fn']} | {fmt(s['precision'])} | "
-            f"{fmt(s['recall'])} | {fmt(s['f1'])} | {fmt(s['fp_per_camera_day'], 1)} | "
+            f"| {name} | {s['tp']} | {s['fp']} | {s['fn']} | "
+            f"{fmt(s['precision'])}{ci(s.get('precision_ci95'))} | "
+            f"{fmt(s['recall'])}{ci(s.get('recall_ci95'))} | {fmt(s['f1'])} | "
+            f"{fmt(s['fp_per_camera_day'], 1)} | "
             f"{fmt(s['alert_delay_median_s'])} |"
         )
     return "\n".join(lines) + "\n"
@@ -114,6 +120,10 @@ def write_results(results: dict, out_dir: Path) -> Path:
     import json
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"{results['suite']}__{results['system']}.json"
+    import re
+
+    name = f"{results['suite']}__{results['system']}".replace("[!", "-not-").replace("[", "-only-")
+    safe = re.sub(r"[^A-Za-z0-9_.+@=-]+", "_", name).strip("_")
+    path = out_dir / f"{safe}.json"
     path.write_text(json.dumps(results, indent=2, default=str) + "\n", encoding="utf-8")
     return path

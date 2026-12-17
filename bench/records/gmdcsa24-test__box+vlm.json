@@ -1,0 +1,756 @@
+{
+  "schema": "oculyx.results/1",
+  "suite": "gmdcsa24[subject=4]",
+  "system": "fall-bbox+rfdetr-nano-t0.4@10fps+confirm:qwen3vl-2b-bf16-f8-s640-fall-confirm-v1",
+  "env": {
+    "oculyx_core": "0.0.1",
+    "oculyx_bench": "0.0.1",
+    "git": "526eed6-dirty",
+    "python": "3.12.14",
+    "numpy": "2.5.4",
+    "opencv": "5.0.0",
+    "tier": "gpu-small",
+    "hardware": {
+      "os": "Windows",
+      "machine": "AMD64",
+      "cpu_name": "13th Gen Intel(R) Core(TM) i5-13450HX",
+      "cpu_threads": 16,
+      "ram_total_mb": 16091,
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+          "vram_total_mb": 6141,
+          "vram_free_mb": 5914,
+          "driver": "581.86"
+        }
+      ],
+      "is_jetson": false,
+      "is_apple_silicon": false,
+      "onnx_providers": []
+    },
+    "timestamp_utc": "2026-12-16T03:48:48+00:00"
+  },
+  "metrics": {
+    "tolerance_s": 2.0,
+    "clips": 37,
+    "footage_s": 289.062,
+    "overall": {
+      "tp": 14,
+      "fp": 4,
+      "fn": 3,
+      "precision": 0.7777777777777778,
+      "recall": 0.8235294117647058,
+      "precision_ci95": [
+        0.5478497354769452,
+        0.90999218086618
+      ],
+      "recall_ci95": [
+        0.5897007098262422,
+        0.9380898628745101
+      ],
+      "f1": 0.7999999999999999,
+      "fp_per_camera_day": 1195.5912572389313,
+      "alert_delay_median_s": 2.386538563829787,
+      "alert_delay_p95_s": 2.631521739130435
+    },
+    "per_label": {
+      "fall": {
+        "tp": 14,
+        "fp": 4,
+        "fn": 3,
+        "precision": 0.7777777777777778,
+        "recall": 0.8235294117647058,
+        "precision_ci95": [
+          0.5478497354769452,
+          0.90999218086618
+        ],
+        "recall_ci95": [
+          0.5897007098262422,
+          0.9380898628745101
+        ],
+        "f1": 0.7999999999999999,
+        "fp_per_camera_day": 1195.5912572389313,
+        "alert_delay_median_s": 2.386538563829787,
+        "alert_delay_p95_s": 2.631521739130435
+      }
+    }
+  },
+  "throughput": {
+    "total_wall_s": 4.545,
+    "footage_s": 289.062,
+    "realtime_factor": 63.6
+  },
+  "per_clip": [
+    {
+      "clip": "Subject_4__ADL__01",
+      "duration_s": 12.401,
+      "wall_s": 3.2779,
+      "realtime_factor": 3.78,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__02",
+      "duration_s": 10.561,
+      "wall_s": 0.0175,
+      "realtime_factor": 604.96,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__03",
+      "duration_s": 8.946,
+      "wall_s": 0.0303,
+      "realtime_factor": 295.34,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__04",
+      "duration_s": 13.009,
+      "wall_s": 0.0403,
+      "realtime_factor": 322.47,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__05",
+      "duration_s": 7.362,
+      "wall_s": 0.0455,
+      "realtime_factor": 161.7,
+      "events": [],
+      "predictions": [
+        [
+          "fall",
+          8.526
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__ADL__06",
+      "duration_s": 6.578,
+      "wall_s": 0.0424,
+      "realtime_factor": 154.97,
+      "events": [],
+      "predictions": [
+        [
+          "fall",
+          3.072
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__ADL__07",
+      "duration_s": 4.993,
+      "wall_s": 0.0185,
+      "realtime_factor": 269.25,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__08",
+      "duration_s": 12.338,
+      "wall_s": 0.0451,
+      "realtime_factor": 273.4,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__09",
+      "duration_s": 12.129,
+      "wall_s": 0.0424,
+      "realtime_factor": 285.79,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__10",
+      "duration_s": 12.801,
+      "wall_s": 0.047,
+      "realtime_factor": 272.12,
+      "events": [],
+      "predictions": [
+        [
+          "fall",
+          4.935
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__ADL__11",
+      "duration_s": 10.721,
+      "wall_s": 0.0368,
+      "realtime_factor": 291.4,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__12",
+      "duration_s": 8.609,
+      "wall_s": 0.0259,
+      "realtime_factor": 332.38,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__13",
+      "duration_s": 5.49,
+      "wall_s": 0.0198,
+      "realtime_factor": 277.78,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__14",
+      "duration_s": 8.306,
+      "wall_s": 0.029,
+      "realtime_factor": 286.28,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__15",
+      "duration_s": 5.33,
+      "wall_s": 0.0553,
+      "realtime_factor": 96.46,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__16",
+      "duration_s": 7.138,
+      "wall_s": 0.0448,
+      "realtime_factor": 159.24,
+      "events": [],
+      "predictions": [
+        [
+          "fall",
+          4.496
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__ADL__17",
+      "duration_s": 6.225,
+      "wall_s": 0.017,
+      "realtime_factor": 365.26,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__18",
+      "duration_s": 14.097,
+      "wall_s": 0.0529,
+      "realtime_factor": 266.7,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__19",
+      "duration_s": 9.905,
+      "wall_s": 0.0361,
+      "realtime_factor": 274.22,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__ADL__20",
+      "duration_s": 17.521,
+      "wall_s": 0.061,
+      "realtime_factor": 287.05,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__Fall__01",
+      "duration_s": 4.657,
+      "wall_s": 0.0355,
+      "realtime_factor": 131.07,
+      "events": [
+        [
+          "fall",
+          1.14,
+          2.44
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.999
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__Fall__02",
+      "duration_s": 2.977,
+      "wall_s": 0.0082,
+      "realtime_factor": 364.84,
+      "events": [
+        [
+          "fall",
+          1.44,
+          2.24
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__Fall__03",
+      "duration_s": 6.706,
+      "wall_s": 0.0418,
+      "realtime_factor": 160.45,
+      "events": [
+        [
+          "fall",
+          1.64,
+          2.68
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.721
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__Fall__04",
+      "duration_s": 4.722,
+      "wall_s": 0.0292,
+      "realtime_factor": 161.91,
+      "events": [
+        [
+          "fall",
+          1.04,
+          2.04
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.366
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__Fall__05",
+      "duration_s": 7.41,
+      "wall_s": 0.0397,
+      "realtime_factor": 186.64,
+      "events": [
+        [
+          "fall",
+          1.92,
+          3.78
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.339
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__Fall__06",
+      "duration_s": 6.13,
+      "wall_s": 0.0274,
+      "realtime_factor": 223.71,
+      "events": [
+        [
+          "fall",
+          0.66,
+          3.74
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          2.736
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__Fall__07",
+      "duration_s": 6.305,
+      "wall_s": 0.035,
+      "realtime_factor": 179.93,
+      "events": [
+        [
+          "fall",
+          2.06,
+          3.38
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.449
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__Fall__08",
+      "duration_s": 6.258,
+      "wall_s": 0.0394,
+      "realtime_factor": 159.02,
+      "events": [
+        [
+          "fall",
+          1.56,
+          3.0
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.944
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__Fall__09",
+      "duration_s": 6.066,
+      "wall_s": 0.0219,
+      "realtime_factor": 276.94,
+      "events": [
+        [
+          "fall",
+          1.42,
+          2.7
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__Fall__10",
+      "duration_s": 5.058,
+      "wall_s": 0.0521,
+      "realtime_factor": 97.1,
+      "events": [
+        [
+          "fall",
+          1.48,
+          2.86
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.039
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__Fall__11",
+      "duration_s": 4.561,
+      "wall_s": 0.0235,
+      "realtime_factor": 194.1,
+      "events": [
+        [
+          "fall",
+          1.0,
+          2.02
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.258
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__Fall__12",
+      "duration_s": 4.625,
+      "wall_s": 0.0352,
+      "realtime_factor": 131.41,
+      "events": [
+        [
+          "fall",
+          0.92,
+          2.28
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.552
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__Fall__13",
+      "duration_s": 4.993,
+      "wall_s": 0.0142,
+      "realtime_factor": 351.51,
+      "events": [
+        [
+          "fall",
+          0.0,
+          1.08
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "Subject_4__Fall__14",
+      "duration_s": 5.25,
+      "wall_s": 0.0385,
+      "realtime_factor": 136.4,
+      "events": [
+        [
+          "fall",
+          0.0,
+          3.26
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          2.532
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__Fall__15",
+      "duration_s": 4.849,
+      "wall_s": 0.036,
+      "realtime_factor": 134.69,
+      "events": [
+        [
+          "fall",
+          1.18,
+          2.58
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.744
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__Fall__16",
+      "duration_s": 7.106,
+      "wall_s": 0.0419,
+      "realtime_factor": 169.66,
+      "events": [
+        [
+          "fall",
+          2.98,
+          4.08
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.289
+        ]
+      ]
+    },
+    {
+      "clip": "Subject_4__Fall__17",
+      "duration_s": 6.929,
+      "wall_s": 0.0401,
+      "realtime_factor": 172.64,
+      "events": [
+        [
+          "fall",
+          2.14,
+          3.48
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.373
+        ]
+      ]
+    }
+  ],
+  "system_stats": {
+    "candidates": 19,
+    "confirmed": 18,
+    "rejected": 1,
+    "unanswered": 0,
+    "fail_open": true,
+    "reasoner_latency_median_s": 0.553,
+    "reasoner_latency_max_s": 3.406,
+    "visual_tokens_median": 880,
+    "assessments": [
+      {
+        "clip": "Subject_4__ADL__05",
+        "ts": 5.119704545454545,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 3.406,
+        "visual_tokens": 880,
+        "frames_in_window": 24
+      },
+      {
+        "clip": "Subject_4__ADL__06",
+        "ts": 2.516938775510204,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.555,
+        "visual_tokens": 880,
+        "frames_in_window": 23
+      },
+      {
+        "clip": "Subject_4__ADL__10",
+        "ts": 4.32291832460733,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.612,
+        "visual_tokens": 880,
+        "frames_in_window": 36
+      },
+      {
+        "clip": "Subject_4__ADL__15",
+        "ts": 1.9105993710691824,
+        "confirmed": false,
+        "answer": "no",
+        "latency_s": 0.555,
+        "visual_tokens": 880,
+        "frames_in_window": 18
+      },
+      {
+        "clip": "Subject_4__ADL__16",
+        "ts": 3.9206352112676055,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.575,
+        "visual_tokens": 880,
+        "frames_in_window": 25
+      },
+      {
+        "clip": "Subject_4__Fall__01",
+        "ts": 3.3172122302158273,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.682,
+        "visual_tokens": 1200,
+        "frames_in_window": 26
+      },
+      {
+        "clip": "Subject_4__Fall__03",
+        "ts": 3.01749,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.704,
+        "visual_tokens": 1200,
+        "frames_in_window": 24
+      },
+      {
+        "clip": "Subject_4__Fall__04",
+        "ts": 2.8128482269503543,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.553,
+        "visual_tokens": 880,
+        "frames_in_window": 24
+      },
+      {
+        "clip": "Subject_4__Fall__05",
+        "ts": 3.822163800904977,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.517,
+        "visual_tokens": 880,
+        "frames_in_window": 24
+      },
+      {
+        "clip": "Subject_4__Fall__06",
+        "ts": 2.210687431693989,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.525,
+        "visual_tokens": 880,
+        "frames_in_window": 21
+      },
+      {
+        "clip": "Subject_4__Fall__07",
+        "ts": 3.9238771276595745,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.525,
+        "visual_tokens": 880,
+        "frames_in_window": 32
+      },
+      {
+        "clip": "Subject_4__Fall__08",
+        "ts": 3.4132,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.531,
+        "visual_tokens": 880,
+        "frames_in_window": 23
+      },
+      {
+        "clip": "Subject_4__Fall__10",
+        "ts": 3.5168509933774836,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.522,
+        "visual_tokens": 880,
+        "frames_in_window": 28
+      },
+      {
+        "clip": "Subject_4__Fall__11",
+        "ts": 2.716755882352941,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.541,
+        "visual_tokens": 880,
+        "frames_in_window": 24
+      },
+      {
+        "clip": "Subject_4__Fall__12",
+        "ts": 3.0165217391304346,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.535,
+        "visual_tokens": 880,
+        "frames_in_window": 23
+      },
+      {
+        "clip": "Subject_4__Fall__14",
+        "ts": 2.006203821656051,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.526,
+        "visual_tokens": 880,
+        "frames_in_window": 19
+      },
+      {
+        "clip": "Subject_4__Fall__15",
+        "ts": 3.2106813793103446,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.533,
+        "visual_tokens": 880,
+        "frames_in_window": 23
+      },
+      {
+        "clip": "Subject_4__Fall__16",
+        "ts": 4.725916509433962,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.563,
+        "visual_tokens": 880,
+        "frames_in_window": 25
+      },
+      {
+        "clip": "Subject_4__Fall__17",
+        "ts": 3.8162096618357486,
+        "confirmed": true,
+        "answer": "yes",
+        "latency_s": 0.557,
+        "visual_tokens": 880,
+        "frames_in_window": 23
+      }
+    ]
+  }
+}

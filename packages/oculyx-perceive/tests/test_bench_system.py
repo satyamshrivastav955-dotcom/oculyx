@@ -1,0 +1,68 @@
+from pathlib import Path
+
+from oculyx.core.types import Detection
+from oculyx.perceive.bench_system import AnalysisSettings, DetectionCache, _load, _save
+
+
+class CountingDetector:
+    name = "counting"
+
+    def __init__(self):
+        self.calls = 0
+
+    def detect(self, frame):
+        self.calls += 1
+        return [Detection("person", 0.9, (1.0, 2.0, 3.0, 4.0))] if frame.index % 2 == 0 else []
+
+    def close(self):
+        pass
+
+
+def test_save_load_round_trip(tmp_path):
+    rows = [
+        (0.0, [Detection("person", 0.5, (0, 0, 10, 20)), Detection("person", 0.7, (5, 5, 9, 9))]),
+        (0.1, []),
+        (0.2, [Detection("person", 0.9, (1, 2, 3, 4))]),
+    ]
+    path = tmp_path / "c.npz"
+    _save(path, rows)
+    back = _load(path)
+    assert [t for t, _ in back] == [0.0, 0.1, 0.2]
+    assert [len(d) for _, d in back] == [2, 0, 1]
+    assert back[0][1][1].box == (5.0, 5.0, 9.0, 9.0)
+    assert abs(back[2][1][0].score - 0.9) < 1e-6
+
+
+def _tiny_video(path: Path, frames=12, fps=10):
+    import cv2
+    import numpy as np
+
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"), fps, (32, 24))
+    for i in range(frames):
+        writer.write(np.full((24, 32, 3), i * 10, dtype=np.uint8))
+    writer.release()
+
+
+def test_cache_computes_once_then_reuses(tmp_path):
+    clip = tmp_path / "clip.avi"
+    _tiny_video(clip)
+    det = CountingDetector()
+    cache = DetectionCache(tmp_path / "cache")
+    settings = AnalysisSettings(target_fps=10, max_side=32)
+    first = cache.get_or_compute(clip, "counting", settings, lambda: det)
+    calls = det.calls
+    assert calls == len(first) > 0
+    second = cache.get_or_compute(clip, "counting", settings, lambda: det)
+    assert det.calls == calls  # served from cache
+    assert [len(d) for _, d in second] == [len(d) for _, d in first]
+
+
+def test_cache_key_changes_with_settings(tmp_path):
+    clip = tmp_path / "clip.avi"
+    _tiny_video(clip)
+    det = CountingDetector()
+    cache = DetectionCache(tmp_path / "cache")
+    cache.get_or_compute(clip, "counting", AnalysisSettings(10, 32), lambda: det)
+    calls = det.calls
+    cache.get_or_compute(clip, "counting", AnalysisSettings(5, 32), lambda: det)
+    assert det.calls > calls

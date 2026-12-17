@@ -68,7 +68,7 @@ def load_label_file(path: Path) -> ClipRecord:
 
     media = path.parent / raw["clip"]
     return ClipRecord(
-        clip_id=Path(raw["clip"]).stem,
+        clip_id=path.stem,  # the label file name is unique within a suite; media names may repeat
         path=media,
         fps=float(raw["fps"]),
         duration_s=duration,

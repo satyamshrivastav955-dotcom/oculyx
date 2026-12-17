@@ -79,6 +79,18 @@ def _percentile(values: list[float], q: float) -> float:
     return ordered[idx]
 
 
+def wilson_interval(k: int, n: int, z: float = 1.96) -> tuple[float, float] | None:
+    """95% Wilson score interval for a proportion k/n. Better than the normal approximation at the
+    small counts this project works with (tens of events)."""
+    if n == 0:
+        return None
+    p = k / n
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / denom
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
 def _summary(tp: int, fp: int, fn: int, delays: list[float], footage_s: float) -> dict:
     precision, recall = _ratio(tp, tp + fp), _ratio(tp, tp + fn)
     out = {
@@ -87,6 +99,8 @@ def _summary(tp: int, fp: int, fn: int, delays: list[float], footage_s: float) -
         "fn": fn,
         "precision": precision,
         "recall": recall,
+        "precision_ci95": wilson_interval(tp, tp + fp),
+        "recall_ci95": wilson_interval(tp, tp + fn),
         "f1": _f1(precision, recall),
         "fp_per_camera_day": fp / (footage_s / SECONDS_PER_DAY) if footage_s > 0 else None,
         "alert_delay_median_s": statistics.median(delays) if delays else None,

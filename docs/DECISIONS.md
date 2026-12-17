@@ -20,6 +20,7 @@ Vendor-published numbers, T4 TensorRT FP16: 48.4 / 53.0 / 54.7 COCO mAP at 2.3 /
 the owner's requirement, and model-licence risk (InsightFace weights; unverified).
 
 ## D-004 In-process bus, MQTT as an output
+**Superseded by D-015 (2026-12-16).** Original text kept for the record.
 **Decided, revisit if multi-node.** On one machine an asyncio bus with a SQLite outbox is simpler
 and fails less. MQTT is an alert transport and Home Assistant discovery output. NATS dropped.
 
@@ -68,3 +69,104 @@ declared licence differs from the one the caller expects. Large files are verifi
 metadata); small files, which have no sha256 published, by their git blob sha1, which hashes the
 content. `oculyx-bench fetch --yes` discards any file whose size or hash differs. Tier A (102 files,
 13.88 GB) downloaded and re-verified: `oculyx-bench verify` reports 102 ok, 0 corrupt.
+
+## D-012 VLM calls must run under a hard VRAM cap
+**Built into the B0 script, to be built into P3; evidence 2026-11-03.** Uncapped, Qwen3-VL-2B bf16 at
+3584 visual tokens ran with a reported 7017 MB peak on a 6141 MB RTX 4050 and took 44 s to prefill,
+against 1.5 s at half the tokens, because the Windows driver spilled to system RAM instead of raising
+an out-of-memory error. The allocator is therefore capped (`set_per_process_memory_fraction(0.95)`) so
+an oversized request fails fast and the reasoner can fall back to fewer frames or an unconfirmed alert.
+
+## D-013 B0 part 1 changes where pruning is expected to pay off
+**Finding, not yet a decision.** On the 6 GB card a 4-frame 640x360 clip costs 0.26 s to prefill, so for
+short event clips decoding the answer dominates latency. Token pruning is expected to matter for longer
+clips and higher resolution (about 1800 visual tokens is the bf16 ceiling here), where it lets the same
+card read more footage. This weakens the "pruning makes alerts faster" story and strengthens the
+"pruning lets a small GPU see more" story. **Pending:** B2 on real clips, which needs the owner's
+recordings, and B0 part 2 (llama.cpp), which needs the llama.cpp binary download approved.
+
+## D-014 Research stack and runtime stack are separate
+**Decided (owner, 2026-12-16).** PyTorch and Transformers are for research and evaluation only (the
+`ml` dependency group): pruning hooks, ablations and measurement are easy there. The shipped runtime
+does not depend on PyTorch:
+- detector and pose models run as ONNX on onnxruntime-gpu (TensorRT as an option per tier);
+- the VLM is served by llama.cpp (`llama-server`, or Ollama's bundled copy) behind an
+  OpenAI-compatible API.
+
+Evidence: a CUDA PyTorch install is several GB and failed on the dev machine with an access error in
+the package cache; onnxruntime's CUDA provider only loaded after `import torch` (D-007), a coupling
+the product must not have. Consequence for pruning: it is built in two levels. (1) Runtime-agnostic
+*frame and region selection* before encoding, which works with any server unchanged. (2) Token-level
+temporal pruning inside the vision encoder, kept as a research result or contributed upstream to
+llama.cpp, never maintained as a private fork: a third-party llama.cpp pruning patch stopped applying
+after an upstream multimodal refactor in November 2026
+([repo](https://github.com/waleedabujaish/llama.cpp-visual-token-pruning)). Required baseline: Gemma 4's
+built-in per-image visual-token budget (70 to 1,120 tokens). **Pending:** ONNX export and parity test
+of the chosen detector; llama.cpp serving measured against the B0 Transformers numbers.
+
+## D-015 Three processes, SQLite as the shared state (supersedes D-004)
+**Decided (owner, 2026-12-16).** One process for everything lets a VLM out-of-memory error or hang
+take down perception, and the VLM's CPU-side preprocessing competes with the camera loop for the GIL.
+- `perceive`: cameras, detector, tracker, rules; writes clips and keyframes to disk.
+- `reasoner`: one GPU process behind an OpenAI-compatible HTTP API; restartable on its own; runtime
+  swappable (llama-server, Ollama, or the research Transformers server).
+- `api`: FastAPI, event store, search, alert transports.
+
+SQLite (WAL) is the durable source of truth. An event moves through
+`candidate -> assessing -> confirmed | rejected | unconfirmed -> alerted`, so a restart resumes where it
+stopped and an alert is never lost or sent twice. Frames never cross a process boundary; only IDs and
+file paths do. No message broker: MQTT remains an output (Home Assistant discovery and events).
+**Pending:** build in P4; failure tests (kill the reasoner mid-assessment, fill the disk).
+
+## D-016 Fall detection uses pose; training data must be licensable for an Apache-2.0 product
+**Decided (owner, 2026-12-16); pose backend revised the same day after a licence check.** The
+box-geometry rule is the cheap first stage only; box shape cannot separate a fall from sitting down
+fast or bending.
+
+Pose backend: **RTMPose via `rtmlib` is not used.** The library is Apache-2.0, but its default
+weights are trained on "Body7", which includes MPII (no commercial use) and other sets whose terms
+are disputed; requests to the maintainers for a ruling are unanswered
+([mmpose #3275](https://github.com/open-mmlab/mmpose/issues/3275),
+[#3279](https://github.com/open-mmlab/mmpose/issues/3279), checked 2026-12-16). Candidates in order:
+1. RF-DETR keypoint model (listed as Apache-2.0, preview), same dependency as the detector;
+2. MediaPipe pose (Apache-2.0; single-person, which limits multi-person rooms);
+3. Ultralytics YOLO26-pose only as the optional AGPL extra, never the default.
+
+Training-data rule: OmniFall labels are CC-BY-NC-4.0, so they are used to *evaluate* only. Any model
+Oculyx ships is trained only on data whose licence allows it (GMDCSA24 is CC-BY-4.0; the owner's
+consented recordings). **Pending:** confirm the RF-DETR keypoint weights' terms, then the pose bake-off
+(B4) against the box rule on GMDCSA24, reported on the held-out subject.
+
+## D-017 Engineering process for the long term
+**Decided (owner, 2026-12-16), built where marked.**
+- Benchmark tables are generated from committed records (`bench/records/`); CI fails on drift. **Built.**
+- `tools/check_repo.py` in CI and as an optional pre-commit hook: no data, media, weights, NUL bytes or
+  secrets. **Built.** Code is written as files, never through shell heredocs (cause of an earlier NUL
+  byte and two broken string literals).
+- Downloads resume interrupted `.part` files with HTTP Range and still verify the whole-file checksum. **Built.**
+- Precision and recall carry 95% Wilson intervals, because event counts are small. **Built.**
+- Real-clip results use cross-subject splits fixed before looking at results (GMDCSA24: tune on
+  subjects 1-3, report on subject 4, matching OmniFall's split).
+- Evaluation caches detector and VLM outputs so rule changes do not re-run models.
+- One uv environment; on this Windows machine uv's cache lives at `C:\uvcache` because the default
+  cache path failed with an access error during the PyTorch install.
+- Planned: 24-hour soak test, camera-disconnect and reasoner-crash tests, a single model registry that
+  generates LICENSES.md and the download manifest, Dependabot for packages and Actions, and a short
+  monthly landscape review.
+
+## D-018 First real-video result: what VLM confirmation does and does not buy (yet)
+**Finding, 2026-12-16; see BENCHMARKS.md section 4.** On GMDCSA24 with a cross-subject split fixed in
+advance, the box-geometry rule with RF-DETR Nano found 14 of 17 held-out falls with 5 false alerts.
+Adding Qwen3-VL-2B confirmation (8 frames, prompt `fall-confirm-v1`) removed 1 of those 5, after
+removing 4 of 8 on the development subjects, at a median 0.56 s per check. It said "yes" to three of
+four deliberate lie-downs on a bed. With these counts the intervals overlap, so the project does **not**
+claim that VLM confirmation improves fall alerts. Consequences:
+1. The VLM's first job in the product is the *description* of an event, which it does well cheaply;
+   *gating* alerts on its yes/no stays an option that has to earn its place on more data.
+2. Next levers, in order of expected value: pose-based falls (D-016), more frames or a short temporal
+   question ("was the lie-down controlled?"), a larger model on bigger GPUs, then token pruning to make
+   longer clips affordable (D-013).
+3. More held-out data is needed before any claim: the owner's recordings, and a second public set.
+Also measured: cold-loading Qwen3-VL-2B (4.3 GB safetensors) through Transformers took about 10 minutes
+on this laptop, another reason the runtime uses llama.cpp's memory-mapped GGUF files (D-014); not yet timed.
+

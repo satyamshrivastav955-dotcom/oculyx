@@ -1,0 +1,16 @@
+[project]
+name = "oculyx-perceive"
+version = "0.0.1"
+description = "Oculyx perception: frame sources, detectors, trackers and cheap event rules."
+requires-python = ">=3.11"
+license = "Apache-2.0"
+# Detector and tracker backends (torch, rfdetr, supervision) are imported lazily and installed with
+# the workspace `ml` dependency group, so rules and the pipeline stay testable without a GPU stack.
+dependencies = ["oculyx-core", "numpy>=1.26", "opencv-python-headless>=4.9", "scipy>=1.13"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/oculyx"]
