@@ -2,12 +2,24 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
 
 import cv2
+import numpy as np
 
 from oculyx.core.types import Frame
+
+
+def _shrink(image: np.ndarray, max_side: int) -> np.ndarray:
+    h, w = image.shape[:2]
+    scale = max_side / max(h, w)
+    if scale >= 1:
+        return image
+    return cv2.resize(image, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA)
 
 
 def video_frames(
@@ -33,13 +45,125 @@ def video_frames(
                 if not ok:
                     break
                 if max_side:
-                    h, w = image.shape[:2]
-                    scale = max_side / max(h, w)
-                    if scale < 1:
-                        image = cv2.resize(
-                            image, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA
-                        )
+                    image = _shrink(image, max_side)
                 yield Frame(camera_id=camera_id, index=i, ts=i / native, image=image)
             i += 1
     finally:
         cap.release()
+
+
+class SourceError(RuntimeError):
+    """The source could not be opened, or was lost and did not come back."""
+
+
+def redact(spec: str) -> str:
+    """Camera URLs often embed a password. Only the redacted form may be stored, printed or logged."""
+    parts = urlsplit(spec)
+    if not parts.scheme or not parts.netloc:
+        return spec
+    # Query strings can carry tokens too, so only scheme, host and path survive.
+    return f"{parts.scheme}://{parts.netloc.rpartition('@')[2]}{parts.path}"
+
+
+class FileSource:
+    """A recorded video. `ended` says whether the whole file was decoded: a damaged file otherwise
+    looks exactly like a short one."""
+
+    live = False
+
+    def __init__(self, path: Path, *, target_fps: float = 10.0, max_side: int = 640) -> None:
+        if not path.is_file():
+            raise SourceError(f"no such video: {path}")
+        self.path, self.name = path, path.name
+        self.target_fps, self.max_side = target_fps, max_side
+        self.reconnects = 0
+        self.ended = "not started"
+
+    def frames(self) -> Iterator[Frame]:
+        cap = cv2.VideoCapture(str(self.path))
+        native, expected = cap.get(cv2.CAP_PROP_FPS) or 0.0, int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+        cap.release()
+        self.ended, last = "stopped early", -1
+        try:
+            for frame in video_frames(
+                self.path, self.path.stem, target_fps=self.target_fps, max_side=self.max_side
+            ):
+                last = frame.index
+                yield frame
+        except OSError as exc:
+            raise SourceError(str(exc)) from exc
+        if last < 0:
+            raise SourceError(f"no readable frames in {self.path.name}")
+        # The container's frame count is an estimate, so allow half a second of slack.
+        step = max(1, round(native / self.target_fps))
+        self.ended = "truncated" if expected - last > step + native / 2 else "complete"
+
+
+class CameraSource:
+    """A webcam index or stream URL. Timestamps come from a monotonic clock, so a dropped connection
+    shows up as a gap in time instead of silently compressing it. Frames between analysed ones are
+    grabbed and discarded, which keeps the driver's buffer from serving stale pictures."""
+
+    live = True
+
+    def __init__(
+        self,
+        spec: int | str,
+        *,
+        target_fps: float = 10.0,
+        max_side: int = 640,
+        max_retries: int = 5,
+        open_capture: Callable[[int | str], Any] = cv2.VideoCapture,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self._spec = spec
+        self.name = f"camera {spec}" if isinstance(spec, int) else redact(spec)
+        self.target_fps, self.max_side, self.max_retries = target_fps, max_side, max_retries
+        self._open, self._clock, self._sleep = open_capture, clock, sleep
+        self.reconnects = 0
+        self.ended = "not started"
+
+    def _connect(self) -> Any:
+        """Open the camera and prove it by grabbing a frame; an opened handle alone proves nothing."""
+        for attempt in range(self.max_retries + 1):
+            cap = self._open(self._spec)
+            if cap.isOpened() and cap.grab():
+                return cap
+            cap.release()
+            if attempt < self.max_retries:
+                self._sleep(min(2.0**attempt, 30.0))
+        self.ended = "lost"
+        raise SourceError(f"{self.name} did not respond after {self.max_retries + 1} attempts")
+
+    def frames(self) -> Iterator[Frame]:
+        cap = self._connect()
+        self.ended = "stopped"
+        start, due, index = self._clock(), 0.0, 0
+        try:
+            while True:
+                if not cap.grab():
+                    cap.release()
+                    self.reconnects += 1
+                    cap = self._connect()
+                    continue
+                ts = self._clock() - start
+                if ts < due:
+                    continue
+                ok, image = cap.retrieve()
+                if not ok:
+                    continue
+                due = ts + 1.0 / self.target_fps
+                yield Frame(self.name, index, ts, _shrink(image, self.max_side))
+                index += 1
+        finally:
+            cap.release()
+
+
+def open_source(spec: str, **options: Any) -> FileSource | CameraSource:
+    """`0` is a webcam, `rtsp://...` a network camera, anything else a video file."""
+    if spec.isdigit():
+        return CameraSource(int(spec), **options)
+    if "://" in spec:
+        return CameraSource(spec, **options)
+    return FileSource(Path(spec), **options)

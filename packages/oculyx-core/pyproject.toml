@@ -6,9 +6,6 @@ requires-python = ">=3.11"
 license = "Apache-2.0"
 dependencies = ["pydantic>=2.7", "psutil>=6", "numpy>=1.26"]
 
-[project.scripts]
-oculyx = "oculyx.core.cli:main"
-
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

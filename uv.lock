@@ -10,8 +10,11 @@ resolution-markers = [
 
 [manifest]
 members = [
+    "oculyx-app",
     "oculyx-bench",
     "oculyx-core",
+    "oculyx-events",
+    "oculyx-memory",
     "oculyx-perceive",
     "oculyx-reason",
     "oculyx-workspace",
@@ -1512,6 +1515,29 @@ wheels = [
 ]
 
 [[package]]
+name = "oculyx-app"
+version = "0.0.1"
+source = { editable = "packages/oculyx-app" }
+dependencies = [
+    { name = "oculyx-core" },
+    { name = "oculyx-events" },
+    { name = "oculyx-memory" },
+    { name = "oculyx-perceive" },
+    { name = "oculyx-reason" },
+    { name = "opencv-python-headless" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "oculyx-core", editable = "packages/oculyx-core" },
+    { name = "oculyx-events", editable = "packages/oculyx-events" },
+    { name = "oculyx-memory", editable = "packages/oculyx-memory" },
+    { name = "oculyx-perceive", editable = "packages/oculyx-perceive" },
+    { name = "oculyx-reason", editable = "packages/oculyx-reason" },
+    { name = "opencv-python-headless", specifier = ">=4.9" },
+]
+
+[[package]]
 name = "oculyx-bench"
 version = "0.0.1"
 source = { editable = "packages/oculyx-bench" }
@@ -1546,6 +1572,28 @@ requires-dist = [
     { name = "psutil", specifier = ">=6" },
     { name = "pydantic", specifier = ">=2.7" },
 ]
+
+[[package]]
+name = "oculyx-events"
+version = "0.0.1"
+source = { editable = "packages/oculyx-events" }
+dependencies = [
+    { name = "oculyx-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "oculyx-core", editable = "packages/oculyx-core" }]
+
+[[package]]
+name = "oculyx-memory"
+version = "0.0.1"
+source = { editable = "packages/oculyx-memory" }
+dependencies = [
+    { name = "oculyx-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "oculyx-core", editable = "packages/oculyx-core" }]
 
 [[package]]
 name = "oculyx-perceive"
@@ -1589,8 +1637,11 @@ name = "oculyx-workspace"
 version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "oculyx-app" },
     { name = "oculyx-bench" },
     { name = "oculyx-core" },
+    { name = "oculyx-events" },
+    { name = "oculyx-memory" },
     { name = "oculyx-perceive" },
     { name = "oculyx-reason" },
 ]
@@ -1618,8 +1669,11 @@ ml = [
 
 [package.metadata]
 requires-dist = [
+    { name = "oculyx-app", editable = "packages/oculyx-app" },
     { name = "oculyx-bench", editable = "packages/oculyx-bench" },
     { name = "oculyx-core", editable = "packages/oculyx-core" },
+    { name = "oculyx-events", editable = "packages/oculyx-events" },
+    { name = "oculyx-memory", editable = "packages/oculyx-memory" },
     { name = "oculyx-perceive", editable = "packages/oculyx-perceive" },
     { name = "oculyx-reason", editable = "packages/oculyx-reason" },
 ]

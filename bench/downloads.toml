@@ -1,6 +1,6 @@
 # Models and datasets Oculyx may download, with size, checksum and licence.
 # Nothing here is fetched without `oculyx-bench fetch --yes`. Entries are added only after
-# the owner has approved the plan (see docs/DOWNLOAD_PLAN.md). Hosts are restricted to an
+# the owner has approved the plan (see D-011 in docs/DECISIONS.md). Hosts are restricted to an
 # allowlist in oculyx/bench/fetch.py.
 #
 # [[item]]

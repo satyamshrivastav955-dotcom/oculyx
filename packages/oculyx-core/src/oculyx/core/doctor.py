@@ -1,10 +1,8 @@
-"""`oculyx` command line. Only `doctor` exists so far."""
+"""`oculyx doctor`: what machine is this, and what can it run."""
 
 from __future__ import annotations
 
-import argparse
 import json
-import sys
 
 from oculyx import core
 from oculyx.core.hardware import classify_tier, detect_hardware
@@ -42,18 +40,3 @@ def doctor(as_json: bool) -> int:
         print(f"  ! {line}")
     print("No capability numbers are claimed for this tier yet; see BENCHMARKS.md.")
     return 0
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="oculyx")
-    sub = parser.add_subparsers(dest="command", required=True)
-    doc = sub.add_parser("doctor", help="detect hardware and report the tier")
-    doc.add_argument("--json", action="store_true", help="machine-readable output")
-    args = parser.parse_args(argv)
-    if args.command == "doctor":
-        return doctor(args.json)
-    return 2
-
-
-if __name__ == "__main__":
-    sys.exit(main())

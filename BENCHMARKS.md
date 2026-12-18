@@ -169,13 +169,67 @@ Reasoner: 19 candidates, 18 confirmed, 1 rejected, 0 unanswered (fail-open: True
 <!-- /generated:gmdcsa24-test__box+vlm -->
 
 **What this shows.** The box rule alone finds most falls on unseen data. VLM confirmation removed half
-the false alerts on the development subjects but only one of five on the held-out subject, never
-rejected the deliberate "lying down on a bed" clips it was meant to catch, and adds its own latency
+the false alerts on the development subjects but only one of five on the held-out subject, still
+confirmed three of the five development clips where someone deliberately lies down on a bed, and adds its own latency
 to every alert. With 17 held-out falls the confidence intervals of the two configurations overlap
 almost completely, so **neither a gain nor a loss from VLM confirmation is established yet**.
 Alert delay includes the reasoner's measured time; the first check of a run also pays model warm-up.
 
-## Planned (see ROADMAP.md)
+**Tolerance matters.** The rule waits for stillness, so its alerts usually arrive just after the labelled
+fall ends. On subjects 1-3 the box rule scores 14 of 61 falls at +/-0 s, 46 at +/-1 s and 52 at +/-2 s
+(the default). Throughput stored in the records mostly reflects cached model outputs; do not quote it.
 
-Bake-offs B0 to B10, the Frigate 0.18.2 baseline, ablations (pruning on/off, VLM confirmation
-on/off, detector A vs B, tiers) and real-clip results on public datasets and the owner's own recordings.
+### 5. Choosing the configuration `oculyx run` uses (development subjects 1-3 only)
+
+Subject 4 was already used once, so it was not run again. **These choices were made on the same clips
+they are scored on**, so read them as reasons for a default, not as proof of improvement.
+
+Lower detector cutoff (0.15 instead of 0.4), which gives the tracker the low-confidence boxes its second
+stage was written for. One more fall found, no extra false alerts:
+
+<!-- generated:gmdcsa24-dev__box-t015 -->
+Suite `gmdcsa24[!subject=4]`, system `fall-bbox+rfdetr-nano-t0.15@10fps`: 123 clips, 16.6 min of footage, tolerance +/-2.0 s. NVIDIA GeForce RTX 4050 Laptop GPU, tier `gpu-small`, commit `5c9c9d3`, 2026-12-24T10:52:34+00:00.
+
+| label | TP | FP | FN | precision [95% CI] | recall [95% CI] | F1 | FP / camera-day | median delay (s) |
+|---|---|---|---|---|---|---|---|---|
+| all | 53 | 8 | 8 | 0.87 [0.76-0.93] | 0.87 [0.76-0.93] | 0.87 | 692.1 | 2.23 |
+| fall | 53 | 8 | 8 | 0.87 [0.76-0.93] | 0.87 [0.76-0.93] | 0.87 | 692.1 | 2.23 |
+<!-- /generated:gmdcsa24-dev__box-t015 -->
+
+NF4 instead of bf16 weights for the VLM, at the old cutoff. Same falls kept, two fewer false alerts:
+
+<!-- generated:gmdcsa24-dev__box+vlm-nf4 -->
+Suite `gmdcsa24[!subject=4]`, system `fall-bbox+rfdetr-nano-t0.4@10fps+confirm:qwen3vl-2b-nf4-f8-s640-fall-confirm-v1`: 123 clips, 16.6 min of footage, tolerance +/-2.0 s. NVIDIA GeForce RTX 4050 Laptop GPU, tier `gpu-small`, commit `5c9c9d3`, 2026-12-24T10:54:18+00:00.
+
+| label | TP | FP | FN | precision [95% CI] | recall [95% CI] | F1 | FP / camera-day | median delay (s) |
+|---|---|---|---|---|---|---|---|---|
+| all | 51 | 2 | 10 | 0.96 [0.87-0.99] | 0.84 [0.72-0.91] | 0.89 | 173.0 | 2.83 |
+| fall | 51 | 2 | 10 | 0.96 [0.87-0.99] | 0.84 [0.72-0.91] | 0.89 | 173.0 | 2.83 |
+
+Reasoner: 60 candidates, 53 confirmed, 7 rejected, 0 unanswered (fail-open: True); median 0.47 s, max 2.42 s per check; median 880 visual tokens.
+<!-- /generated:gmdcsa24-dev__box+vlm-nf4 -->
+
+Both together, which is what `oculyx run` does by default:
+
+<!-- generated:gmdcsa24-dev__shipped -->
+Suite `gmdcsa24[!subject=4]`, system `fall-bbox+rfdetr-nano-t0.15@10fps+confirm:qwen3vl-2b-nf4-f8-s640-fall-confirm-v1`: 123 clips, 16.6 min of footage, tolerance +/-2.0 s. NVIDIA GeForce RTX 4050 Laptop GPU, tier `gpu-small`, commit `95e49f1`, 2026-12-24T10:55:17+00:00.
+
+| label | TP | FP | FN | precision [95% CI] | recall [95% CI] | F1 | FP / camera-day | median delay (s) |
+|---|---|---|---|---|---|---|---|---|
+| all | 51 | 3 | 10 | 0.94 [0.85-0.98] | 0.84 [0.72-0.91] | 0.89 | 259.6 | 2.71 |
+| fall | 51 | 3 | 10 | 0.94 [0.85-0.98] | 0.84 [0.72-0.91] | 0.89 | 259.6 | 2.71 |
+
+Reasoner: 61 candidates, 54 confirmed, 7 rejected, 0 unanswered (fail-open: True); median 0.47 s, max 2.42 s per check; median 880 visual tokens.
+<!-- /generated:gmdcsa24-dev__shipped -->
+
+On one 14.7 s clip, whole-GPU memory peaked at 2.3 GB with NF4 and 4.8 GB with bf16, and the slowest 5% of
+frames took 56 ms and 141 ms while the VLM was working. One run each, so indicative only.
+
+**Recovery.** No GMDCSA24 clip shows anyone getting up after a fall, so real recoveries cannot be scored.
+False ones can: of 52 incidents on subjects 1-3 (cutoff 0.4), none was wrongly marked recovered
+(`python -m oculyx.bench.outcomes --suite-dir data/suites/gmdcsa24 --where-not subject=4`). The footage after
+each fall is only a few seconds. A fall clip played forwards and then backwards was reported as a recovery at
+the right moment, which shows the path works and nothing more.
+
+**Descriptions can contradict verdicts.** On that clip bf16 answered "yes, a fall" and then described "a floor
+exercise". Descriptions are stored as the model's words, not as fact.

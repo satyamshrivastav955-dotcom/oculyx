@@ -50,6 +50,7 @@ class FallRule:
         self.cfg = config or FallConfig()
         self._history: dict[int, deque[_Sample]] = {}
         self._drop_started: dict[int, float] = {}
+        self._drop_height: dict[int, float] = {}  # upright height just before the drop, for recovery
         self._low_since: dict[int, float] = {}
         self._last_emit: dict[int, float] = {}
 
@@ -65,7 +66,13 @@ class FallRule:
                 out.append(cand)
         for tid in list(self._history):
             if tid not in live and frame.ts - self._history[tid][-1].ts > self.cfg.history_s:
-                for d in (self._history, self._drop_started, self._low_since, self._last_emit):
+                for d in (
+                    self._history,
+                    self._drop_started,
+                    self._drop_height,
+                    self._low_since,
+                    self._last_emit,
+                ):
                     d.pop(tid, None)
         return out
 
@@ -101,6 +108,7 @@ class FallRule:
                 # The fall began when the box last still had (nearly) its full height.
                 onset = [x for x in hist if x.h >= 0.9 * ref.h and x.ts <= s.ts]
                 self._drop_started[tr.track_id] = onset[-1].ts if onset else ref.ts
+                self._drop_height[tr.track_id] = ref.h
         # A drop is only valid for a short time; otherwise it is stale context.
         started = self._drop_started.get(tr.track_id)
         if started is not None and s.ts - started > cfg.window_s + cfg.still_s + 2.0:
@@ -131,6 +139,11 @@ class FallRule:
             ts_start=started,
             ts_detect=s.ts,
             confidence=min(1.0, 0.5 + 0.5 * min(1.0, aspect / 2.0)),
-            evidence={"aspect": round(aspect, 2), "height_px": round(s.h, 1), "rule": self.name},
+            evidence={
+                "aspect": round(aspect, 2),
+                "height_px": round(s.h, 1),
+                "upright_height_px": round(self._drop_height.get(tr.track_id, 0.0), 1),
+                "rule": self.name,
+            },
             track_ids=(tr.track_id,),
         )

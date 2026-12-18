@@ -1,0 +1,79 @@
+from oculyx.core.types import Detection, EventCandidate, EventKind, Track
+from oculyx.events.monitor import Kind, Outcome, SceneMonitor
+
+STAND, LIE, SIT = (60, 180), (170, 60), (70, 90)
+
+
+def person(shape, track=1, x=300):
+    w, h = shape
+    return Track(track, Detection("person", 0.9, (x - w / 2, 300 - h, x + w / 2, 300)), 10, 0)
+
+
+def candidate(ts, track=1):
+    return EventCandidate("cam", EventKind.FALL, ts - 1, ts, 0.8, {"upright_height_px": 180}, (track,))
+
+
+class Run:
+    def __init__(self):
+        self.m, self.t, self.obs, self.opened = SceneMonitor(), 0.0, [], []
+
+    def step(self, seconds, *tracks, fall=None):
+        for i in range(round(seconds * 10)):
+            u = self.m.update(self.t, tracks, [candidate(self.t, fall)] if fall and i == 0 else [])
+            self.obs += u.observations
+            self.opened += u.opened
+            self.t = round(self.t + 0.1, 3)
+        return self
+
+    def kinds(self):
+        return [o.kind for o in self.obs]
+
+
+def test_fall_then_standing_up_is_a_recovery_with_the_right_time():
+    r = Run().step(2, person(STAND)).step(5, person(LIE), fall=1).step(2, person(STAND))
+    (inc,) = r.opened
+    assert inc.outcome is Outcome.RECOVERED and abs(inc.outcome_ts - 7.0) < 0.01
+    assert r.kinds() == [Kind.ENTERED, Kind.FALL, Kind.RECOVERED]
+
+
+def test_staying_down_is_not_a_recovery():
+    r = Run().step(2, person(STAND)).step(30, person(LIE), fall=1)
+    assert r.opened[0].outcome is Outcome.DOWN and r.m.open_incidents() == r.opened
+    assert r.opened[0].last_seen_ts > 31
+
+
+def test_sitting_up_on_the_floor_or_a_brief_flicker_is_not_a_recovery():
+    r = Run().step(2, person(STAND)).step(2, person(LIE), fall=1).step(5, person(SIT))
+    r.step(1, person(LIE)).step(0.5, person(STAND)).step(1, person(LIE))
+    assert r.opened[0].outcome is Outcome.DOWN
+
+
+def test_repeated_triggers_while_down_are_one_incident():
+    r = Run().step(2, person(STAND)).step(3, person(LIE), fall=1).step(3, person(LIE), fall=1)
+    assert len(r.opened) == 1
+
+
+def test_a_second_fall_after_recovery_is_a_new_incident():
+    r = Run().step(1, person(LIE), fall=1).step(2, person(STAND)).step(1, person(LIE), fall=1)
+    assert len(r.opened) == 2
+
+
+def test_broken_track_continues_the_same_person_and_incident():
+    r = Run().step(2, person(STAND)).step(1, person(LIE), fall=1).step(20).step(2, person(STAND, track=9))
+    assert r.opened[0].outcome is Outcome.RECOVERED
+    assert r.kinds() == [Kind.ENTERED, Kind.FALL, Kind.LOST, Kind.SEEN_AGAIN, Kind.RECOVERED]
+
+
+def test_vanishing_while_down_is_lost_not_recovered():
+    r = Run().step(2, person(STAND)).step(1, person(LIE), fall=1).step(70)
+    assert r.opened[0].outcome is Outcome.LOST and r.kinds().count(Kind.LOST) == 1
+
+
+def test_someone_else_far_away_does_not_recover_the_incident():
+    r = Run().step(2, person(STAND)).step(1, person(LIE), fall=1).step(6, person(STAND, track=2, x=900))
+    assert r.opened[0].outcome is Outcome.LOST
+    assert r.kinds().count(Kind.ENTERED) == 2
+
+
+def test_enter_and_leave():
+    assert Run().step(2, person(STAND)).step(6).kinds() == [Kind.ENTERED, Kind.LEFT]

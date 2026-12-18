@@ -1,49 +1,33 @@
 # Architecture
 
-Status: design plus the pieces marked **built**. Everything else is a hypothesis awaiting a bake-off
-(see [DECISIONS.md](DECISIONS.md)).
+What runs today comes first. Sections marked *planned* are designs, not features; reasons are in
+[DECISIONS.md](DECISIONS.md).
 
-## Three layers
+## What runs today (**built**)
 
 ```mermaid
 flowchart LR
-    CAM[Cameras<br/>RTSP / USB / file] --> ING[go2rtc + frame reader]
-    ING --> PER
-
-    subgraph PER[1. PERCEIVE - every frame, cheap]
-        DET[detect] --> TRK[track] --> POSE[pose]
-        POSE --> FALL[fall rules]
-        DET --> FIRE[fire / smoke]
-    end
-
-    PER -->|event candidate + clip ring buffer| REA
-
-    subgraph REA[2. REASON - only on candidates]
-        PRUNE[temporal token pruning] --> VLM[small VLM<br/>describe + judge]
-        VLM --> GATE[confirmation gate]
-    end
-
-    REA -->|confirmed event| MEM
-    PER -->|high-confidence rule hit<br/>if VLM unavailable| MEM
-
-    subgraph MEM[3. REMEMBER and ALERT]
-        STORE[(SQLite WAL<br/>events + FTS5 + embeddings)]
-        OUT[alert transports]
-    end
-
-    STORE --> API[FastAPI<br/>REST + SSE]
-    OUT --> T1[ntfy / Telegram]
-    OUT --> T2[MQTT + Home Assistant]
-    OUT --> T3[Bitchat BLE]
-    OUT --> T4[Meshtastic LoRa - text only]
-    API --> APP[PWA]
+    SRC[file / webcam / RTSP] --> DET[RF-DETR Nano<br/>10 fps] --> TRK[IoU tracker]
+    TRK --> RULE[box fall rule]
+    TRK --> SCENE[scene monitor<br/>people, posture, outcome]
+    RULE -->|candidate| SCENE
+    SCENE -->|timeline + pending incident| DB[(SQLite)]
+    SCENE -->|clip| W[evidence thread<br/>keyframe, clip, Qwen3-VL]
+    W -->|verdict + description| DB
+    DB --> ASK[oculyx ask]
 ```
 
-The VLM never runs on every frame. It runs on a short clip around an event candidate.
-If the VLM is unavailable (CPU tier, out of memory), high-confidence rule hits still alert, flagged
-as unconfirmed.
+One process, two threads. Each incident carries three independent answers:
 
-## Process model (D-015)
+| Question | Values | Decided by |
+|---|---|---|
+| Is the person up? | upright / low / unknown | box shape, held for 0.5-1 s |
+| What became of them? | down, recovered, lost | scene monitor |
+| Was it a fall? | pending, confirmed, rejected, unconfirmed | the VLM; `unconfirmed` whenever it is off, fails or is unclear |
+
+The three-process design below is the plan for V2, not what runs now.
+
+## Process model (D-015, *planned*)
 
 ```mermaid
 flowchart LR
@@ -72,7 +56,7 @@ flowchart LR
   deadline, a high-confidence candidate is alerted as `unconfirmed`.
 - MQTT is an output (Home Assistant discovery and events), not the internal bus.
 
-## Research stack vs runtime stack (D-014)
+## Research stack vs runtime stack (D-014, *planned*)
 
 | | Research and evaluation | Shipped runtime |
 |---|---|---|
@@ -129,7 +113,9 @@ packages/
   oculyx-bench/   labels, metrics, runner, gate, downloader, synthetic  (built)
   oculyx-perceive/ frame source, detector and tracker adapters, rules, pipeline (in progress)
   oculyx-reason/   prompts, research reasoner (Qwen3-VL via Transformers), confirmation system
-  oculyx-memory/ oculyx-alerts/ oculyx-api/   (added with their phase)
+  oculyx-events/   people, posture and incident state machines           (built)
+  oculyx-memory/   SQLite event store, question answering                (built)
+  oculyx-app/      the `oculyx` command and monitoring loop              (built)
 apps/web, apps/site                                                    (P5, P6)
 bench/            baselines, records (source of BENCHMARKS.md tables), download manifest
 docs/             living documents

@@ -1,0 +1,17 @@
+[project]
+name = "oculyx-app"
+version = "0.0.1"
+description = "Oculyx application: the oculyx command and the monitoring loop."
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = ["oculyx-core", "oculyx-events", "oculyx-memory", "oculyx-perceive", "oculyx-reason", "opencv-python-headless>=4.9"]
+
+[project.scripts]
+oculyx = "oculyx.app.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/oculyx"]

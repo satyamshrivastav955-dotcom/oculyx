@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from oculyx.core.types import Assessment, EventCandidate, Frame, Severity
-from oculyx.reason.prompts import CONFIRM, PROMPT_VERSION, parse_yes_no
+from oculyx.reason.prompts import CONFIRM, DESCRIBE, PROMPT_VERSION, parse_yes_no
 
 
 def sample_evenly(frames: Sequence[Frame], n: int) -> list[Frame]:
@@ -31,11 +31,12 @@ class TransformersReasoner:
         frames: int = 8,
         max_side: int = 640,
         vram_fraction: float = 0.9,
+        describe: bool = False,
     ) -> None:
         import torch
         from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
 
-        self.frames, self.max_side = frames, max_side
+        self.frames, self.max_side, self.describe = frames, max_side, describe
         self.name = f"qwen3vl-2b-{precision}-f{frames}-s{max_side}-{PROMPT_VERSION}"
         torch.cuda.set_per_process_memory_fraction(vram_fraction)
         kwargs = {"attn_implementation": "sdpa", "device_map": "cuda:0"}
@@ -100,6 +101,10 @@ class TransformersReasoner:
         question = CONFIRM[candidate.kind]
         try:
             answer, visual, elapsed = self.ask(clip, question)
+            description = ""
+            if self.describe:
+                description, _, extra = self.ask(clip, DESCRIBE, max_new_tokens=48)
+                elapsed += extra
         except self._torch.cuda.OutOfMemoryError:
             self._torch.cuda.empty_cache()
             return Assessment(
@@ -108,7 +113,7 @@ class TransformersReasoner:
         verdict = parse_yes_no(answer)
         return Assessment(
             confirmed=verdict,
-            description="",
+            description=description,
             severity=Severity.CRITICAL if verdict else Severity.NOTICE,
             confidence=candidate.confidence,
             latency_s=elapsed,

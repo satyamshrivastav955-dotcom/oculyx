@@ -1,8 +1,8 @@
 """Data that flows between pipeline stages.
 
-These types are the contract between packages. Perception, reasoning, memory and alerts depend on
+These types are the contract between packages. Perception, reasoning, events and memory depend on
 this module and on the Protocols in `oculyx.core.interfaces`, never on each other, so any stage can be
-swapped (a different detector, a different VLM runtime, a different transport) without touching the
+swapped (a different detector, a different VLM runtime) without touching the
 rest. Keep them small, immutable and free of heavy imports.
 """
 
@@ -18,9 +18,6 @@ import numpy as np
 
 class EventKind(enum.StrEnum):
     FALL = "fall"
-    FIRE = "fire"
-    SMOKE = "smoke"
-    INTRUSION = "intrusion"
 
 
 class Severity(enum.IntEnum):
@@ -92,36 +89,3 @@ class Assessment:
     model: str = ""
     visual_tokens: int = 0
     notes: str = ""
-
-
-@dataclass(frozen=True)
-class Event:
-    """What is stored and alerted on: a candidate plus the reasoner's assessment."""
-
-    event_id: str
-    candidate: EventCandidate
-    assessment: Assessment
-    keyframe_path: str | None = None
-    clip_path: str | None = None
-
-
-@dataclass(frozen=True)
-class Alert:
-    """A short message for a person. Transports decide how much of it they can carry."""
-
-    event_id: str
-    camera_id: str
-    kind: EventKind
-    severity: Severity
-    text: str  # one sentence, no names
-    ts: float
-    confirmed: bool | None = None
-    image_jpeg: bytes | None = None
-
-
-@dataclass(frozen=True)
-class DeliveryResult:
-    transport: str
-    ok: bool
-    detail: str = ""
-    latency_s: float = 0.0

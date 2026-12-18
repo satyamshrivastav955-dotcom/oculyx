@@ -8,7 +8,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
 from oculyx.core.interfaces import Detector, EventRule, Tracker
-from oculyx.core.types import EventCandidate, Frame
+from oculyx.core.types import EventCandidate, Frame, Track
 
 
 @dataclass
@@ -18,11 +18,7 @@ class PerceiveStats:
     track_s: float = 0.0
     rules_s: float = 0.0
     candidates: int = 0
-    per_frame_ms: list[float] = field(default_factory=list)
-
-    @property
-    def mean_ms(self) -> float:
-        return 1000 * (self.detect_s + self.track_s + self.rules_s) / self.frames if self.frames else 0.0
+    per_frame_ms: deque[float] = field(default_factory=lambda: deque(maxlen=20_000))  # bounded: runs for days
 
     def percentile_ms(self, q: float) -> float:
         if not self.per_frame_ms:
@@ -46,6 +42,7 @@ class PerceivePipeline:
         self.buffer_s = buffer_s
         self._ring: deque[Frame] = deque()
         self.stats = PerceiveStats()
+        self.tracks: list[Track] = []  # tracks of the latest frame
 
     def recent_frames(self, since_ts: float, until_ts: float) -> list[Frame]:
         return [f for f in self._ring if since_ts <= f.ts <= until_ts]
@@ -56,6 +53,7 @@ class PerceivePipeline:
         t1 = time.perf_counter()
         tracks = self.tracker.update(detections, frame.ts)
         t2 = time.perf_counter()
+        self.tracks = tracks
         out: list[EventCandidate] = []
         for rule in self.rules:
             out.extend(rule.update(frame, tracks))

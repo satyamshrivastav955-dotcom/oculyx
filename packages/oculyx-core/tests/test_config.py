@@ -8,7 +8,6 @@ def test_defaults_bind_to_loopback_without_token():
     cfg = OculyxConfig()
     assert cfg.api.host == "127.0.0.1"
     assert cfg.api.access_token is None
-    assert cfg.storage.encrypt_at_rest is False
 
 
 @pytest.mark.parametrize("host", ["0.0.0.0", "192.168.1.20", "::", "example.lan"])  # noqa: S104

@@ -1,29 +1,52 @@
 # Oculyx
 
-Private, offline-capable video intelligence for homes and small sites. Oculyx detects events (falls,
-intrusion, fire and smoke), explains them in plain language, remembers them so they can be searched,
-and alerts people even when the internet is down. It runs on your own hardware: no cloud, no
-subscription, no telemetry.
+A private fall monitor that runs on your own computer. Oculyx watches a video, webcam or network
+camera, notices when someone appears to fall, tracks whether they get back up, saves the evidence, and
+answers questions about what happened. No cloud, no subscription, no telemetry.
 
-> **Status: pre-alpha (P1, foundations).** There is no working detector, VLM or app yet.
-> What exists is the evaluation harness, hardware detection and the safe-by-default configuration.
-> Nothing in this README is a performance claim; claims arrive only with a reproducible benchmark
-> in [BENCHMARKS.md](BENCHMARKS.md).
+> **Status: pre-alpha.** It works end to end from the command line. It has only been measured on short,
+> staged clips (see [BENCHMARKS.md](BENCHMARKS.md)), it misses falls (10 of 61 on development clips) and raises false alerts, and it
+> sends no notifications. **Do not rely on it for anyone's safety.** It is not a medical device.
 
 ## What exists today
 
 | Area | State |
 |---|---|
+| `oculyx run`: video file, webcam or RTSP camera, with reconnection | working; RTSP not tried with a real camera |
+| Incidents: fall, still down, upright again, lost from view | working; recovery is not benchmarked (no public clips with one here) |
+| Event store (SQLite) with keyframe, clip and retention limit | working, unit-tested |
+| `oculyx ask`: questions answered from stored records only | working; understands a fixed set of question types |
 | Hardware detection and tiering (`oculyx doctor`) | working, unit-tested |
 | Safe config (loopback bind; token required for any network exposure) | working, unit-tested |
 | Evaluation harness (event precision/recall, false alerts per camera-day, alert delay) | working, unit-tested |
-| CI: lint, tests, benchmark regression gate on a synthetic smoke suite | configured, not yet run on GitHub |
+| CI: lint, tests, benchmark regression gate on a synthetic smoke suite | configured; has not passed on GitHub yet |
 | Recording protocol, consent form, labelling tool | written; labeller tested in a browser, not with real recordings |
 | Perception: RF-DETR detector, in-house tracker, box-based fall rule | working; first real-video results in BENCHMARKS.md |
-| Reasoning: VLM confirmation of fall candidates (research path) | working; being measured |
-| Token pruning in the live path, memory, alerts, app, site | not started |
+| Reasoning: Qwen3-VL-2B checks and describes each candidate | working; benefit as a filter not established |
+| Notifications, web dashboard, foveation, token pruning | not started |
 
-## Try it
+## Use it
+
+Needs an NVIDIA GPU (built for 6 GB), several GB for PyTorch, and 4.7 GB of model files. Downloads are
+pinned by revision and checked against known hashes.
+
+```bash
+uv sync --group ml
+uv run oculyx-bench fetch rfdetr/nano Qwen/Qwen3-VL-2B-Instruct/ --yes
+
+uv run oculyx run --source path/to/video.mp4      # or --source 0 for the webcam; Ctrl+C stops
+uv run oculyx run --source 0 --no-vlm             # lighter: falls are saved as unconfirmed
+uv run oculyx ask "did anyone fall today?"
+uv run oculyx ask "did the person get back up?"
+uv run oculyx ask "what happened before the person fell?"
+uv run oculyx ask "show me the incident around 00:12"
+```
+
+Incidents, a keyframe and a clip of a few seconds are stored unencrypted in `data/events/`. The full
+video is never stored unless you pass `--annotate`. Sessions older than 30 days are deleted the next
+time `oculyx run` starts (`storage.retention_days`). Run one monitor at a time.
+
+## Develop
 
 ```bash
 uv sync

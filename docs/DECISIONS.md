@@ -60,7 +60,7 @@ baseline, run one system at a time on the same clips and settings with the hardw
 **Recorded.** OmniFall's Hugging Face repo is CC-BY-NC-4.0 (checked via the HF API): evaluation
 use only, never redistributed or bundled. The repo holds labels and splits plus a 9.7 GB synthetic
 set; the staged datasets' videos must come from their original hosts. See
-[DOWNLOAD_PLAN.md](DOWNLOAD_PLAN.md).
+`bench/downloads.toml`.
 
 ## D-011 Downloads are pinned by revision and verified by content hash
 **Built, used 2026-11-03.** `oculyx-bench pin-hf` reads size and checksum from the Hugging Face API
@@ -159,7 +159,7 @@ consented recordings). **Pending:** confirm the RF-DETR keypoint weights' terms,
 advance, the box-geometry rule with RF-DETR Nano found 14 of 17 held-out falls with 5 false alerts.
 Adding Qwen3-VL-2B confirmation (8 frames, prompt `fall-confirm-v1`) removed 1 of those 5, after
 removing 4 of 8 on the development subjects, at a median 0.56 s per check. It said "yes" to three of
-four deliberate lie-downs on a bed. With these counts the intervals overlap, so the project does **not**
+five deliberate lie-downs on a bed (corrected 2026-12-24 from "three of four"). With these counts the intervals overlap, so the project does **not**
 claim that VLM confirmation improves fall alerts. Consequences:
 1. The VLM's first job in the product is the *description* of an event, which it does well cheaply;
    *gating* alerts on its yes/no stays an option that has to earn its place on more data.
@@ -170,3 +170,29 @@ claim that VLM confirmation improves fall alerts. Consequences:
 Also measured: cold-loading Qwen3-VL-2B (4.3 GB safetensors) through Transformers took about 10 minutes
 on this laptop, another reason the runtime uses llama.cpp's memory-mapped GGUF files (D-014); not yet timed.
 
+Correction (2026-12-24): the same load took 9.6 s with the file already in the disk cache, so the
+10-minute figure is a worst case, not typical.
+
+## D-019 First end-to-end version: one process, SQLite only, answers without a language model
+**Built, 2026-12-24.** `oculyx run` and `oculyx ask`. Choices and their reasons:
+- **Posture, outcome and verification are separate.** One list of states cannot say "lying down, and the
+  fall is not confirmed yet". A person being down, getting up, and the event having been a real fall are
+  different questions with different evidence.
+- **Recovery needs height as well as shape:** upright for 1 s at 60% or more of the height before the fall,
+  so sitting up on the floor does not count. Box shape still cannot tell a chair from standing, so the
+  wording is "upright again".
+- **Losing sight of someone is its own outcome.** The detector often loses people on the floor. Reporting
+  that as "left" or "recovered" would be a false all-clear.
+- **Incidents are stored before the VLM sees them,** and every failure ends in `unconfirmed`, never in
+  silence. Rejected incidents are kept and disclosed in answers.
+- **`ask` uses rules and SQL, not an LLM.** It understands fewer phrasings but cannot report an event that
+  was never stored. It separates "no falls recorded" from "nothing was being watched".
+- **No ChromaDB.** A home produces few events; SQLite FTS5 searches descriptions by stemmed words. Revisit
+  if measured questions fail for lack of semantic matching.
+- **One process, VLM on a thread,** instead of D-015's three processes, which remain the V2 plan.
+
+## D-020 One product, nothing kept "for later" in the code
+**Decided (owner, 2026-12-24).** Removed: alert, transport and generic event-store interfaces, fire, smoke
+and intrusion event kinds, and the `encrypt_at_rest` setting, which had no effect and so was misleading.
+None had an implementation. The day-by-day V1 plan and the download plan were superseded and are in Git
+history. The synthetic suite still draws fire and intrusion: it tests the harness, not the product.

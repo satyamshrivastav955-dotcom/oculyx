@@ -29,6 +29,7 @@ def make_system(spec: str):
         size = parts[0]
         precision = parts[1] if len(parts) > 1 else "bf16"
         frames = int(parts[2]) if len(parts) > 2 else 8
+        threshold = float(parts[3]) if len(parts) > 3 else 0.4
 
         def factory():
             from oculyx.reason.transformers_reasoner import TransformersReasoner
@@ -36,7 +37,7 @@ def make_system(spec: str):
             return TransformersReasoner(precision=precision, frames=frames)
 
         name = f"qwen3vl-2b-{precision}-f{frames}-s640-{PROMPT_VERSION}"
-        return ConfirmedFallSystem(PerceiveFallSystem(detector_size=size), factory, name)
+        return ConfirmedFallSystem(PerceiveFallSystem(size, threshold), factory, name)
     if spec.startswith("fall:"):
         from oculyx.perceive.bench_system import PerceiveFallSystem
 
@@ -123,7 +124,11 @@ def cmd_plan(args) -> int:
 
 def cmd_fetch(args) -> int:
     items = {i.id: i for i in fetch_mod.load_items(args.manifest)}
-    wanted = args.ids or list(items)
+    wanted = []
+    for spec in args.ids or list(items):
+        # "Qwen/Qwen3-VL-2B-Instruct/" means every file of that repository
+        group = [i for i in items if i.startswith(spec)] if spec.endswith("/") else []
+        wanted += group or [spec]
     unknown = [i for i in wanted if i not in items]
     if unknown:
         print(f"error: unknown ids {unknown}", file=sys.stderr)
@@ -209,7 +214,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument(
         "--system",
         default="toy-bgsub",
-        help="null | toy-bgsub | fall:<size>[:thr] | fall+confirm:<size>[:bf16|nf4[:frames]]",
+        help="null | toy-bgsub | fall:<size>[:thr] | fall+confirm:<size>[:bf16|nf4[:frames[:thr]]]",
     )
     run.add_argument("--where", action="append", default=[], help="KEY=VALUE on clip conditions")
     run.add_argument("--where-not", action="append", default=[], help="exclude KEY=VALUE")

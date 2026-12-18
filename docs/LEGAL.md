@@ -31,8 +31,7 @@ change. Read the primary text or ask a lawyer before deploying outside your own 
 - Likely consequence, as an inference only: a home user filming their own home is probably
   outside the Act, while a shop, office, clinic or residents' association that runs Oculyx is
   probably a Data Fiduciary with notice, purpose-limitation, retention and security duties.
-- Oculyx helps with the engineering side: local-only processing, retention limits, encryption at
-  rest, an access token, and no sharing with third parties.
+- Oculyx helps with the engineering side: local-only processing, retention limits, and no sharing with third parties.
 
 ## Other jurisdictions
 

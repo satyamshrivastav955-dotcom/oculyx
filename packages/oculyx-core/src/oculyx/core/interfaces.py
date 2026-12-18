@@ -6,11 +6,8 @@ from collections.abc import Sequence
 from typing import Protocol, runtime_checkable
 
 from oculyx.core.types import (
-    Alert,
     Assessment,
-    DeliveryResult,
     Detection,
-    Event,
     EventCandidate,
     Frame,
     Track,
@@ -49,27 +46,3 @@ class Reasoner(Protocol):
     def assess(self, candidate: EventCandidate, clip: Sequence[Frame]) -> Assessment: ...
 
     def close(self) -> None: ...
-
-
-@runtime_checkable
-class EventStore(Protocol):
-    def add(self, event: Event) -> None: ...
-
-    def get(self, event_id: str) -> Event | None: ...
-
-    def search(self, query: str, limit: int = 20) -> list[Event]: ...
-
-    def recent(self, limit: int = 50) -> list[Event]: ...
-
-
-@runtime_checkable
-class AlertTransport(Protocol):
-    """One delivery channel. `test()` must work without a real event, for the settings screen."""
-
-    name: str
-    max_text_chars: int
-    carries_images: bool
-
-    def send(self, alert: Alert) -> DeliveryResult: ...
-
-    def test(self) -> DeliveryResult: ...

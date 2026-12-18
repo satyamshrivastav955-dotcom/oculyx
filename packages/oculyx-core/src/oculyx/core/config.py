@@ -52,7 +52,6 @@ class StorageConfig(BaseModel):
 
     data_dir: Path = Path("data")
     retention_days: int = Field(30, ge=1)
-    encrypt_at_rest: bool = False
 
 
 class OculyxConfig(BaseModel):
