@@ -223,7 +223,7 @@ class SceneMonitor:
         person = next((by_track[t] for t in cand.track_ids if t in by_track), None)
         if person is None or person.incident is not None:
             return  # already down: a second trigger for the same person is not a second incident
-        inc = Incident(uuid.uuid4().hex[:12], person.number, cand, last_seen_ts=cand.ts_detect)
+        inc = Incident(uuid.uuid4().hex[:12], person.number, cand, last_seen_ts=person.last_ts)
         person.incident, person.posture = inc, Posture.LOW
         text = f"Person {person.number} appeared to fall"
         out.observations.append(Observation(cand.ts_start, Kind.FALL, person.number, text, inc.incident_id))

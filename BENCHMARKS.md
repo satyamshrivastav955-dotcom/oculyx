@@ -209,7 +209,7 @@ Suite `gmdcsa24[!subject=4]`, system `fall-bbox+rfdetr-nano-t0.4@10fps+confirm:q
 Reasoner: 60 candidates, 53 confirmed, 7 rejected, 0 unanswered (fail-open: True); median 0.47 s, max 2.42 s per check; median 880 visual tokens.
 <!-- /generated:gmdcsa24-dev__box+vlm-nf4 -->
 
-Both together, which is what `oculyx run` does by default:
+Both together, which was the default until section 6:
 
 <!-- generated:gmdcsa24-dev__shipped -->
 Suite `gmdcsa24[!subject=4]`, system `fall-bbox+rfdetr-nano-t0.15@10fps+confirm:qwen3vl-2b-nf4-f8-s640-fall-confirm-v1`: 123 clips, 16.6 min of footage, tolerance +/-2.0 s. NVIDIA GeForce RTX 4050 Laptop GPU, tier `gpu-small`, commit `95e49f1`, 2026-12-24T10:55:17+00:00.
@@ -233,3 +233,55 @@ the right moment, which shows the path works and nothing more.
 
 **Descriptions can contradict verdicts.** On that clip bf16 answered "yes, a fall" and then described "a floor
 exercise". Descriptions are stored as the model's words, not as fact.
+
+### 6. Fewer missed falls: rule version 2 (development subjects 1-3 only)
+
+Each fall missed by the rule in section 5 was traced frame by frame, and the rule gained three mechanisms.
+**They were designed by looking at these same clips, so the scores below are optimistic.** They show that the
+known failures are fixed, not how the rule does on new people. Subject 4 was not run.
+
+| Mechanism, added alone to the old rule | Falls found of 61 | False alerts | Why the old rule missed them |
+|---|---|---|---|
+| none | 53 | 8 | |
+| a new track nearby inherits a lost track's history | 55 | 8 | the tracker lost the person mid-fall |
+| top edge falling by 30% of body length counts as a drop | 56 | 8 | already seated or leaning: no upright box |
+| dropping, then unseen for 1 s inside the picture | 55 | 8 | the detector did not recognise a body on the floor |
+| all three | 59 | 9 | |
+
+Rule alone:
+
+<!-- generated:gmdcsa24-dev__box-v2 -->
+Suite `gmdcsa24[!subject=4]`, system `fall-bbox-v2+rfdetr-nano-t0.15@10fps`: 123 clips, 16.6 min of footage, tolerance +/-2.0 s. NVIDIA GeForce RTX 4050 Laptop GPU, tier `gpu-small`, commit `b123bce`, 2026-12-24T11:58:08+00:00.
+
+| label | TP | FP | FN | precision [95% CI] | recall [95% CI] | F1 | FP / camera-day | median delay (s) |
+|---|---|---|---|---|---|---|---|---|
+| all | 59 | 9 | 2 | 0.87 [0.77-0.93] | 0.97 [0.89-0.99] | 0.91 | 778.7 | 2.22 |
+| fall | 59 | 9 | 2 | 0.87 [0.77-0.93] | 0.97 [0.89-0.99] | 0.91 | 778.7 | 2.22 |
+<!-- /generated:gmdcsa24-dev__box-v2 -->
+
+With the vision model, which is what `oculyx run` and `oculyx serve` do by default:
+
+<!-- generated:gmdcsa24-dev__shipped-v2 -->
+Suite `gmdcsa24[!subject=4]`, system `fall-bbox-v2+rfdetr-nano-t0.15@10fps+confirm:qwen3vl-2b-nf4-f8-s640-fall-confirm-v1`: 123 clips, 16.6 min of footage, tolerance +/-2.0 s. NVIDIA GeForce RTX 4050 Laptop GPU, tier `gpu-small`, commit `b123bce`, 2026-12-24T12:01:12+00:00.
+
+| label | TP | FP | FN | precision [95% CI] | recall [95% CI] | F1 | FP / camera-day | median delay (s) |
+|---|---|---|---|---|---|---|---|---|
+| all | 56 | 3 | 5 | 0.95 [0.86-0.98] | 0.92 [0.82-0.96] | 0.93 | 259.6 | 2.71 |
+| fall | 56 | 3 | 5 | 0.95 [0.86-0.98] | 0.92 [0.82-0.96] | 0.93 | 259.6 | 2.71 |
+
+Reasoner: 68 candidates, 59 confirmed, 9 rejected, 0 unanswered (fail-open: True); median 0.60 s, max 2.48 s per check; median 880 visual tokens.
+<!-- /generated:gmdcsa24-dev__shipped-v2 -->
+
+- **Sensitivity.** With all three on, 57 to 60 falls are found and 8 to 11 false alerts raised as the 30% is
+  varied from 15% to 50%. Changing the 1 s wait (0.5-2 s) or the 2 s track memory (0.5-3 s) changes nothing.
+  At detector cutoff 0.4 the result is the same, 59 and 9.
+- **Gains by subject** (rule alone): 15 to 16 of 16, 22 to 23 of 24, 16 to 20 of 21. The seated-fall gain comes
+  from subject 3 only.
+- **The one new false alert** is a clip of someone collapsing onto a bed. The dataset files it under falls; the
+  labels used here do not mark it. It is counted as false, and the vision model rejects it.
+- **The five falls still lost:** two are rejected by the vision model, one is confirmed but its alert comes 0.5 s
+  after the allowed window, one clip ends before the person has lain still long enough, and one is a sideways
+  topple from sitting on the floor, which hardly lowers the box.
+- **False recoveries:** none in 59 incidents.
+- The negatives are 62 short clips. A person who crouches quickly behind furniture could now raise a candidate;
+  no clip tests that. Everyday footage has to.

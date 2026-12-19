@@ -20,7 +20,7 @@ from oculyx.bench.schema import load_suite
 def main() -> None:
     from oculyx.core.types import Frame
     from oculyx.events.monitor import SceneMonitor
-    from oculyx.perceive.bench_system import _EMPTY
+    from oculyx.perceive.bench_system import blank_image
     from oculyx.perceive.rules.fall import FallRule
     from oculyx.perceive.tracking import IoUTracker
 
@@ -39,9 +39,10 @@ def main() -> None:
             clip.path, system.detector_key, system.settings, system._make_detector
         )
         tracker, rule, scene, opened = IoUTracker(), FallRule(system.rule_config), SceneMonitor(), []
+        blank = blank_image(clip.path, system.settings)
         for i, (ts, detections) in enumerate(rows):
             tracks = tracker.update(detections, ts)
-            found = rule.update(Frame(clip.camera_id, i, ts, _EMPTY), tracks)
+            found = rule.update(Frame(clip.camera_id, i, ts, blank), tracks)
             opened += scene.update(ts, tracks, found).opened
         counts["fall clips"] += 1
         counts["incidents"] += len(opened)

@@ -5,7 +5,7 @@ camera, notices when someone appears to fall, tracks whether they get back up, s
 answers questions about what happened. No cloud, no subscription, no telemetry.
 
 > **Status: pre-alpha.** It works end to end, from a local dashboard or the command line. It has only been measured on short,
-> staged clips (see [BENCHMARKS.md](BENCHMARKS.md)), it misses falls (10 of 61 on development clips) and raises false alerts, and it
+> staged clips (see [BENCHMARKS.md](BENCHMARKS.md)), it misses falls (5 of 61 on the clips it was developed on, probably more on new ones) and raises false alerts, and it
 > sends no notifications. **Do not rely on it for anyone's safety.** It is not a medical device.
 
 ## What exists today

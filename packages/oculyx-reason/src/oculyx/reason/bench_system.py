@@ -47,7 +47,7 @@ class ConfirmedFallSystem:
         ]
 
     def _assess(self, clip, cand: EventCandidate) -> dict:
-        key = self.cache_root / f"{clip.clip_id}-{cand.ts_detect:.3f}.json"
+        key = self.cache_root / f"{clip.clip_id}-{cand.ts_start:.3f}-{cand.ts_detect:.3f}.json"
         if key.exists():
             return json.loads(key.read_text(encoding="utf-8"))
         if self._reasoner is None:

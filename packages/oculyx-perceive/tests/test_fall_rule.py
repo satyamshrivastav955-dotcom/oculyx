@@ -76,6 +76,56 @@ def test_lying_but_moving_does_not_trigger():
     assert run(boxes) == []
 
 
+FLOOR = (300, 260, 170, 60)
+
+
+def run_tracks(frames, size=(360, 640)):
+    """frames: list of (track_id, box) or None."""
+    rule, found, ages = FallRule(), [], {}
+    for i, item in enumerate(frames):
+        frame, tracks = Frame("cam", i, i / FPS, np.zeros((*size, 3), np.uint8)), []
+        if item:
+            tid, (cx, cy, w, h) = item
+            ages[tid] = ages.get(tid, 0) + 1
+            det = Detection("person", 0.9, (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2))
+            tracks = [Track(tid, det, ages[tid], i / FPS)]
+        found += rule.update(frame, tracks)
+    return found
+
+
+def test_fall_is_found_when_the_track_breaks_on_the_way_down():
+    up, down = [(1, b) for b in standing(30)], [(2, FLOOR)] * 30
+    (c,) = run_tracks(up + [None] * 3 + down)
+    assert c.track_ids == (2,) and c.evidence["upright_height_px"] == 180
+
+
+def test_a_new_person_lying_far_away_does_not_inherit_a_drop():
+    far = [(2, (620, 100, 170, 60))] * 30
+    assert all(c.track_ids != (2,) for c in run_tracks([(1, b) for b in standing(30)] + far))
+
+
+def test_fall_from_sitting_on_the_floor():
+    seated = [(300, 240, 180, 140)] * 20  # legs stretched out: never an upright box
+    assert len(run(seated + [(260, 290, 300, 90)] * 30)) == 1
+
+
+def test_someone_lying_still_all_along_does_not_trigger():
+    assert run([(300, 260, 170, 60), (300, 263, 172, 58)] * 40) == []
+
+
+def test_dropping_and_vanishing_inside_the_picture_triggers_once():
+    drop = [(1, b) for b in [*standing(20), (300, 230, 100, 130), (300, 250, 120, 100)]]
+    (c,) = run_tracks(drop + [None] * 40)
+    assert c.evidence["ended"] == "vanished" and 0.9 <= c.ts_detect - 2.1 <= 1.2
+
+
+def test_vanishing_without_a_drop_or_at_the_border_does_not_trigger():
+    assert run_tracks([(1, b) for b in standing(20)] + [None] * 40) == []
+    leaving = [(1, (20 + w / 2, y, w, h)) for y, w, h in [(200, 60, 180)] * 20 + [(250, 90, 100)]]
+    leaving[-1] = (1, (45, 250, 90, 100))
+    assert run_tracks(leaving + [None] * 40) == []
+
+
 def test_non_person_tracks_are_ignored():
     rule = FallRule()
     det = Detection("dog", 0.9, (0, 0, 100, 50))

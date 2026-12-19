@@ -14,18 +14,28 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 from oculyx.core.interfaces import Detector
 from oculyx.core.types import Detection, Frame
-
-_EMPTY = np.zeros((1, 1, 3), dtype=np.uint8)
 
 
 @dataclass(frozen=True)
 class AnalysisSettings:
     target_fps: float = 10.0
     max_side: int = 640
+
+
+def blank_image(clip_path: Path, settings: AnalysisSettings) -> np.ndarray:
+    """A black picture of the analysed size: cached replays have no pixels, but rules use the size."""
+    cap = cv2.VideoCapture(str(clip_path))
+    w, h = cap.get(cv2.CAP_PROP_FRAME_WIDTH), cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+    cap.release()
+    if not w or not h:
+        raise OSError(f"cannot read the picture size of {clip_path}")
+    scale = min(1.0, settings.max_side / max(w, h))
+    return np.zeros((round(h * scale), round(w * scale), 3), dtype=np.uint8)
 
 
 class DetectionCache:
@@ -102,7 +112,7 @@ class PerceiveFallSystem:
         self.detector_key = f"rfdetr-{detector_size}-t{threshold}"
         self.cache = DetectionCache(cache_root)
         self.rule_config = rule_config
-        self.name = f"fall-bbox+{self.detector_key}@{self.settings.target_fps:g}fps"
+        self.name = f"fall-bbox-v2+{self.detector_key}@{self.settings.target_fps:g}fps"
         self._detector: Detector | None = None
 
     def _make_detector(self) -> Detector:
@@ -118,9 +128,10 @@ class PerceiveFallSystem:
 
         rows = self.cache.get_or_compute(clip.path, self.detector_key, self.settings, self._make_detector)
         tracker, rule = IoUTracker(), FallRule(self.rule_config)
+        blank = blank_image(clip.path, self.settings)
         out = []
         for i, (ts, dets) in enumerate(rows):
-            out.extend(rule.update(Frame(clip.camera_id, i, ts, _EMPTY), tracker.update(dets, ts)))
+            out.extend(rule.update(Frame(clip.camera_id, i, ts, blank), tracker.update(dets, ts)))
         return out
 
     def process_clip(self, clip):

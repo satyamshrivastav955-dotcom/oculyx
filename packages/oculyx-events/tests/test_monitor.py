@@ -77,3 +77,9 @@ def test_someone_else_far_away_does_not_recover_the_incident():
 
 def test_enter_and_leave():
     assert Run().step(2, person(STAND)).step(6).kinds() == [Kind.ENTERED, Kind.LEFT]
+
+
+def test_a_fall_reported_after_the_person_vanished_is_recorded_as_lost_when_last_seen():
+    r = Run().step(2, person(STAND)).step(1).step(8, fall=1)
+    (inc,) = r.opened
+    assert inc.outcome is Outcome.LOST and abs(inc.last_seen_ts - 1.9) < 0.01

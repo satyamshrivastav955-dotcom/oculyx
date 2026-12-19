@@ -22,9 +22,9 @@ review. Results and limits are in [BENCHMARKS.md](../BENCHMARKS.md).
 1. **Real evidence.** Try it on a webcam and record our own clips: lying down, sitting fast, bending, and
    getting up from the floor, which no clip we have shows
    ([RECORDING_PROTOCOL.md](RECORDING_PROTOCOL.md), [CONSENT_FORM.md](CONSENT_FORM.md)).
-2. **Fewer misses.** At the original cutoff, 4 of the 9 falls missed on subjects 1-3 had little or no
-   upright view beforehand, 4 lost the person or the track, and 1 clip ended too soon. Fix the rule's need
-   for a standing reference, then compare a pose-based rule (D-016; check the weights' licence first).
+2. **Prove the new fall rule on unseen people.** Rule version 2 lost 5 of 61 falls instead of 10 on the clips
+   it was designed on (BENCHMARKS.md section 6). It needs clips it has never seen: our own recordings or a
+   second public set. Then look at falls the vision model wrongly rejects (2 of the 59 it was shown).
 3. **One phone notification** with a keyframe, sent over the local network.
 4. **Steady speed while the vision model loads.** Dashboard runs on two short clips took 21-38 ms per frame
    with the detector warm, but one run right after a cold start took 132 ms (p95 928 ms), over the 100 ms

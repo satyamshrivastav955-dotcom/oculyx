@@ -212,3 +212,10 @@ history. The synthetic suite still draws fire and intrusion: it tests the harnes
 - **Clips are WebM (VP8).** The OpenCV build here cannot write H.264, and browsers do not play its `mp4v`.
 - **A person's review outranks the model.** Marking an incident as real or a false alarm changes the answers.
   The model's verdict is kept, so its error rate on real use can be measured later.
+
+## D-022 Fix the fall rule before replacing it with a pose model
+**Decided and built, 2026-12-24.** Tracing the 8 falls the box rule missed showed that most were failures of
+memory, not of box geometry: no upright view beforehand, a track broken mid-fall, or a person the detector
+stopped seeing. Three small additions to the rule recover 6 of them at no extra model cost (BENCHMARKS.md
+section 6). A pose model would not have helped where the detector lost the person, and its weights' licence is
+unresolved (D-016). Revisit pose if unseen clips show misses that box shape cannot separate.

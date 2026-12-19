@@ -5,14 +5,18 @@ lying down on purpose or bending over, so the rule is tuned for recall and the r
 stage that confirms or rejects. Its false-alert rate is measured, not assumed (see BENCHMARKS.md).
 
 A fall candidate needs all three:
-  1. DROP    in a short window the box lost height (or flipped from tall to wide) quickly;
+  1. DROP    in a short window the box lost height, flipped from tall to wide, or its top edge came
+             down by a good part of the body's length (falls that start seated or leaning);
   2. LOW     afterwards the box is wide (width/height >= `lying_aspect`);
   3. STILL   it then barely moves for `still_s` seconds.
-`ts_start` is the moment the drop began, so alert delay is measured from the start of the fall.
+Someone who drops and then disappears inside the picture is also a candidate, because detectors often
+fail on people lying down. `ts_start` is the moment the drop began,
+so alert delay is measured from the start of the fall.
 """
 
 from __future__ import annotations
 
+import math
 from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -32,6 +36,10 @@ class FallConfig:
     cooldown_s: float = 8.0
     min_track_age: int = 5
     history_s: float = 4.0
+    handover_s: float = 2.0  # a new track may continue a nearby one lost this recently; 0 = off
+    slump_frac: float = 0.3  # top edge fell by this share of the body's length; 0 = off
+    vanish_s: float = 1.0  # unseen this long after starting to drop; 0 = off
+    edge_margin: float = 0.02  # of the picture; vanishing at its border means leaving, not falling
 
 
 @dataclass
@@ -44,7 +52,7 @@ class _Sample:
 
 
 class FallRule:
-    name = "fall-bbox"
+    name = "fall-bbox-v2"
 
     def __init__(self, config: FallConfig | None = None) -> None:
         self.cfg = config or FallConfig()
@@ -56,25 +64,85 @@ class FallRule:
 
     def update(self, frame: Frame, tracks: Sequence[Track]) -> list[EventCandidate]:
         out: list[EventCandidate] = []
-        live = set()
-        for tr in tracks:
-            if tr.detection.label != "person":
-                continue
-            live.add(tr.track_id)
+        people = [tr for tr in tracks if tr.detection.label == "person"]
+        live = {tr.track_id for tr in people}
+        for tr in people:
+            if tr.track_id not in self._history:
+                self._continue_lost(tr, live, frame.ts)
             cand = self._update_track(frame, tr)
             if cand is not None:
                 out.append(cand)
+        out.extend(self._vanished(frame, live))
         for tid in list(self._history):
             if tid not in live and frame.ts - self._history[tid][-1].ts > self.cfg.history_s:
-                for d in (
-                    self._history,
-                    self._drop_started,
-                    self._drop_height,
-                    self._low_since,
-                    self._last_emit,
-                ):
+                for d in self._state():
                     d.pop(tid, None)
         return out
+
+    def _state(self) -> tuple[dict, ...]:
+        return self._history, self._drop_started, self._drop_height, self._low_since, self._last_emit
+
+    def _continue_lost(self, tr: Track, live: set[int], ts: float) -> None:
+        """Trackers often lose someone mid-fall, when the box changes shape fastest, and start a new
+        track on the floor. That track must remember that the person was upright a moment ago."""
+        cx, cy = tr.detection.center
+        best, best_gap = None, 1.0
+        for tid, hist in self._history.items():
+            x = hist[-1]
+            if tid in live or ts - x.ts > self.cfg.handover_s:
+                continue
+            size = max(x.w, x.h, tr.detection.width, tr.detection.height, 1.0)
+            gap = math.hypot(x.cx - cx, x.cy - cy) / size
+            if gap <= best_gap:
+                best, best_gap = tid, gap
+        if best is not None:
+            for d in self._state():
+                if best in d:
+                    d[tr.track_id] = d.pop(best)
+
+    def _vanished(self, frame: Frame, live: set[int]) -> list[EventCandidate]:
+        """The detector may not recognise someone on the floor at all. A person who was dropping fast
+        and then disappeared inside the picture is reported, for the reasoner to judge."""
+        cfg, out = self.cfg, []
+        if not cfg.vanish_s:
+            return out
+        height, width = frame.image.shape[:2]
+        for tid, started in list(self._drop_started.items()):
+            x = self._history[tid][-1]
+            if tid in live or frame.ts - x.ts < cfg.vanish_s:
+                continue
+            del self._drop_started[tid]
+            left, right = x.cx - x.w / 2, x.cx + x.w / 2
+            leaving = left <= cfg.edge_margin * width or right >= (1 - cfg.edge_margin) * width
+            if leaving or x.ts - started > cfg.window_s or self._cooling(tid, frame.ts):
+                continue
+            out.append(self._emit(frame, tid, started, x, 0.5, "vanished"))
+        return out
+
+    def _cooling(self, tid: int, ts: float) -> bool:
+        last = self._last_emit.get(tid)
+        return last is not None and ts - last < self.cfg.cooldown_s
+
+    def _emit(
+        self, frame: Frame, tid: int, started: float, s: _Sample, confidence: float, end: str
+    ) -> EventCandidate:
+        self._last_emit[tid] = frame.ts
+        self._drop_started.pop(tid, None)
+        return EventCandidate(
+            camera_id=frame.camera_id,
+            kind=EventKind.FALL,
+            ts_start=started,
+            ts_detect=frame.ts,
+            confidence=confidence,
+            evidence={
+                "aspect": round(s.w / max(s.h, 1), 2),
+                "height_px": round(s.h, 1),
+                "upright_height_px": round(self._drop_height.get(tid, 0.0), 1),
+                "ended": end,
+                "rule": self.name,
+            },
+            track_ids=(tid,),
+        )
 
     def _update_track(self, frame: Frame, tr: Track) -> EventCandidate | None:
         cfg = self.cfg
@@ -109,6 +177,15 @@ class FallRule:
                 onset = [x for x in hist if x.h >= 0.9 * ref.h and x.ts <= s.ts]
                 self._drop_started[tr.track_id] = onset[-1].ts if onset else ref.ts
                 self._drop_height[tr.track_id] = ref.h
+        # SLUMP: someone sitting on the floor or already leaning has no upright box to compare with.
+        # Their head still comes down by a good part of their body length.
+        if cfg.slump_frac and aspect >= cfg.lying_aspect and tr.track_id not in self._drop_started:
+            ref = min(recent, key=lambda x: x.cy - x.h / 2)
+            top, scale = ref.cy - ref.h / 2, max(ref.w, ref.h)
+            if (s.cy - s.h / 2) - top >= cfg.slump_frac * scale:
+                onset = [x for x in recent if x.cy - x.h / 2 <= top + 0.1 * scale]
+                self._drop_started[tr.track_id] = onset[-1].ts
+                self._drop_height[tr.track_id] = ref.h
         # A drop is only valid for a short time; otherwise it is stale context.
         started = self._drop_started.get(tr.track_id)
         if started is not None and s.ts - started > cfg.window_s + cfg.still_s + 2.0:
@@ -128,22 +205,8 @@ class FallRule:
         if move > cfg.still_move_frac * s.h:
             return None
 
-        last = self._last_emit.get(tr.track_id)
-        if last is not None and s.ts - last < cfg.cooldown_s:
+        if self._cooling(tr.track_id, s.ts):
             return None
-        self._last_emit[tr.track_id] = s.ts
-        self._drop_started.pop(tr.track_id, None)
-        return EventCandidate(
-            camera_id=frame.camera_id,
-            kind=EventKind.FALL,
-            ts_start=started,
-            ts_detect=s.ts,
-            confidence=min(1.0, 0.5 + 0.5 * min(1.0, aspect / 2.0)),
-            evidence={
-                "aspect": round(aspect, 2),
-                "height_px": round(s.h, 1),
-                "upright_height_px": round(self._drop_height.get(tr.track_id, 0.0), 1),
-                "rule": self.name,
-            },
-            track_ids=(tr.track_id,),
+        return self._emit(
+            frame, tr.track_id, started, s, min(1.0, 0.5 + 0.5 * min(1.0, aspect / 2.0)), "still"
         )
