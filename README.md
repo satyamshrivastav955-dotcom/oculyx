@@ -4,7 +4,7 @@ A private fall monitor that runs on your own computer. Oculyx watches a video, w
 camera, notices when someone appears to fall, tracks whether they get back up, saves the evidence, and
 answers questions about what happened. No cloud, no subscription, no telemetry.
 
-> **Status: pre-alpha.** It works end to end from the command line. It has only been measured on short,
+> **Status: pre-alpha.** It works end to end, from a local dashboard or the command line. It has only been measured on short,
 > staged clips (see [BENCHMARKS.md](BENCHMARKS.md)), it misses falls (10 of 61 on development clips) and raises false alerts, and it
 > sends no notifications. **Do not rely on it for anyone's safety.** It is not a medical device.
 
@@ -16,24 +16,33 @@ answers questions about what happened. No cloud, no subscription, no telemetry.
 | Incidents: fall, still down, upright again, lost from view | working; recovery is not benchmarked (no public clips with one here) |
 | Event store (SQLite) with keyframe, clip and retention limit | working, unit-tested |
 | `oculyx ask`: questions answered from stored records only | working; understands a fixed set of question types |
+| `oculyx serve`: dashboard with live view, incidents, clips, review and questions | working; tested in a browser on dataset clips |
 | Hardware detection and tiering (`oculyx doctor`) | working, unit-tested |
 | Safe config (loopback bind; token required for any network exposure) | working, unit-tested |
 | Evaluation harness (event precision/recall, false alerts per camera-day, alert delay) | working, unit-tested |
-| CI: lint, tests, benchmark regression gate on a synthetic smoke suite | configured; has not passed on GitHub yet |
+| CI: lint, tests, benchmark regression gate on a synthetic smoke suite | passing on Ubuntu and Windows |
 | Recording protocol, consent form, labelling tool | written; labeller tested in a browser, not with real recordings |
 | Perception: RF-DETR detector, in-house tracker, box-based fall rule | working; first real-video results in BENCHMARKS.md |
 | Reasoning: Qwen3-VL-2B checks and describes each candidate | working; benefit as a filter not established |
-| Notifications, web dashboard, foveation, token pruning | not started |
+| Notifications, foveation, token pruning | not started |
 
 ## Use it
 
-Needs an NVIDIA GPU (built for 6 GB), several GB for PyTorch, and 4.7 GB of model files. Downloads are
+Needs an NVIDIA GPU (built for 6 GB), several GB for PyTorch, 4.7 GB of model files, and Node.js 22 or
+newer to build the dashboard. Downloads are
 pinned by revision and checked against known hashes.
 
 ```bash
 uv sync --group ml
 uv run oculyx-bench fetch rfdetr/nano Qwen/Qwen3-VL-2B-Instruct/ --yes
 
+cd apps/dashboard && npm ci && npm run build && cd ../..   # once, and after updates
+uv run oculyx serve                               # then open http://127.0.0.1:8780
+```
+
+Or without the dashboard:
+
+```bash
 uv run oculyx run --source path/to/video.mp4      # or --source 0 for the webcam; Ctrl+C stops
 uv run oculyx run --source 0 --no-vlm             # lighter: falls are saved as unconfirmed
 uv run oculyx ask "did anyone fall today?"
@@ -44,7 +53,7 @@ uv run oculyx ask "show me the incident around 00:12"
 
 Incidents, a keyframe and a clip of a few seconds are stored unencrypted in `data/events/`. The full
 video is never stored unless you pass `--annotate`. Sessions older than 30 days are deleted the next
-time `oculyx run` starts (`storage.retention_days`). Run one monitor at a time.
+time `oculyx run` or `oculyx serve` starts (`storage.retention_days`). Run one monitor at a time.
 
 ## Develop
 
@@ -52,6 +61,7 @@ time `oculyx run` starts (`storage.retention_days`). Run one monitor at a time.
 uv sync
 uv run oculyx doctor          # what machine is this, and which tier
 uv run pytest                 # unit tests
+npm run dev                   # in apps/dashboard: live-reloading page; needs `oculyx serve` running
 uv run oculyx-bench run       # synthetic smoke suite (exercises the harness, proves nothing about accuracy)
 uv run oculyx-bench report --check   # benchmark tables match their committed records
 python tools/check_repo.py    # no data, media, weights, NUL bytes or secrets in git

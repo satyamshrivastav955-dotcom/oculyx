@@ -6,6 +6,7 @@ token pruning. The shipped reasoner will call llama.cpp over HTTP with the same 
 
 from __future__ import annotations
 
+import gc
 import time
 from collections.abc import Sequence
 from pathlib import Path
@@ -124,4 +125,5 @@ class TransformersReasoner:
 
     def close(self) -> None:
         self._model = None
+        gc.collect()  # the model holds reference cycles, which keep its GPU memory
         self._torch.cuda.empty_cache()

@@ -15,9 +15,12 @@ flowchart LR
     SCENE -->|clip| W[evidence thread<br/>keyframe, clip, Qwen3-VL]
     W -->|verdict + description| DB
     DB --> ASK[oculyx ask]
+    DB --> API[FastAPI<br/>oculyx serve] --> UI[React dashboard]
+    SCENE -.->|latest frame, in memory only| API
 ```
 
-One process, two threads. Each incident carries three independent answers:
+One process. Monitoring and evidence each have a thread; `oculyx serve` adds the web server, and
+starts and stops the monitoring thread on request. Each incident carries three independent answers:
 
 | Question | Values | Decided by |
 |---|---|---|
@@ -115,8 +118,9 @@ packages/
   oculyx-reason/   prompts, research reasoner (Qwen3-VL via Transformers), confirmation system
   oculyx-events/   people, posture and incident state machines           (built)
   oculyx-memory/   SQLite event store, question answering                (built)
-  oculyx-app/      the `oculyx` command and monitoring loop              (built)
-apps/web, apps/site                                                    (P5, P6)
+  oculyx-api/      HTTP API: access control, incidents, review, questions (built)
+  oculyx-app/      the `oculyx` command, monitoring loop and service     (built)
+apps/dashboard/   React + TypeScript page, built into oculyx-api         (built)
 bench/            baselines, records (source of BENCHMARKS.md tables), download manifest
 docs/             living documents
 tools/labeller/   offline labelling page

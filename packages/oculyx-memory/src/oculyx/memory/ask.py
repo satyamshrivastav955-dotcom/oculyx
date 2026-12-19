@@ -36,7 +36,7 @@ _STOP = set(
 class Scope:
     """Which incidents a question is about."""
 
-    label: str = "everything recorded"
+    label: str = "all recordings"
     wall: tuple[float, float] | None = None
     ts: tuple[float, float] | None = None
     session_id: int | None = None
@@ -106,6 +106,8 @@ def _video_scope(session: SessionRow, at: float) -> Scope:
 
 
 def verdict(r: IncidentRow) -> str:
+    if r.review:
+        return "you marked it as a " + ("real fall" if r.review == "real" else "false alarm")
     return {
         Verification.CONFIRMED: "the vision model agreed it was a fall",
         Verification.REJECTED: "the vision model judged it was not a fall",
@@ -139,9 +141,9 @@ def ask(store: EventStore, question: str, now: float) -> Answer:
     scope = parse_scope(question, sessions, now)
     where = {"wall": scope.wall, "ts": scope.ts, "session_id": scope.session_id}
     found = store.incidents(**where)
-    wants_rejected = bool(re.search(r"\b(reject\w*|false alarms?|not a fall)\b", q))
-    rejected = [r for r in found if r.verification == Verification.REJECTED]
-    kept = rejected if wants_rejected else [r for r in found if r.verification != Verification.REJECTED]
+    wants_rejected = bool(re.search(r"\b(reject\w*|dismiss\w*|false alarms?|not a fall)\b", q))
+    rejected = [r for r in found if r.dismissed]
+    kept = rejected if wants_rejected else [r for r in found if not r.dismissed]
     if not kept:
         return _nothing(scope, sessions, rejected, wants_rejected)
 
@@ -161,10 +163,10 @@ def ask(store: EventStore, question: str, now: float) -> Answer:
         ids = {r.id for r in kept}
         hits = [r for r in store.search(" ".join(words), **where) if r.id in ids]
         if hits:
-            return _listing(store, hits, f"matching {', '.join(words)} in {scope.label}")
+            return _listing(store, hits, f"matching {', '.join(words)} ({scope.label})")
         if scope == Scope():
             return Answer(f"No recorded incident description mentions {', '.join(words)}.")
-    return _listing(store, kept, f"in {scope.label}", len(rejected) if not wants_rejected else 0)
+    return _listing(store, kept, f"({scope.label})", len(rejected) if not wants_rejected else 0)
 
 
 def _nothing(scope: Scope, sessions, rejected: list[IncidentRow], wants_rejected: bool) -> Answer:
@@ -172,11 +174,12 @@ def _nothing(scope: Scope, sessions, rejected: list[IncidentRow], wants_rejected
         s.started <= scope.wall[1] and s.started + s.watched_s >= scope.wall[0] for s in sessions
     ):
         return Answer(f"Nothing was being monitored during {scope.label}, so I cannot say.")
-    what = "rejected falls" if wants_rejected else "falls"
-    text = f"No {what} were recorded in {scope.label}. A fall the detector missed would not appear here."
+    what = "false alarms" if wants_rejected else "falls"
+    text = f"No {what} were recorded ({scope.label}). A fall the detector missed would not appear here."
     if rejected:
         text += (
-            f" {len(rejected)} possible fall(s) were rejected by the vision model; ask about rejected falls."
+            f" {len(rejected)} possible fall(s) were dismissed as false alarms."
+            " Ask for false alarms to see them."
         )
     return Answer(text)
 
@@ -187,7 +190,7 @@ def _listing(store: EventStore, rows: list[IncidentRow], where: str, rejected: i
     if len(rows) > 20:
         lines.append(f"(showing the 20 newest of {len(rows)})")
     if rejected:
-        lines.append(f"{rejected} more were rejected by the vision model.")
+        lines.append(f"{rejected} more were dismissed as false alarms.")
     return Answer("\n".join(lines), rows[:20])
 
 

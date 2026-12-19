@@ -120,7 +120,8 @@ class CameraSource:
         self._spec = spec
         self.name = f"camera {spec}" if isinstance(spec, int) else redact(spec)
         self.target_fps, self.max_side, self.max_retries = target_fps, max_side, max_retries
-        self._open, self._clock, self._sleep = open_capture, clock, sleep
+        self._open, self._clock = open_capture, clock
+        self.sleep = sleep  # replaceable, so a caller can cut a reconnect wait short
         self.reconnects = 0
         self.ended = "not started"
 
@@ -132,7 +133,7 @@ class CameraSource:
                 return cap
             cap.release()
             if attempt < self.max_retries:
-                self._sleep(min(2.0**attempt, 30.0))
+                self.sleep(min(2.0**attempt, 30.0))
         self.ended = "lost"
         raise SourceError(f"{self.name} did not respond after {self.max_retries + 1} attempts")
 

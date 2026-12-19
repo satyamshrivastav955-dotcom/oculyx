@@ -27,7 +27,8 @@ CREATE TABLE incidents (
   ts_start REAL NOT NULL, ts_detect REAL NOT NULL, wall REAL NOT NULL,
   verification TEXT NOT NULL, outcome TEXT NOT NULL, outcome_ts REAL, last_seen_ts REAL NOT NULL,
   rule_score REAL NOT NULL, description TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '',
-  note TEXT NOT NULL DEFAULT '', keyframe TEXT, clip TEXT
+  note TEXT NOT NULL DEFAULT '', keyframe TEXT, clip TEXT,
+  review TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX incidents_wall ON incidents(wall);
 CREATE TABLE observations (
@@ -76,6 +77,14 @@ class IncidentRow:
     note: str
     keyframe: str | None
     clip: str | None
+    review: str = ""  # what a person decided: "real", "false_alarm" or not reviewed
+
+    @property
+    def dismissed(self) -> bool:
+        """A person's review always outranks the vision model."""
+        if self.review:
+            return self.review == "false_alarm"
+        return self.verification == Verification.REJECTED
 
 
 @dataclass(frozen=True)
@@ -183,6 +192,10 @@ class EventStore:
                 "UPDATE incidents SET keyframe=?, clip=? WHERE id=?", (keyframe, clip, incident_id)
             )
 
+    def set_review(self, incident_id: str, review: str) -> None:
+        with self._lock, self._db:
+            self._db.execute("UPDATE incidents SET review=? WHERE id=?", (review, incident_id))
+
     def set_outcome(
         self, incident_id: str, outcome: str, outcome_ts: float | None, last_seen_ts: float
     ) -> None:
@@ -239,6 +252,10 @@ class EventStore:
         if r is None:
             raise KeyError(session_id)
         return SessionRow(**{**dict(r), "live": bool(r["live"])})
+
+    def incident(self, incident_id: str) -> IncidentRow | None:
+        rows = self._incidents("id=?", [incident_id], None, None, None, 1)
+        return rows[0] if rows else None
 
     def incidents(
         self,

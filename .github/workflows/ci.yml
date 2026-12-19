@@ -41,3 +41,20 @@ jobs:
           name: bench-results-${{ matrix.os }}
           path: bench/results/
           if-no-files-found: ignore
+
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/dashboard
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install
+        run: npm ci
+      - name: Known vulnerabilities
+        run: npm audit --audit-level=high
+      - name: Type check and build
+        run: npm run build

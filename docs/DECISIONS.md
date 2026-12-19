@@ -16,7 +16,7 @@ Vendor-published numbers, T4 TensorRT FP16: 48.4 / 53.0 / 54.7 COCO mAP at 2.3 /
 **Pending:** bake-off B3 on this laptop (person recall on our own clips, FPS on the RTX 4050).
 
 ## D-003 No identity features
-**Decided.** Face recognition and re-identification from ARGUS are dropped. Reasons: privacy,
+**Decided.** No face recognition or re-identification. Reasons: privacy,
 the owner's requirement, and model-licence risk (InsightFace weights; unverified).
 
 ## D-004 In-process bus, MQTT as an output
@@ -26,8 +26,8 @@ and fails less. MQTT is an alert transport and Home Assistant discovery output. 
 
 ## D-005 Network exposure is opt-in and authenticated
 **Decided and built.** Default bind `127.0.0.1`; any other host requires a token of at least 24
-characters, enforced by `OculyxConfig` at load time (tests: `test_config.py`). Motivation: the
-author's own Bitchat fork exposed an unauthenticated HTTP API on `0.0.0.0` (P0 audit).
+characters, enforced by `OculyxConfig` at load time (tests: `test_config.py`). Motivation: an
+unauthenticated camera API on a home network hands the live view to every guest and IoT device.
 
 ## D-006 Evaluation harness first
 **Built.** Event-level matching (same label, alert time inside the labelled window plus a
@@ -44,7 +44,7 @@ but in a clean process it failed to load cuDNN 9 and the session ran on the CPU:
 active. The venv's plain `onnxruntime` build has no CUDA provider at all, and the doctor says so.
 
 ## D-008 The pruning claim, restated honestly
-**Decided framing.** Prior ARGUS result: 39.88% visual-token reduction (39,100 to 23,505 tokens),
+**Decided framing.** An earlier experiment by the author, not in this repository: 39.88% visual-token reduction (39,100 to 23,505 tokens),
 prefill 60.4 s to 33.1 s, on a Colab T4 with 15 GB, one 120 s mostly-static video, no accuracy
 measurement. That is a best case, not a 6 GB result. Similar training-free temporal pruning exists
 ([TTF, arXiv 2605.07355](https://arxiv.org/html/2605.07355)), so Oculyx claims *applied and
@@ -196,3 +196,19 @@ Correction (2026-12-24): the same load took 9.6 s with the file already in the d
 and intrusion event kinds, and the `encrypt_at_rest` setting, which had no effect and so was misleading.
 None had an implementation. The day-by-day V1 plan and the download plan were superseded and are in Git
 history. The synthetic suite still draws fire and intrusion: it tests the harness, not the product.
+
+## D-021 Dashboard: FastAPI plus a static React page, polled, in one process
+**Built, 2026-12-24.** `oculyx serve`. Choices and their reasons:
+- **The page is served by the API itself.** One address and one login, and no cross-origin rules to get
+  wrong. The page loads nothing from the internet, and the content security policy enforces that.
+- **Loopback is not trusted blindly.** Any website open in the same browser can send requests to
+  `127.0.0.1`. The API therefore checks the `Host` header (DNS rebinding) and requires a custom header on
+  every request that changes something (cross-site requests).
+- **Off loopback, a token is exchanged for a cookie** that scripts cannot read. Attempts are limited to 5 a
+  minute. There is no TLS: put a reverse proxy in front before using it beyond a trusted network.
+- **Polling, not WebSockets.** One or two viewers at home; polling reconnects by itself. Revisit if measured
+  delay matters.
+- **Live frames are never written to disk.** They are drawn only when someone is looking.
+- **Clips are WebM (VP8).** The OpenCV build here cannot write H.264, and browsers do not play its `mp4v`.
+- **A person's review outranks the model.** Marking an incident as real or a false alarm changes the answers.
+  The model's verdict is kept, so its error rate on real use can be measured later.

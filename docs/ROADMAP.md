@@ -14,7 +14,8 @@ false alert, and can answer what happened.
 ## Built
 
 Video, webcam or RTSP in; falls and recoveries tracked; incidents stored with evidence; questions
-answered from the command line. Results and limits are in [BENCHMARKS.md](../BENCHMARKS.md).
+answered from stored records; a local dashboard with live view, evidence and
+review. Results and limits are in [BENCHMARKS.md](../BENCHMARKS.md).
 
 ## Next, in order
 
@@ -25,7 +26,9 @@ answered from the command line. Results and limits are in [BENCHMARKS.md](../BEN
    upright view beforehand, 4 lost the person or the track, and 1 clip ended too soon. Fix the rule's need
    for a standing reference, then compare a pose-based rule (D-016; check the weights' licence first).
 3. **One phone notification** with a keyframe, sent over the local network.
-4. **A local web page** listing incidents with their evidence and a way to mark false alerts.
+4. **Steady speed while the vision model loads.** Dashboard runs on two short clips took 21-38 ms per frame
+   with the detector warm, but one run right after a cold start took 132 ms (p95 928 ms), over the 100 ms
+   available at 10 fps. Measure it properly on a live camera, then consider keeping the model loaded.
 5. **A 24-hour run** in a real room, to measure false alerts per day.
 
 ## Later, only if a measurement calls for it
@@ -42,9 +45,3 @@ Face recognition or re-identification (D-003).
 - Subject 4 of GMDCSA24 has been used once. Any later result on it says so.
 - Add a second public dataset or our own recordings before claiming an improvement.
 - OmniFall labels are for evaluation only (D-016). Negative results are published.
-
-## Owner tasks
-
-- Make the public `ai-surveillance` repository private, then remove its face index and LAN addresses from
-  history.
-- Get CI green: its only run (2026-11-03) failed on an action version that has since been corrected.

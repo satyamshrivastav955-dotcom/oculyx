@@ -92,8 +92,18 @@ def test_file_times_are_video_positions(store):
 def test_rejected_falls_are_hidden_but_disclosed(store):
     fall(store, camera(store), "abc", 600, Verification.REJECTED)
     a = ask(store, "Did anyone fall today?", NOW)
-    assert not a.incidents and "1 possible fall(s) were rejected" in a.text
+    assert not a.incidents and "1 possible fall(s) were dismissed" in a.text
     assert ask(store, "show rejected falls", NOW).incidents[0].id == "abc"
+
+
+def test_a_persons_review_outranks_the_model(store):
+    sid = camera(store)
+    fall(store, sid, "a", 600, Verification.REJECTED)
+    fall(store, sid, "b", 900)
+    store.set_review("a", "real")
+    store.set_review("b", "false_alarm")
+    a = ask(store, "did anyone fall today?", NOW)
+    assert [r.id for r in a.incidents] == ["a"] and "you marked it as a real fall" in a.text
 
 
 def test_description_search_is_stemmed_and_not_fts_syntax(store):

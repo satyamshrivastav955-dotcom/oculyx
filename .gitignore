@@ -15,6 +15,7 @@ data/
 *.avi
 *.mov
 *.mkv
+*.webm
 *.npz
 # Model weights
 *.pt
@@ -30,5 +31,6 @@ oculyx.toml
 bench/results/
 # Node (later phases)
 node_modules/
-.astro/
+packages/oculyx-api/src/oculyx/api/static/
+*.tsbuildinfo
 .venv-*/

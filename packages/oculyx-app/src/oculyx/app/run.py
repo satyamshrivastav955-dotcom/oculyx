@@ -107,12 +107,9 @@ class EvidenceWorker:
         self._dir.mkdir(parents=True, exist_ok=True)
         key = min(job.clip, key=lambda f: abs(f.ts - job.candidate.ts_detect))
         # imencode + write_bytes: cv2.imwrite fails silently on non-ASCII Windows paths.
-        ok, jpeg = cv2.imencode(".jpg", key.image)
-        if not ok:
-            raise RuntimeError("keyframe could not be encoded")
         keyframe = f"{job.incident_id}.jpg"
-        (self._dir / keyframe).write_bytes(jpeg.tobytes())
-        clip = f"{job.incident_id}.mp4"
+        (self._dir / keyframe).write_bytes(encode_jpeg(key.image))
+        clip = f"{job.incident_id}.webm"
         self._store.set_evidence(
             job.incident_id, keyframe, clip if write_video(self._dir / clip, job.clip) else None
         )
@@ -134,12 +131,33 @@ class EvidenceWorker:
         self._notify(f"[{job.incident_id}] {verification}" + (f": {description}" if description else ""))
 
 
+def encode_jpeg(image: np.ndarray) -> bytes:
+    ok, jpeg = cv2.imencode(".jpg", image)
+    if not ok:
+        raise RuntimeError("image could not be encoded")
+    return jpeg.tobytes()
+
+
+def draw(frame: Frame, tracks: Sequence[Track], down: set[int]) -> np.ndarray:
+    """A copy of the frame with a box per person, red while they are down."""
+    image: np.ndarray = frame.image.copy()
+    for t in tracks:
+        x1, y1, x2, y2 = (round(v) for v in t.detection.box)
+        is_down = t.track_id in down
+        colour = (0, 0, 255) if is_down else (0, 200, 0)
+        cv2.rectangle(image, (x1, y1), (x2, y2), colour, 2)
+        label = f"{'DOWN ' if is_down else ''}#{t.track_id} {t.detection.score:.2f}"
+        cv2.putText(image, label, (x1, max(12, y1 - 5)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colour, 1)
+    return image
+
+
 def write_video(path: Path, frames: Sequence[Frame]) -> bool:
     if len(frames) < 2:
         return False
     fps = (len(frames) - 1) / max(frames[-1].ts - frames[0].ts, 1e-3)
     h, w = frames[0].image.shape[:2]
-    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
+    # VP8 in WebM: browsers play it, and OpenCV's wheels include the encoder (they lack H.264).
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"VP80"), fps, (w, h))
     if not out.isOpened():
         return False
     for f in frames:
@@ -154,15 +172,7 @@ class Annotator:
     def __init__(self, path: Path, fps: float) -> None:
         self._path, self._fps, self._out = path, fps, None
 
-    def write(self, frame: Frame, tracks: Sequence[Track], people_down: set[int]) -> None:
-        image: np.ndarray = frame.image.copy()
-        for t in tracks:
-            x1, y1, x2, y2 = (round(v) for v in t.detection.box)
-            down = t.track_id in people_down
-            colour = (0, 0, 255) if down else (0, 200, 0)
-            cv2.rectangle(image, (x1, y1), (x2, y2), colour, 2)
-            label = f"{'DOWN ' if down else ''}#{t.track_id} {t.detection.score:.2f}"
-            cv2.putText(image, label, (x1, max(12, y1 - 5)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colour, 1)
+    def write(self, image: np.ndarray) -> None:
         if self._out is None:
             h, w = image.shape[:2]
             self._out = cv2.VideoWriter(str(self._path), cv2.VideoWriter_fourcc(*"mp4v"), self._fps, (w, h))
@@ -186,14 +196,20 @@ def monitor(
     annotate: Path | None = None,
     notify: Callable[[str], None] = print,
     now: Callable[[], float] = time.time,
+    stop: threading.Event | None = None,
+    on_frame: Callable[[Frame, Sequence[Track], set[int]], None] | None = None,
+    on_finishing: Callable[[], None] | None = None,
 ) -> RunReport:
-    """Watch `source` until it ends, `max_seconds` pass or Ctrl+C. Raises SourceError if it is lost."""
+    """Watch `source` until it ends, `max_seconds` pass, `stop` is set or Ctrl+C.
+
+    `on_finishing` is called when no more frames will come but evidence may still be processed.
+    Raises SourceError if the source is lost."""
     store.recover()
     session = store.start_session(source.name, source.live, now())
     scene, worker = SceneMonitor(), EvidenceWorker(store, events_dir, make_reasoner, notify)
     annotator = Annotator(annotate, source.target_fps) if annotate else None
     waiting: list[Incident] = []
-    watched, beat, count, status = 0.0, 0.0, 0, "failed"
+    watched, beat, count, status, interrupted = 0.0, 0.0, 0, "failed", False
 
     def record(o: Observation) -> None:
         store.add_observation(session, o.ts, o.kind, o.person, o.text, o.incident_id)
@@ -208,6 +224,9 @@ def monitor(
     try:
         for frame in frames:
             if max_seconds is not None and frame.ts > max_seconds:
+                break
+            if stop is not None and stop.is_set():
+                interrupted = True
                 break
             watched = frame.ts
             candidates = pipeline.process(frame)
@@ -239,8 +258,10 @@ def monitor(
                 for inc in scene.open_incidents():
                     store.set_outcome(inc.incident_id, inc.outcome, inc.outcome_ts, inc.last_seen_ts)
             if annotator:
-                annotator.write(frame, pipeline.tracks, scene.tracks_down())
-        status = "stopped" if source.live or max_seconds is not None else "complete"
+                annotator.write(draw(frame, pipeline.tracks, scene.tracks_down()))
+            if on_frame:
+                on_frame(frame, pipeline.tracks, scene.tracks_down())
+        status = "stopped" if source.live or interrupted or max_seconds is not None else "complete"
     except KeyboardInterrupt:
         status = "stopped"
         notify("Stopping; finishing saved incidents...")
@@ -249,6 +270,8 @@ def monitor(
         raise
     finally:
         frames.close()
+        if on_finishing:
+            on_finishing()
         for inc in waiting:
             send(inc)
         for inc in scene.open_incidents():
