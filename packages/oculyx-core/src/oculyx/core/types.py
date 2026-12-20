@@ -9,11 +9,18 @@ rest. Keep them small, immutable and free of heavy imports.
 from __future__ import annotations
 
 import enum
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
+
+Box = tuple[float, float, float, float]  # x1, y1, x2, y2
+
+
+def as_box(values: Iterable[Any]) -> Box:
+    x1, y1, x2, y2 = (float(v) for v in values)
+    return x1, y1, x2, y2
 
 
 class EventKind(enum.StrEnum):
@@ -41,7 +48,7 @@ class Frame:
 class Detection:
     label: str
     score: float
-    box: tuple[float, float, float, float]  # x1, y1, x2, y2 in pixels
+    box: Box  # in pixels
 
     @property
     def width(self) -> float:

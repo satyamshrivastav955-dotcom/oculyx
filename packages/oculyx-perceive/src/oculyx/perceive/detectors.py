@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
+import warnings
 from pathlib import Path
 
 import cv2
+import numpy as np
 
-from oculyx.core.types import Detection, Frame
+from oculyx.core.types import Detection, Frame, as_box
 
 COCO_PERSON = 1  # RF-DETR uses the 1-based COCO category ids; person is 1
 
@@ -26,6 +29,9 @@ class RFDetrDetector:
     ) -> None:
         if size not in self.SIZES:
             raise ValueError(f"size must be one of {sorted(self.SIZES)}; XL/2XL use a non-Apache licence")
+        # Both report things that are normal here, on every start.
+        logging.getLogger("rf-detr").setLevel(logging.ERROR)
+        warnings.filterwarnings("ignore", r".*torch\.jit\.script", FutureWarning)
         import rfdetr
 
         self.name = f"rfdetr-{size}"
@@ -38,7 +44,10 @@ class RFDetrDetector:
         chosen = {} if device == "auto" else {"device": device}
         self._model = getattr(rfdetr, self.SIZES[size])(pretrain_weights=str(weights), **chosen)
         if optimize:
-            self._model.inference(compile=False)  # eval mode + inference copy; compile is a B6 question
+            self._model.inference(compile=False)  # eval mode and an inference copy
+        # The first run on a GPU takes seconds. Paid here, so that it never costs the first seconds of a
+        # camera that already counts as being watched.
+        self.detect(Frame("warm-up", 0, 0.0, np.zeros((360, 640, 3), np.uint8)))
 
     def detect(self, frame: Frame) -> list[Detection]:
         rgb = cv2.cvtColor(frame.image, cv2.COLOR_BGR2RGB)
@@ -46,7 +55,7 @@ class RFDetrDetector:
         out = []
         for box, score, cls in zip(result.xyxy, result.confidence, result.class_id, strict=True):
             if int(cls) == COCO_PERSON:
-                out.append(Detection("person", float(score), tuple(float(v) for v in box)))
+                out.append(Detection("person", float(score), as_box(box)))
         return out
 
     def close(self) -> None:

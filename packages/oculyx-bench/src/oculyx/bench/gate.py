@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 
-def _lookup(metrics: dict, dotted: str) -> float | None:
-    node = metrics
+def _lookup(metrics: dict[str, Any], dotted: str) -> Any:
+    node: Any = metrics
     for part in dotted.split("."):
         if not isinstance(node, dict) or part not in node:
             raise KeyError(f"metric {dotted!r} not found in results")

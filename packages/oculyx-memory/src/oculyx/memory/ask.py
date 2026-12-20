@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 from oculyx.memory.store import EventStore, IncidentRow, SessionRow, Verification
 
@@ -139,7 +141,7 @@ def ask(store: EventStore, question: str, now: float) -> Answer:
     if not sessions:
         return Answer("Nothing has been monitored yet, so there is nothing to search.")
     scope = parse_scope(question, sessions, now)
-    where = {"wall": scope.wall, "ts": scope.ts, "session_id": scope.session_id}
+    where: dict[str, Any] = {"wall": scope.wall, "ts": scope.ts, "session_id": scope.session_id}
     found = store.incidents(**where)
     wants_rejected = bool(re.search(r"\b(reject\w*|dismiss\w*|false alarms?|not a fall)\b", q))
     rejected = [r for r in found if r.dismissed]
@@ -169,7 +171,9 @@ def ask(store: EventStore, question: str, now: float) -> Answer:
     return _listing(store, kept, f"({scope.label})", len(rejected) if not wants_rejected else 0)
 
 
-def _nothing(scope: Scope, sessions, rejected: list[IncidentRow], wants_rejected: bool) -> Answer:
+def _nothing(
+    scope: Scope, sessions: list[SessionRow], rejected: list[IncidentRow], wants_rejected: bool
+) -> Answer:
     if scope.wall and not any(
         s.started <= scope.wall[1] and s.started + s.watched_s >= scope.wall[0] for s in sessions
     ):
@@ -194,7 +198,7 @@ def _listing(store: EventStore, rows: list[IncidentRow], where: str, rejected: i
     return Answer("\n".join(lines), rows[:20])
 
 
-def _about_one(store: EventStore, rows: list[IncidentRow], say) -> Answer:
+def _about_one(store: EventStore, rows: list[IncidentRow], say: Callable[[IncidentRow], str]) -> Answer:
     r = rows[0]
     note = f"(Most recent of {len(rows)} matching incidents.)\n" if len(rows) > 1 else ""
     return Answer(f"{note}{say(r)}\n- {summary(store, r)}", [r])

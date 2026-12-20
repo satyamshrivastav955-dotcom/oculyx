@@ -104,7 +104,8 @@ class FallRule:
     def _vanished(self, frame: Frame, live: set[int]) -> list[EventCandidate]:
         """The detector may not recognise someone on the floor at all. A person who was dropping fast
         and then disappeared inside the picture is reported, for the reasoner to judge."""
-        cfg, out = self.cfg, []
+        cfg = self.cfg
+        out: list[EventCandidate] = []
         if not cfg.vanish_s:
             return out
         height, width = frame.image.shape[:2]

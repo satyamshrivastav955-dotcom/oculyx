@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import contextlib
 from dataclasses import dataclass
+from typing import Any
 
 # 69-byte ONNX model: one Identity node on a float[1] tensor, opset 13, IR version 7.
 _PROBE_MODEL = base64.b64decode(
@@ -44,7 +45,7 @@ def probe_onnx_providers(candidates: tuple[str, ...] | None = None) -> list[Prov
     return checks
 
 
-def _check_one(ort, name: str) -> ProviderCheck:
+def _check_one(ort: Any, name: str) -> ProviderCheck:
     options = ort.SessionOptions()
     options.log_severity_level = 4  # silence the fallback warnings, we report them ourselves
     try:

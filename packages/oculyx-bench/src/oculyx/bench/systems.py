@@ -56,7 +56,7 @@ class ToyEventBaseline:
         fire_announced = False
         lying_run = 0
         fall_announced = False
-        tall_seen_at = deque(maxlen=40)  # recent frames in which the blob was tall
+        tall_seen_at: deque[float] = deque(maxlen=40)  # recent frames in which the blob was tall
 
         for t, frame in iter_frames(clip.path):
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY).astype(np.float32)

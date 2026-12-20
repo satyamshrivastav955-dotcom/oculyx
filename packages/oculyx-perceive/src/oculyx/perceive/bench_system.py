@@ -10,15 +10,26 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
+from functools import cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import cv2
 import numpy as np
 
 from oculyx.core.interfaces import Detector
-from oculyx.core.types import Detection, Frame
+from oculyx.core.types import Detection, EventCandidate, Frame, Track, as_box
+from oculyx.perceive.rules.fall import FallConfig, FallRule
+from oculyx.perceive.source import video_frames
+from oculyx.perceive.tracking import IoUTracker
+
+if TYPE_CHECKING:  # the benchmark package is not installed with the product
+    from oculyx.bench.schema import ClipRecord, Prediction
+
+
+Rows = list[tuple[float, list[Detection]]]  # time in seconds, and who was seen
 
 
 @dataclass(frozen=True)
@@ -27,6 +38,7 @@ class AnalysisSettings:
     max_side: int = 640
 
 
+@cache  # opening a video takes far longer than replaying its detections
 def blank_image(clip_path: Path, settings: AnalysisSettings) -> np.ndarray:
     """A black picture of the analysed size: cached replays have no pixels, but rules use the size."""
     cap = cv2.VideoCapture(str(clip_path))
@@ -56,12 +68,10 @@ class DetectionCache:
         detector_key: str,
         settings: AnalysisSettings,
         make_detector: Callable[[], Detector],
-    ) -> list[tuple[float, list[Detection]]]:
+    ) -> Rows:
         path = self._path(clip_path, detector_key, settings)
         if path.exists():
             return _load(path)
-        from oculyx.perceive.source import video_frames
-
         detector = make_detector()
         out = []
         for frame in video_frames(
@@ -72,7 +82,7 @@ class DetectionCache:
         return out
 
 
-def _save(path: Path, rows: list[tuple[float, list[Detection]]]) -> None:
+def _save(path: Path, rows: Rows) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     ts = np.array([t for t, _ in rows], dtype=np.float64)
     counts = np.array([len(d) for _, d in rows], dtype=np.int32)
@@ -83,14 +93,12 @@ def _save(path: Path, rows: list[tuple[float, list[Detection]]]) -> None:
     tmp.replace(path)
 
 
-def _load(path: Path) -> list[tuple[float, list[Detection]]]:
+def _load(path: Path) -> Rows:
     with np.load(path) as z:
         ts, counts, boxes, scores = z["ts"], z["counts"], z["boxes"], z["scores"]
     rows, i = [], 0
     for t, n in zip(ts, counts, strict=True):
-        dets = [
-            Detection("person", float(scores[j]), tuple(float(v) for v in boxes[j])) for j in range(i, i + n)
-        ]
+        dets = [Detection("person", float(scores[j]), as_box(boxes[j])) for j in range(i, i + n)]
         rows.append((float(t), dets))
         i += n
     return rows
@@ -105,7 +113,7 @@ class PerceiveFallSystem:
         threshold: float = 0.4,
         settings: AnalysisSettings | None = None,
         cache_root: Path = Path("data/cache/detections"),
-        rule_config=None,
+        rule_config: FallConfig | None = None,
     ) -> None:
         self.settings = settings or AnalysisSettings()
         self.detector_size, self.threshold = detector_size, threshold
@@ -122,19 +130,23 @@ class PerceiveFallSystem:
             self._detector = RFDetrDetector(self.detector_size, self.threshold)
         return self._detector
 
-    def candidates(self, clip) -> list:
-        from oculyx.perceive.rules.fall import FallRule
-        from oculyx.perceive.tracking import IoUTracker
+    def detections(self, clip: ClipRecord) -> Rows:
+        return self.cache.get_or_compute(clip.path, self.detector_key, self.settings, self._make_detector)
 
-        rows = self.cache.get_or_compute(clip.path, self.detector_key, self.settings, self._make_detector)
+    def replay(
+        self, clip: ClipRecord, rows: Rows | None = None
+    ) -> Iterator[tuple[Frame, list[Track], list[EventCandidate]]]:
+        """Track people and apply the rule to saved detections, or to changed ones. Pictures are blank."""
         tracker, rule = IoUTracker(), FallRule(self.rule_config)
         blank = blank_image(clip.path, self.settings)
-        out = []
-        for i, (ts, dets) in enumerate(rows):
-            out.extend(rule.update(Frame(clip.camera_id, i, ts, blank), tracker.update(dets, ts)))
-        return out
+        for i, (ts, found) in enumerate(self.detections(clip) if rows is None else rows):
+            frame, tracks = Frame(clip.camera_id, i, ts, blank), tracker.update(found, ts)
+            yield frame, tracks, rule.update(frame, tracks)
 
-    def process_clip(self, clip):
+    def candidates(self, clip: ClipRecord) -> list[EventCandidate]:
+        return [c for _, _, found in self.replay(clip) for c in found]
+
+    def process_clip(self, clip: ClipRecord) -> list[Prediction]:
         from oculyx.bench.schema import Prediction
 
         return [Prediction("fall", c.ts_detect, c.confidence) for c in self.candidates(clip)]

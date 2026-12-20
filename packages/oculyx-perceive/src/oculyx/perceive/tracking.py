@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from oculyx.core.types import Detection, Track
+from oculyx.core.types import Detection, Track, as_box
 
 
 def iou_matrix(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -30,7 +30,8 @@ def iou_matrix(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     area_a = (a[:, 2] - a[:, 0]) * (a[:, 3] - a[:, 1])
     area_b = (b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1])
     union = area_a[:, None] + area_b[None, :] - inter
-    return np.where(union > 0, inter / np.maximum(union, 1e-9), 0.0).astype(np.float32)
+    iou: np.ndarray = np.where(union > 0, inter / np.maximum(union, 1e-9), 0.0).astype(np.float32)
+    return iou
 
 
 @dataclass
@@ -44,7 +45,8 @@ class _State:
     score: float
 
     def predicted(self, ts: float) -> np.ndarray:
-        return self.box + self.velocity * (ts - self.last_ts)
+        moved: np.ndarray = self.box + self.velocity * (ts - self.last_ts)
+        return moved
 
 
 class IoUTracker:
@@ -113,6 +115,5 @@ class IoUTracker:
         out = []
         for t in self._tracks:
             if t.track_id in updated and t.hits >= self.min_hits:
-                box = tuple(float(v) for v in t.box)
-                out.append(Track(t.track_id, Detection("person", t.score, box), t.age, ts))
+                out.append(Track(t.track_id, Detection("person", t.score, as_box(t.box)), t.age, ts))
         return out

@@ -38,7 +38,7 @@ class Sender(Protocol):
 
 
 class _NoRedirects(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):  # noqa: ANN002, ANN003
+    def redirect_request(self, *args: object, **kwargs: object) -> None:
         return None
 
 

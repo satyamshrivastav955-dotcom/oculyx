@@ -22,6 +22,7 @@ from oculyx.bench.schema import LABEL_SCHEMA
 W, H, FPS, SECONDS = 128, 96, 10, 20
 BACKGROUND = 90  # grey level
 PERSON_BGR = (40, 30, 30)
+Scene = tuple[np.ndarray, list[tuple[str, float, float]]]  # pictures, and (label, start, end) events
 
 
 def _empty_scene(rng: np.random.Generator) -> np.ndarray:
@@ -32,7 +33,7 @@ def _empty_scene(rng: np.random.Generator) -> np.ndarray:
     return base
 
 
-def _rect(frames: np.ndarray, i: int, x: int, y: int, w: int, h: int, bgr: tuple) -> None:
+def _rect(frames: np.ndarray, i: int, x: int, y: int, w: int, h: int, bgr: tuple[int, ...]) -> None:
     x0, y0 = max(0, x), max(0, y)
     x1, y1 = min(W, x + w), min(H, y + h)
     if x1 > x0 and y1 > y0:
@@ -40,27 +41,28 @@ def _rect(frames: np.ndarray, i: int, x: int, y: int, w: int, h: int, bgr: tuple
 
 
 def _finish(frames: np.ndarray) -> np.ndarray:
-    return np.clip(frames, 0, 255).astype(np.uint8)
+    clipped: np.ndarray = np.clip(frames, 0, 255).astype(np.uint8)
+    return clipped
 
 
-def _walk(frames, rng, t_in, t_out, y=60):
-    """Person 10x30 crossing left to right between t_in and t_out. Returns x at each frame."""
+def _walk(frames: np.ndarray, t_in: float, t_out: float, y: int = 60) -> None:
+    """Person 10x30 crossing left to right between t_in and t_out."""
     for i in range(int(t_in * FPS), min(len(frames), int(t_out * FPS))):
         frac = (i / FPS - t_in) / (t_out - t_in)
         _rect(frames, i, int(-10 + frac * (W + 10)), y, 10, 30, PERSON_BGR)
 
 
-def make_empty(rng):
+def make_empty(rng: np.random.Generator) -> Scene:
     return _finish(_empty_scene(rng)), []
 
 
-def make_light_change(rng):
+def make_light_change(rng: np.random.Generator) -> Scene:
     f = _empty_scene(rng)
     f[9 * FPS : 15 * FPS] += 35  # global step up, then back
     return _finish(f), []
 
 
-def make_pet(rng):
+def make_pet(rng: np.random.Generator) -> Scene:
     f = _empty_scene(rng)
     for i in range(5 * FPS, 18 * FPS):
         x = int(10 + (i - 5 * FPS) * 1.1) % (W - 6)
@@ -68,15 +70,15 @@ def make_pet(rng):
     return _finish(f), []
 
 
-def make_intrusion(rng):
+def make_intrusion(rng: np.random.Generator) -> Scene:
     f = _empty_scene(rng)
     t_in = float(rng.uniform(3.0, 6.0))
     t_out = t_in + float(rng.uniform(6.0, 9.0))
-    _walk(f, rng, t_in, t_out)
+    _walk(f, t_in, t_out)
     return _finish(f), [("intrusion", t_in, t_out)]
 
 
-def make_fall(rng):
+def make_fall(rng: np.random.Generator) -> Scene:
     f = _empty_scene(rng)
     t_in = float(rng.uniform(3.0, 4.0))
     t_stop = t_in + 4.0
@@ -96,7 +98,7 @@ def make_fall(rng):
     return _finish(f), [("intrusion", t_in, t_in + 3.0), ("fall", t_fall, t_fall + 4.0)]
 
 
-def make_fire(rng):
+def make_fire(rng: np.random.Generator) -> Scene:
     f = _empty_scene(rng)
     t_fire = float(rng.uniform(7.0, 11.0))
     x, y = int(rng.integers(20, 100)), int(rng.integers(30, 70))

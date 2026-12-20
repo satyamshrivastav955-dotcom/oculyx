@@ -14,6 +14,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import urllib.request
+from typing import Any
 from urllib.parse import quote
 
 API = "https://huggingface.co/api"
@@ -23,11 +24,12 @@ class PinError(RuntimeError):
     pass
 
 
-def fetch_repo_info(repo: str, repo_type: str) -> dict:
+def fetch_repo_info(repo: str, repo_type: str) -> dict[str, Any]:
     kind = {"model": "models", "dataset": "datasets"}[repo_type]
     url = f"{API}/{kind}/{quote(repo, safe='/')}?blobs=true"
     with urllib.request.urlopen(url, timeout=60) as resp:  # noqa: S310 - fixed https host
-        return json.load(resp)
+        info: dict[str, Any] = json.load(resp)
+        return info
 
 
 def _declared_license(info: dict) -> str | None:
@@ -39,7 +41,7 @@ def _declared_license(info: dict) -> str | None:
         return str(lic)
     for tag in info.get("tags", []):
         if tag.startswith("license:"):
-            return tag.split(":", 1)[1]
+            return str(tag).split(":", 1)[1]
     return None
 
 
@@ -83,7 +85,7 @@ def build_entries(
     return entries
 
 
-def _toml_value(value) -> str:
+def _toml_value(value: str | int) -> str:
     return str(value) if isinstance(value, int) else json.dumps(value)
 
 

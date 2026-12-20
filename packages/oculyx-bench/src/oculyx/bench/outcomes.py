@@ -13,36 +13,26 @@ import argparse
 from collections import Counter
 from pathlib import Path
 
-from oculyx.bench.cli import filter_clips, make_system
+from oculyx.bench.cli import filter_clips, rule_system
 from oculyx.bench.schema import load_suite
 
 
 def main() -> None:
-    from oculyx.core.types import Frame
     from oculyx.events.monitor import SceneMonitor
-    from oculyx.perceive.bench_system import blank_image
-    from oculyx.perceive.rules.fall import FallRule
-    from oculyx.perceive.tracking import IoUTracker
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite-dir", type=Path, required=True)
     parser.add_argument("--where", action="append", default=[])
     parser.add_argument("--where-not", action="append", default=[])
     args = parser.parse_args()
-    system = make_system("rule")
+    system = rule_system()
     counts: Counter[str] = Counter()
     for clip in filter_clips(load_suite(args.suite_dir), args.where, args.where_not):
         if not clip.events:
             continue
-        rows = system.cache.get_or_compute(
-            clip.path, system.detector_key, system.settings, system._make_detector
-        )
-        tracker, rule, scene, opened = IoUTracker(), FallRule(system.rule_config), SceneMonitor(), []
-        blank = blank_image(clip.path, system.settings)
-        for i, (ts, detections) in enumerate(rows):
-            tracks = tracker.update(detections, ts)
-            found = rule.update(Frame(clip.camera_id, i, ts, blank), tracks)
-            opened += scene.update(ts, tracks, found).opened
+        scene, opened = SceneMonitor(), []
+        for frame, tracks, found in system.replay(clip):
+            opened += scene.update(frame.ts, tracks, found).opened
         counts["fall clips"] += 1
         counts["incidents"] += len(opened)
         for incident in opened:

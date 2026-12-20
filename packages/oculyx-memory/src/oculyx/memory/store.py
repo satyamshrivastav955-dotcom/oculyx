@@ -16,6 +16,7 @@ import sqlite3
 import threading
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 SCHEMA_VERSION = 2
 _EVIDENCE_NAME = re.compile(r"[0-9a-f]{12}\.(jpg|webm)")
@@ -394,7 +395,15 @@ class EventStore:
         cond = "id IN (SELECT incident_id FROM incident_text WHERE incident_text MATCH ?)"
         return self._incidents(cond, [query], session_id, wall, ts, limit)
 
-    def _incidents(self, cond, args, session_id, wall, ts, limit) -> list[IncidentRow]:
+    def _incidents(
+        self,
+        cond: str,
+        args: list[Any],
+        session_id: int | None,
+        wall: tuple[float, float] | None,
+        ts: tuple[float, float] | None,
+        limit: int,
+    ) -> list[IncidentRow]:
         conds, args = [cond], list(args)
         if session_id is not None:
             conds.append("session_id=?")

@@ -17,6 +17,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlparse
 
 ALLOWED_HOST_SUFFIXES = (
@@ -92,7 +93,7 @@ def load_items(manifest: Path) -> list[Item]:
     return items
 
 
-def _new_digest(item: Item, size: int):
+def _new_digest(item: Item, size: int) -> Any:
     """The hash named by the manifest. A git blob hash covers a 'blob <size>' header too."""
     if item.sha256:
         return hashlib.sha256()
@@ -112,11 +113,13 @@ def file_digest(path: Path, item: Item) -> str:
     with path.open("rb") as fh:
         while chunk := fh.read(CHUNK):
             digest.update(chunk)
-    return digest.hexdigest()
+    return str(digest.hexdigest())
 
 
 class _AllowlistedRedirects(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
+    def redirect_request(
+        self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str
+    ) -> urllib.request.Request | None:
         if not host_allowed(newurl):
             raise FetchError(f"redirect to non-allowlisted host refused: {newurl}")
         return super().redirect_request(req, fp, code, msg, headers, newurl)

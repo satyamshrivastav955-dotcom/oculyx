@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import platform
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -86,42 +88,8 @@ def run_suite(suite_name: str, clips: list[ClipRecord], system: System, toleranc
     }
 
 
-def format_markdown(results: dict) -> str:
-    m = results["metrics"]
-    lines = [
-        f"### {results['suite']} / {results['system']}",
-        "",
-        f"{m['clips']} clips, {m['footage_s']:.0f} s of footage, tolerance +/-{m['tolerance_s']} s. "
-        f"Hardware tier `{results['env']['tier']}`, commit `{results['env']['git']}`, "
-        f"{results['env']['timestamp_utc']}.",
-        "",
-        "| label | TP | FP | FN | precision [95% CI] | recall [95% CI] | F1 | FP / camera-day | median delay (s) |",  # noqa: E501
-        "|---|---|---|---|---|---|---|---|---|",
-    ]
-
-    def ci(interval):
-        return "" if not interval else f" [{interval[0]:.2f}-{interval[1]:.2f}]"
-
-    def fmt(v, digits=2):
-        return "n/a" if v is None else f"{v:.{digits}f}"
-
-    for name, s in [("**all**", m["overall"]), *sorted(m["per_label"].items())]:
-        lines.append(
-            f"| {name} | {s['tp']} | {s['fp']} | {s['fn']} | "
-            f"{fmt(s['precision'])}{ci(s.get('precision_ci95'))} | "
-            f"{fmt(s['recall'])}{ci(s.get('recall_ci95'))} | {fmt(s['f1'])} | "
-            f"{fmt(s['fp_per_camera_day'], 1)} | "
-            f"{fmt(s['alert_delay_median_s'])} |"
-        )
-    return "\n".join(lines) + "\n"
-
-
 def write_results(results: dict, out_dir: Path) -> Path:
-    import json
-
     out_dir.mkdir(parents=True, exist_ok=True)
-    import re
-
     name = f"{results['suite']}__{results['system']}".replace("[!", "-not-").replace("[", "-only-")
     safe = re.sub(r"[^A-Za-z0-9_.+@=-]+", "_", name).strip("_")
     path = out_dir / f"{safe}.json"
