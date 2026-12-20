@@ -40,6 +40,7 @@ class FallConfig:
     slump_frac: float = 0.3  # top edge fell by this share of the body's length; 0 = off
     vanish_s: float = 1.0  # unseen this long after starting to drop; 0 = off
     edge_margin: float = 0.02  # of the picture; vanishing at its border means leaving, not falling
+    region_before_s: float = 1.5  # how much of the time before the drop the reported region covers
 
 
 @dataclass
@@ -119,6 +120,14 @@ class FallRule:
             out.append(self._emit(frame, tid, started, x, 0.5, "vanished"))
         return out
 
+    def _region(self, frame: Frame, tid: int, started: float) -> tuple[float, float, float, float]:
+        """Everywhere the person was during the event, as fractions of the picture."""
+        h, w = frame.image.shape[:2]
+        seen = [x for x in self._history[tid] if x.ts >= started - self.cfg.region_before_s]
+        x1, x2 = min(x.cx - x.w / 2 for x in seen) / w, max(x.cx + x.w / 2 for x in seen) / w
+        y1, y2 = min(x.cy - x.h / 2 for x in seen) / h, max(x.cy + x.h / 2 for x in seen) / h
+        return max(x1, 0.0), max(y1, 0.0), min(x2, 1.0), min(y2, 1.0)
+
     def _cooling(self, tid: int, ts: float) -> bool:
         last = self._last_emit.get(tid)
         return last is not None and ts - last < self.cfg.cooldown_s
@@ -140,6 +149,7 @@ class FallRule:
                 "upright_height_px": round(self._drop_height.get(tid, 0.0), 1),
                 "ended": end,
                 "rule": self.name,
+                "region": self._region(frame, tid, started),
             },
             track_ids=(tid,),
         )

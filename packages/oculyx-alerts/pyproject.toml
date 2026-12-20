@@ -1,0 +1,14 @@
+[project]
+name = "oculyx-alerts"
+version = "0.0.1"
+description = "Oculyx alerts: who is told about a fall, when, and how it is delivered."
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = ["oculyx-core", "oculyx-memory"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/oculyx"]

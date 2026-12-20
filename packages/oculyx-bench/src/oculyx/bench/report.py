@@ -61,8 +61,9 @@ def render_event_results(doc: dict) -> str:
     if s:
         lines += [
             "",
-            f"Reasoner: {s['candidates']} candidates, {s['confirmed']} confirmed, "
-            f"{s['rejected']} rejected, {s['unanswered']} unanswered (fail-open: {s['fail_open']}); "
+            f"Vision model: {s['candidates']} candidates, {s['confirmed']} confirmed, "
+            f"{s.get('unconfirmed', s.get('unanswered', 0))} unsure (still alerted), "
+            f"{s['rejected']} rejected; "
             f"median {_fmt(s['reasoner_latency_median_s'])} s, "
             f"max {_fmt(s['reasoner_latency_max_s'])} s per check; "
             f"median {s['visual_tokens_median']:.0f} visual tokens.",

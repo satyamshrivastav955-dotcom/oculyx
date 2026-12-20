@@ -22,6 +22,7 @@ class RFDetrDetector:
         threshold: float = 0.4,
         optimize: bool = True,
         weights_dir: Path = Path("data/models/rfdetr"),
+        device: str = "auto",
     ) -> None:
         if size not in self.SIZES:
             raise ValueError(f"size must be one of {sorted(self.SIZES)}; XL/2XL use a non-Apache licence")
@@ -34,7 +35,8 @@ class RFDetrDetector:
             raise FileNotFoundError(
                 f"{weights} missing; run `oculyx-bench fetch rfdetr/{size} --yes` (verified download)"
             )
-        self._model = getattr(rfdetr, self.SIZES[size])(pretrain_weights=str(weights))
+        chosen = {} if device == "auto" else {"device": device}
+        self._model = getattr(rfdetr, self.SIZES[size])(pretrain_weights=str(weights), **chosen)
         if optimize:
             self._model.inference(compile=False)  # eval mode + inference copy; compile is a B6 question
 

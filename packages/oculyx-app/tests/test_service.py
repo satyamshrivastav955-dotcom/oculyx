@@ -1,9 +1,17 @@
+import threading
+import time
+
 import cv2
 import numpy as np
 import pytest
 
-from oculyx.api.server import MonitorBusy
+from oculyx.alerts.policy import Kind
+from oculyx.api.server import BadSource, MonitorBusy
+from oculyx.app import service as service_module
+from oculyx.app.health import QUIET_S, Health
 from oculyx.app.service import MonitorService, wait_idle
+from oculyx.core.config import OculyxConfig
+from oculyx.core.shared import Shared
 from oculyx.memory.store import EventStore
 
 
@@ -24,58 +32,149 @@ def store(tmp_path):
     s.close()
 
 
-def clip(path, frames=60):
+@pytest.fixture
+def make(store, tmp_path):
+    made = []
+
+    def build(detector=Nobody, **kw):
+        made.append(MonitorService(store, tmp_path / "ev", Shared(detector), None, OculyxConfig(), **kw))
+        return made[-1]
+
+    yield build
+    for s in made:
+        s.close()
+
+
+def clip(path, frames=60, value=90):
     out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 30, (64, 48))
-    for _ in range(frames):
-        out.write(np.zeros((48, 64, 3), np.uint8))
+    for i in range(frames):
+        out.write(np.random.default_rng(i).integers(0, value + 1, (48, 64, 3), np.uint8))
     out.release()
     return str(path)
 
 
-def test_runs_a_file_then_returns_to_idle_and_can_run_again(store, tmp_path):
+def until(condition, timeout_s=10):
+    end = time.monotonic() + timeout_s
+    while time.monotonic() < end:
+        if condition():
+            return True
+        time.sleep(0.01)
+    return False
+
+
+def test_runs_a_file_then_returns_to_idle_and_can_run_again(make, store, tmp_path):
     loads = []
-    s = MonitorService(store, tmp_path, lambda: loads.append(1) or Nobody(), None)
+    s = make(lambda: loads.append(1) or Nobody())
     for _ in range(2):
-        s.start(clip(tmp_path / "a.mp4"), vlm=False)
+        s.start(clip(tmp_path / "a.mp4"), vlm=True)
         assert wait_idle(s, 20)
     status = s.status()
     assert status["error"] == "" and status["frames"] == 20 and len(loads) == 1
+    assert status["fps"] == 10 and status["vlm"] is False  # there is no vision model here
     assert [x.status for x in store.sessions()] == ["complete", "complete"]
     assert s.live_jpeg() is None
-    s.close()
 
 
-def test_no_live_picture_while_evidence_is_finished(store, tmp_path, monkeypatch):
-    s, seen = MonitorService(store, tmp_path, Nobody, None), []
+def test_no_live_picture_while_evidence_is_finished(make, tmp_path, monkeypatch):
+    s, seen = make(), []
     finishing = s._finishing
     monkeypatch.setattr(
         s, "_finishing", lambda: (finishing(), seen.append((s.status()["state"], s.live_jpeg())))
     )
     s.start(clip(tmp_path / "a.mp4"), vlm=False)
     assert wait_idle(s, 20) and seen == [("stopping", None)]
-    s.close()
 
 
-def test_stop_interrupts_and_a_second_start_is_refused(store, tmp_path):
-    s = MonitorService(store, tmp_path, Nobody, None)
-    s.start(clip(tmp_path / "long.mp4", 3000), vlm=False)
+def test_stop_interrupts_and_a_second_start_is_refused(make, store, tmp_path):
+    s = make()
+    s.start("replay:" + clip(tmp_path / "long.mp4", 300), vlm=False)
     with pytest.raises(MonitorBusy):
         s.start("0", vlm=False)
+    assert until(lambda: s.status()["state"] == "watching")
     s.stop()
-    assert wait_idle(s, 20)
+    assert wait_idle(s, 5)
     assert all(x.status == "stopped" for x in store.sessions())
-    s.close()
 
 
-def test_errors_are_reported_without_the_camera_password(store, tmp_path):
-    s = MonitorService(store, tmp_path, Nobody, None)
-    s.start(str(tmp_path / "missing.mp4"), vlm=False)
-    assert wait_idle(s, 20) and "no such video" in s.status()["error"]
+def test_a_replay_starts_again_when_it_ends_like_a_camera_that_never_stops(make, store, tmp_path):
+    s = make()
+    s.start("replay:" + clip(tmp_path / "short.mp4", 9), vlm=False)
+    assert until(lambda: len(store.sessions()) >= 3)
+    assert store.sessions()[0].live and store.sessions()[0].source == "replay of short.mp4"
+    s.stop()
+    assert wait_idle(s, 5)
 
-    def broken():
-        raise RuntimeError("cuda")
 
-    s = MonitorService(store, tmp_path, broken, None)
-    s.start("rtsp://admin:secret@10.0.0.5/live", vlm=False)
-    assert wait_idle(s, 20)
-    assert "RuntimeError" in s.status()["error"] and "secret" not in str(s.status())
+def test_a_wrong_source_is_refused_at_once(make, tmp_path):
+    s = make()
+    for bad, why in ((str(tmp_path / "missing.mp4"), "no such video"), ("file:///etc/passwd", "rtsp")):
+        with pytest.raises(BadSource, match=why):
+            s.start(bad, vlm=False)
+    assert s.status()["state"] == "idle"
+
+
+def test_a_failing_camera_run_is_restarted_and_reported(make, tmp_path, monkeypatch):
+    monkeypatch.setattr(service_module, "FIRST_WAIT_S", 0.01)
+    alerts, tries = [], []
+
+    class Flaky(Nobody):
+        def detect(self, frame):
+            tries.append(1)
+            if len(tries) < 3:
+                raise RuntimeError("cuda: rtsp://admin:secret@10.0.0.5/live")
+            return []
+
+    s = make(Flaky, raise_alert=alerts.append)
+    s.start("replay:" + clip(tmp_path / "a.mp4", 300), vlm=False)
+    assert until(lambda: s.status()["state"] == "watching")
+    assert s.status()["error"] == "" and s.status()["problems"] == []
+    assert [a.kind for a in alerts] == ["monitor_failed"]  # once, not once per attempt
+    assert "RuntimeError" in alerts[0].body and "secret" not in alerts[0].body
+
+
+def test_a_camera_that_goes_silent_is_noticed_and_welcomed_back(make, tmp_path, monkeypatch):
+    monkeypatch.setattr(service_module, "NO_PICTURE_S", 0.3)
+    alerts, frozen = [], threading.Event()
+    frozen.set()
+
+    class Hangs(Nobody):
+        def detect(self, frame):
+            frozen.wait(5)
+            return []
+
+    s = make(Hangs, raise_alert=alerts.append)
+    s.start("replay:" + clip(tmp_path / "a.mp4", 600), vlm=False)
+    assert until(lambda: s.status()["state"] == "watching")
+    frozen.clear()
+    assert until(lambda: s.check() or bool(alerts))
+    assert "No picture from the camera since" in s.status()["problems"][0]["text"]
+    frozen.set()
+    assert until(lambda: s.check() or not s.status()["problems"])
+    assert [a.kind for a in alerts] == ["camera_lost", "camera_back"]
+
+
+def test_problems_are_alerted_once_and_not_repeated_when_they_flicker():
+    alerts, t = [], [1000.0]
+    h = Health(alerts.append, now=lambda: t[0])
+    h.report(Kind.POOR_VIEW, "dark")
+    h.report(Kind.POOR_VIEW, "covered")
+    assert [(p.text, p.since) for p in h.problems()] == [("covered", 1000.0)]
+    h.report(Kind.POOR_VIEW, None)
+    t[0] += 30
+    h.report(Kind.POOR_VIEW, "dark")
+    assert len(alerts) == 1 and h.problems()[0].since == 1030.0
+    h.report(Kind.POOR_VIEW, None)
+    t[0] += QUIET_S
+    h.report(Kind.POOR_VIEW, "dark")
+    assert [a.kind for a in alerts] == ["poor_view"] * 2
+
+
+def test_no_welcome_back_without_a_goodbye():
+    alerts, t = [], [1000.0]
+    h = Health(alerts.append, now=lambda: t[0])
+    for _ in range(3):
+        h.report(Kind.CAMERA_LOST, "No picture")
+        t[0] += 5
+        h.report(Kind.CAMERA_LOST, None)
+        t[0] += 5
+    assert [a.kind for a in alerts] == ["camera_lost", "camera_back"]

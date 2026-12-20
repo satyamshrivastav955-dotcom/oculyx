@@ -13,6 +13,9 @@ import numpy as np
 
 from oculyx.core.types import Frame
 
+STREAMS = ("rtsp", "rtsps", "http", "https")
+REPLAY = "replay:"
+
 
 def _shrink(image: np.ndarray, max_side: int) -> np.ndarray:
     h, w = image.shape[:2]
@@ -99,6 +102,35 @@ class FileSource:
         self.ended = "truncated" if expected - last > step + native / 2 else "complete"
 
 
+class ReplaySource(FileSource):
+    """A recorded video played at its real speed, as if it were a camera: for demonstrations and long
+    tests. Like a camera, it does not wait for slow analysis; late frames are skipped."""
+
+    live = True
+
+    def __init__(
+        self,
+        path: Path,
+        *,
+        target_fps: float = 10.0,
+        max_side: int = 640,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], Any] = time.sleep,
+    ) -> None:
+        super().__init__(path, target_fps=target_fps, max_side=max_side)
+        self.name = f"replay of {path.name}"
+        self._clock, self.sleep = clock, sleep
+
+    def frames(self) -> Iterator[Frame]:
+        start = self._clock()
+        for frame in super().frames():
+            early = start + frame.ts - self._clock()
+            if early > 0:
+                self.sleep(early)
+            if early > -1.0 / self.target_fps:
+                yield frame
+
+
 class CameraSource:
     """A webcam index or stream URL. Timestamps come from a monotonic clock, so a dropped connection
     shows up as a gap in time instead of silently compressing it. Frames between analysed ones are
@@ -115,7 +147,7 @@ class CameraSource:
         max_retries: int = 5,
         open_capture: Callable[[int | str], Any] = cv2.VideoCapture,
         clock: Callable[[], float] = time.monotonic,
-        sleep: Callable[[float], None] = time.sleep,
+        sleep: Callable[[float], Any] = time.sleep,
     ) -> None:
         self._spec = spec
         self.name = f"camera {spec}" if isinstance(spec, int) else redact(spec)
@@ -162,9 +194,15 @@ class CameraSource:
 
 
 def open_source(spec: str, **options: Any) -> FileSource | CameraSource:
-    """`0` is a webcam, `rtsp://...` a network camera, anything else a video file."""
+    """`0` is a webcam, `rtsp://...` a network camera, `replay:<video>` a video played as if it were a
+    camera, and anything else a video file."""
     if spec.isdigit():
         return CameraSource(int(spec), **options)
+    if spec.startswith(REPLAY):
+        return ReplaySource(Path(spec.removeprefix(REPLAY)), **options)
     if "://" in spec:
+        # The video library also understands addresses that read local files or run filters.
+        if urlsplit(spec).scheme.lower() not in STREAMS:
+            raise SourceError(f"a camera address must start with one of: {', '.join(STREAMS)}")
         return CameraSource(spec, **options)
     return FileSource(Path(spec), **options)

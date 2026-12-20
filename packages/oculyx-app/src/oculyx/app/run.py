@@ -1,8 +1,8 @@
 """The monitoring loop: source -> perception -> timeline -> store, with the VLM on its own thread.
 
 Perception never waits for the VLM on a live camera. An incident is stored as `pending` the moment it
-is suspected; the worker adds evidence and a verdict when it can. If the VLM is off, broken, full or
-unsure, the incident stays, marked `unconfirmed`.
+is suspected; the worker adds evidence, then a verdict, then a description, each saved as soon as it is
+known. If the VLM is off, broken, full or unsure, the incident stays, marked `unconfirmed`.
 """
 
 from __future__ import annotations
@@ -18,7 +18,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from oculyx.core.config import VisionConfig
 from oculyx.core.interfaces import Reasoner
+from oculyx.core.shared import Shared
 from oculyx.core.types import EventCandidate, Frame, Track
 from oculyx.events.monitor import Incident, Observation, SceneMonitor
 from oculyx.memory.store import EventStore, Verification
@@ -59,10 +61,12 @@ class EvidenceWorker:
         self,
         store: EventStore,
         events_dir: Path,
-        make_reasoner: Callable[[], Reasoner] | None,
+        reasoner: Shared[Reasoner] | None,
+        vision: VisionConfig,
         notify: Callable[[str], None],
     ) -> None:
-        self._store, self._dir, self._make, self._notify = store, events_dir, make_reasoner, notify
+        self._store, self._dir, self._reasoner, self._notify = store, events_dir, reasoner, notify
+        self._vision = vision
         self._jobs: queue.Queue[_Job | None] = queue.Queue(QUEUE_SIZE)
         self._thread = threading.Thread(target=self._loop, name="oculyx-evidence", daemon=True)
         self._thread.start()
@@ -73,7 +77,7 @@ class EvidenceWorker:
         except queue.Full:
             log.warning("evidence queue is full; incident %s kept without a clip", job.incident_id)
             self._store.set_verdict(
-                job.incident_id, Verification.UNCONFIRMED, "", "", "too many incidents at once"
+                job.incident_id, Verification.UNCONFIRMED, note="too many incidents at once"
             )
 
     def close(self) -> None:
@@ -82,24 +86,26 @@ class EvidenceWorker:
         self._thread.join()
 
     def _loop(self) -> None:
-        reasoner, problem = None, "vision model is off"
-        if self._make is not None:
-            try:
-                reasoner = self._make()
-            except Exception as exc:  # any load failure must leave monitoring running
-                log.exception("the vision model could not be loaded")
-                problem = f"vision model failed to load: {type(exc).__name__}"
+        self._load()  # early, so that the first incident does not wait for it
         while (job := self._jobs.get()) is not None:
             try:
                 self._evidence(job)
             except Exception:
                 log.exception("could not save evidence for incident %s", job.incident_id)
             try:
-                self._verdict(job, reasoner, problem)
+                self._judge(job)
             except Exception:
                 log.exception("could not store a verdict for incident %s", job.incident_id)
-        if reasoner is not None:
-            reasoner.close()
+
+    def _load(self) -> tuple[Reasoner | None, str]:
+        """The vision model, or why there is none. A failed load is tried again for each incident."""
+        if self._reasoner is None:
+            return None, "vision model is off"
+        try:
+            return self._reasoner.get(), ""
+        except Exception as exc:  # whatever went wrong, monitoring must go on
+            log.exception("the vision model could not be loaded")
+            return None, f"vision model failed to load: {type(exc).__name__}"
 
     def _evidence(self, job: _Job) -> None:
         if not job.clip:
@@ -114,21 +120,29 @@ class EvidenceWorker:
             job.incident_id, keyframe, clip if write_video(self._dir / clip, job.clip) else None
         )
 
-    def _verdict(self, job: _Job, reasoner: Reasoner | None, problem: str) -> None:
-        verification, description, model, note = Verification.UNCONFIRMED, "", "", problem
+    def _judge(self, job: _Job) -> None:
+        reasoner, note = self._load()
+        verification, model, probability = Verification.UNCONFIRMED, "", None
         if reasoner is not None and job.clip:
             model = reasoner.name
             try:
                 a = reasoner.assess(job.candidate, job.clip)
-                description, note = a.description, a.notes
-                if a.confirmed is not None:
-                    verification = Verification.CONFIRMED if a.confirmed else Verification.REJECTED
+                probability, note = a.probability, a.note
+                verification = Verification(self._vision.judge(probability))
+                if verification is Verification.UNCONFIRMED and not note:
+                    note = "the vision model was not sure"
             except Exception as exc:
                 log.exception("the vision model failed on incident %s", job.incident_id)
-                note = f"vision model failed: {type(exc).__name__}"
-        # Model output is untrusted text (a sign in view can contain words): stored, never acted on.
-        self._store.set_verdict(job.incident_id, verification, description[:500], model, note[:200])
-        self._notify(f"[{job.incident_id}] {verification}" + (f": {description}" if description else ""))
+                reasoner, note = None, f"vision model failed: {type(exc).__name__}"
+        self._store.set_verdict(
+            job.incident_id, verification, model=model, note=note[:200], probability=probability
+        )
+        self._notify(f"[{job.incident_id}] {verification}")
+        if reasoner is not None and probability is not None and self._vision.describe:
+            # Untrusted text (a sign in view can contain words): stored and shown, never acted on.
+            description = reasoner.describe(job.clip)[:500]
+            self._store.set_description(job.incident_id, description)
+            self._notify(f"[{job.incident_id}] {description}")
 
 
 def encode_jpeg(image: np.ndarray) -> bytes:
@@ -190,8 +204,9 @@ def monitor(
     pipeline: PerceivePipeline,
     store: EventStore,
     events_dir: Path,
-    make_reasoner: Callable[[], Reasoner] | None = None,
+    reasoner: Shared[Reasoner] | None = None,
     *,
+    vision: VisionConfig | None = None,
     max_seconds: float | None = None,
     annotate: Path | None = None,
     notify: Callable[[str], None] = print,
@@ -203,13 +218,14 @@ def monitor(
     """Watch `source` until it ends, `max_seconds` pass, `stop` is set or Ctrl+C.
 
     `on_finishing` is called when no more frames will come but evidence may still be processed.
-    Raises SourceError if the source is lost."""
+    The caller closes `reasoner`. Raises SourceError if the source is lost."""
     store.recover()
     session = store.start_session(source.name, source.live, now())
-    scene, worker = SceneMonitor(), EvidenceWorker(store, events_dir, make_reasoner, notify)
+    scene = SceneMonitor()
+    worker = EvidenceWorker(store, events_dir, reasoner, vision or VisionConfig(), notify)
     annotator = Annotator(annotate, source.target_fps) if annotate else None
     waiting: list[Incident] = []
-    watched, beat, count, status, interrupted = 0.0, 0.0, 0, "failed", False
+    watched, beat, count, status = 0.0, 0.0, 0, "failed"
 
     def record(o: Observation) -> None:
         store.add_observation(session, o.ts, o.kind, o.person, o.text, o.incident_id)
@@ -226,7 +242,6 @@ def monitor(
             if max_seconds is not None and frame.ts > max_seconds:
                 break
             if stop is not None and stop.is_set():
-                interrupted = True
                 break
             watched = frame.ts
             candidates = pipeline.process(frame)
@@ -261,7 +276,7 @@ def monitor(
                 annotator.write(draw(frame, pipeline.tracks, scene.tracks_down()))
             if on_frame:
                 on_frame(frame, pipeline.tracks, scene.tracks_down())
-        status = "stopped" if source.live or interrupted or max_seconds is not None else "complete"
+        status = source.ended if source.ended in ("complete", "truncated") else "stopped"
     except KeyboardInterrupt:
         status = "stopped"
         notify("Stopping; finishing saved incidents...")
@@ -279,8 +294,6 @@ def monitor(
         if annotator:
             annotator.close()
         worker.close()
-        if status == "complete" and source.ended == "truncated":
-            status = "truncated"
         store.heartbeat(session, watched, status)
     s = pipeline.stats
     return RunReport(

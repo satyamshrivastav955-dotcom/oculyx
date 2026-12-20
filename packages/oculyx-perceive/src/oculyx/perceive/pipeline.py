@@ -19,12 +19,18 @@ class PerceiveStats:
     rules_s: float = 0.0
     candidates: int = 0
     per_frame_ms: deque[float] = field(default_factory=lambda: deque(maxlen=20_000))  # bounded: runs for days
+    recent_ts: deque[float] = field(default_factory=lambda: deque(maxlen=50))
 
     def percentile_ms(self, q: float) -> float:
         if not self.per_frame_ms:
             return 0.0
         ordered = sorted(self.per_frame_ms)
         return ordered[min(len(ordered) - 1, round(q * (len(ordered) - 1)))]
+
+    def recent_fps(self) -> float:
+        """Frames analysed per second of the source's time. Lower than asked for if the computer is slow."""
+        span = self.recent_ts[-1] - self.recent_ts[0] if len(self.recent_ts) > 1 else 0.0
+        return (len(self.recent_ts) - 1) / span if span > 0 else 0.0
 
 
 class PerceivePipeline:
@@ -70,6 +76,7 @@ class PerceivePipeline:
         s.rules_s += t3 - t2
         s.candidates += len(out)
         s.per_frame_ms.append(1000 * (t3 - t0))
+        s.recent_ts.append(frame.ts)
         return out
 
     def run(self, frames: Iterable[Frame]) -> list[EventCandidate]:

@@ -1,11 +1,15 @@
 """The whole loop with a scripted detector and reasoner: real rule, tracker, timeline and database."""
 
+import sqlite3
+
 import numpy as np
 import pytest
 
 from oculyx.app.cli import main
 from oculyx.app.run import monitor
-from oculyx.core.types import Assessment, Detection, Frame, Severity
+from oculyx.core.config import VisionConfig
+from oculyx.core.shared import Shared
+from oculyx.core.types import Assessment, Detection, Frame
 from oculyx.memory.ask import ask
 from oculyx.memory.store import EventStore
 from oculyx.perceive.pipeline import PerceivePipeline
@@ -52,14 +56,19 @@ class Scripted:
 class Reasoner:
     name = "fake-vlm"
 
-    def __init__(self, confirmed=True, error=None):
-        self.confirmed, self.error, self.clips = confirmed, error, []
+    def __init__(self, probability=0.95, error=None, on_describe=lambda: None):
+        self.probability, self.error, self.clips = probability, error, []
+        self.on_describe = on_describe
 
     def assess(self, candidate, clip):
         self.clips.append(clip)
         if self.error:
             raise self.error
-        return Assessment(self.confirmed, "A person falls.", Severity.CRITICAL, 0.9)
+        return Assessment(self.probability, self.name)
+
+    def describe(self, clip):
+        self.on_describe()
+        return "A person falls."
 
     def close(self):
         pass
@@ -72,20 +81,25 @@ def store(tmp_path):
     s.close()
 
 
+VISION = VisionConfig(confirm_from=0.8, reject_below=0.3)
+
+
 def go(store, tmp_path, make, boxes=None, fail=None):
     boxes = boxes or script()
     pipe = PerceivePipeline(Scripted(boxes), IoUTracker(), [FallRule()], buffer_s=8)
-    return monitor(
-        Source(boxes, fail), pipe, store, tmp_path / "ev", make, notify=lambda _: None, now=lambda: NOW
-    )
+    vlm = Shared(make) if make else None
+    quiet = {"notify": lambda _: None, "now": lambda: NOW}
+    return monitor(Source(boxes, fail), pipe, store, tmp_path / "ev", vlm, vision=VISION, **quiet)
 
 
 def test_fall_recovery_evidence_and_answers(store, tmp_path):
-    vlm = Reasoner()
+    seen = []
+    vlm = Reasoner(on_describe=lambda: seen.append(store.incidents()[0].verification))
     report = go(store, tmp_path, lambda: vlm)
     assert (report.incidents, report.ended) == (1, "complete")
     (r,) = store.incidents()
     assert (r.verification, r.outcome, r.description) == ("confirmed", "recovered", "A person falls.")
+    assert r.probability == 0.95 and seen == ["confirmed"]  # an alert does not wait for the description
     assert 2.8 <= r.ts_start <= 3.2 and 7.4 <= r.outcome_ts <= 7.8
     assert vlm.clips[0][0].ts < r.ts_start < r.ts_detect < vlm.clips[0][-1].ts
     assert (tmp_path / "ev" / r.keyframe).stat().st_size and (tmp_path / "ev" / r.clip).stat().st_size
@@ -97,7 +111,8 @@ def test_fall_recovery_evidence_and_answers(store, tmp_path):
     ("make", "note"),
     [
         (None, "off"),
-        (lambda: Reasoner(confirmed=None), ""),
+        (lambda: Reasoner(probability=None), "not sure"),
+        (lambda: Reasoner(probability=0.5), "not sure"),
         (lambda: Reasoner(error=RuntimeError("boom")), "failed: RuntimeError"),
         (lambda: (_ for _ in ()).throw(OSError("no weights")), "failed to load: OSError"),
     ],
@@ -106,6 +121,24 @@ def test_any_reasoner_problem_keeps_the_incident(store, tmp_path, make, note):
     go(store, tmp_path, make, script(recovers=False))
     (r,) = store.incidents()
     assert (r.verification, r.outcome) == ("unconfirmed", "down") and note in r.note and r.keyframe
+
+
+def test_the_vision_model_can_reject(store, tmp_path):
+    go(store, tmp_path, lambda: Reasoner(probability=0.1))
+    assert store.incidents()[0].verification == "rejected" and store.incidents()[0].dismissed
+
+
+def test_a_vision_model_that_fails_to_load_is_tried_again(store, tmp_path):
+    tries = []
+
+    def make():
+        tries.append(1)
+        if len(tries) == 1:
+            raise OSError("the GPU was busy")
+        return Reasoner()
+
+    go(store, tmp_path, make)
+    assert store.incidents()[0].verification == "confirmed"
 
 
 @pytest.mark.parametrize(
@@ -130,3 +163,30 @@ def test_cli_errors_are_messages(tmp_path, capsys):
     assert "Nothing has been monitored" in capsys.readouterr().out
     assert main(["--config", str(cfg), "run", "--source", str(tmp_path / "no.mp4")]) == 1
     assert "no such video" in capsys.readouterr().err
+    assert main(["--config", str(cfg), "alerts", "test"]) == 1
+    assert "dashboard only" in capsys.readouterr().out
+
+
+def test_cli_never_prints_a_token_from_a_bad_settings_file(tmp_path, capsys):
+    cfg = tmp_path / "c.toml"
+    cfg.write_text("[api]\nhost = '0.0.0.0'\naccess_token = 'short-secret'\n", encoding="utf-8")
+    assert main(["--config", str(cfg), "ask", "x"]) == 1
+    err = capsys.readouterr().err
+    assert "at least 24 characters" in err and "short-secret" not in err
+
+
+def test_cli_upgrades_an_old_store(tmp_path, capsys):
+    (tmp_path / "events").mkdir()
+    db = sqlite3.connect(tmp_path / "events" / "oculyx.db")
+    db.executescript(
+        "CREATE TABLE incidents (id TEXT); CREATE TABLE sessions (id INTEGER); PRAGMA user_version=1;"
+    )
+    db.close()
+    cfg = tmp_path / "c.toml"
+    cfg.write_text(f"[storage]\ndata_dir = '{tmp_path.as_posix()}'\n", encoding="utf-8")
+    assert main(["--config", str(cfg), "ask", "x"]) == 1
+    assert "oculyx db upgrade" in capsys.readouterr().err
+    assert main(["--config", str(cfg), "db", "upgrade"]) == 0
+    assert "v1.bak" in capsys.readouterr().out
+    assert main(["--config", str(cfg), "db", "upgrade"]) == 0
+    assert "up to date" in capsys.readouterr().out

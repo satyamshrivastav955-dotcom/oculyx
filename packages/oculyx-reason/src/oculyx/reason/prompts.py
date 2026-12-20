@@ -21,6 +21,8 @@ CONFIRM = {
     ),
 }
 
+CLOSE_UP = "The first clip shows the whole room. The second shows the same moments close up."
+
 DESCRIBE = (
     "In one short sentence, describe what the person in these frames is doing. "
     "Do not guess who the person is."

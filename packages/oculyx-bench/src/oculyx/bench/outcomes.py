@@ -4,7 +4,7 @@ Usage: python -m oculyx.bench.outcomes --suite-dir data/suites/gmdcsa24 --where-
 
 GMDCSA24 has no clip in which a person gets up after a fall, so every recovery reported there is
 false. That makes it a test of false recoveries only: it says nothing about catching real ones.
-Runs from the detection cache of the matching `fall:` benchmark.
+Runs from cached detections if the `rule` benchmark has been run before.
 """
 
 from __future__ import annotations
@@ -26,11 +26,10 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite-dir", type=Path, required=True)
-    parser.add_argument("--system", default="fall:nano")
     parser.add_argument("--where", action="append", default=[])
     parser.add_argument("--where-not", action="append", default=[])
     args = parser.parse_args()
-    system = make_system(args.system)
+    system = make_system("rule")
     counts: Counter[str] = Counter()
     for clip in filter_clips(load_suite(args.suite_dir), args.where, args.where_not):
         if not clip.events:

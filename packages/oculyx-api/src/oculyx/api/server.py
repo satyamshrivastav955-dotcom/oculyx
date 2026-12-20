@@ -14,24 +14,41 @@ import hashlib
 import hmac
 import time
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Literal, Protocol
+from typing import Annotated, Any, Protocol
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from oculyx.api.models import (
+    Activity,
+    Alert,
+    Answer,
+    AskRequest,
+    Incident,
+    IncidentDetail,
+    IncidentMark,
+    LoginRequest,
+    Ok,
+    ReviewRequest,
+    StartRequest,
+    Status,
+    TimelineEntry,
+    Watched,
+)
 from oculyx.core.config import ApiConfig, is_loopback
+from oculyx.core.types import Severity
 from oculyx.memory.ask import CONTEXT_S, ask, stamp
-from oculyx.memory.store import EventStore, IncidentRow
+from oculyx.memory.store import AlertRow, EventStore, IncidentRow, Verification
 
 COOKIE = "oculyx_session"
 STATIC = Path(__file__).parent / "static"
 MAX_FAILED_LOGINS, LOGIN_WINDOW_S = 5, 60.0
+DAY_S = 86400.0
 HEADERS = {
     "Content-Security-Policy": "default-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'; "
     "base-uri 'none'; form-action 'self'",
@@ -42,6 +59,10 @@ HEADERS = {
 
 class MonitorBusy(RuntimeError):
     """A monitor is already running."""
+
+
+class BadSource(ValueError):
+    """The video or camera address cannot be used."""
 
 
 class MonitorControl(Protocol):
@@ -56,40 +77,24 @@ class MonitorControl(Protocol):
     def live_jpeg(self) -> bytes | None: ...
 
 
-class StartRequest(BaseModel):
-    source: str = Field(min_length=1, max_length=2000)
-    vlm: bool = True
-
-
-class LoginRequest(BaseModel):
-    token: str = Field(max_length=500)
-
-
-class AskRequest(BaseModel):
-    question: str = Field(min_length=1, max_length=500)
-
-
-class ReviewRequest(BaseModel):
-    review: Literal["", "real", "false_alarm"]
-
-
 def create_app(
     store: EventStore,
     monitor: MonitorControl,
     evidence_dir: Path,
     config: ApiConfig,
     *,
+    send_test_alert: Callable[[], object] = lambda: None,
     static_dir: Path = STATIC,
     now: Callable[[], float] = time.time,
 ) -> FastAPI:
-    app = FastAPI(title="Oculyx", docs_url=None, redoc_url=None, openapi_url="/api/openapi.json")
+    app = FastAPI(title="Oculyx", version="1", docs_url=None, redoc_url=None, openapi_url="/api/openapi.json")
     token = config.access_token.get_secret_value() if config.access_token else ""
     # The cookie holds a value derived from the token, so a leaked cookie does not reveal the token.
     session = hmac.new(token.encode(), b"oculyx-session-v1", hashlib.sha256).hexdigest() if token else ""
     failures: deque[float] = deque()
 
     @app.middleware("http")
-    async def guard(request: Request, call_next):
+    async def guard(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         path = request.url.path
         if path.startswith("/api/"):
             if request.method not in ("GET", "HEAD") and "x-oculyx" not in request.headers:
@@ -114,12 +119,15 @@ def create_app(
             raise HTTPException(404, "no such incident")
         return row
 
-    def as_json(row: IncidentRow) -> dict[str, Any]:
+    def as_incident(row: IncidentRow) -> Incident:
         s = store.session(row.session_id)
-        data = asdict(row)
-        data |= {"source": s.source, "live": s.live, "when": stamp(s, row.ts_start)}
-        data |= {"keyframe": row.keyframe is not None, "clip": row.clip is not None}
-        return data
+        data = asdict(row) | {"keyframe": row.keyframe is not None, "clip": row.clip is not None}
+        return Incident(
+            **data, source=s.source, live=s.live, when=stamp(s, row.ts_start), dismissed=row.dismissed
+        )
+
+    def as_alert(row: AlertRow) -> Alert:
+        return Alert(**(asdict(row) | {"severity": Severity(row.severity).name.lower()}))
 
     def evidence(name: str | None, media_type: str) -> FileResponse:
         path = evidence_dir / name if name else None
@@ -127,8 +135,16 @@ def create_app(
             raise HTTPException(404, "no evidence saved")
         return FileResponse(path, media_type=media_type)
 
+    # ---- access
+
+    @app.get("/healthz")
+    def alive() -> Ok:
+        """Whether the server answers. Needs no login and says nothing else."""
+        return Ok()
+
     @app.post("/api/login")
-    def login(body: LoginRequest, request: Request, response: Response) -> dict[str, bool]:
+    def login(body: LoginRequest, request: Request, response: Response) -> Ok:
+        """Exchange the access token for a cookie. Five wrong tries a minute are allowed."""
         t = time.monotonic()
         while failures and t - failures[0] > LOGIN_WINDOW_S:
             failures.popleft()
@@ -140,69 +156,128 @@ def create_app(
         if token:
             secure = request.url.scheme == "https"
             response.set_cookie(COOKIE, session, httponly=True, samesite="strict", secure=secure)
-        return {"ok": True}
+        return Ok()
+
+    # ---- monitoring
 
     @app.get("/api/status")
-    def status() -> dict[str, Any]:
-        return monitor.status()
+    def status() -> Status:
+        """What is being watched, how fast, and any problem that keeps falls from being noticed."""
+        return Status(**monitor.status())
 
     @app.post("/api/monitor")
-    def start(body: StartRequest) -> dict[str, Any]:
+    def start(body: StartRequest) -> Status:
+        """Start watching a webcam number, an rtsp:// address or a video file."""
         try:
             monitor.start(body.source.strip(), body.vlm)
         except MonitorBusy as exc:
             raise HTTPException(409, str(exc)) from exc
-        return monitor.status()
+        except BadSource as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return status()
 
     @app.delete("/api/monitor")
-    def stop() -> dict[str, Any]:
+    def stop() -> Status:
+        """Stop watching. Incidents that are still being checked are finished first."""
         monitor.stop()
-        return monitor.status()
+        return status()
 
-    @app.get("/api/live.jpg")
+    @app.get("/api/live.jpg", response_class=Response)
     def live() -> Response:
+        """The latest picture with a box around each person; 204 if nothing is being watched."""
         jpeg = monitor.live_jpeg()
         return Response(jpeg, media_type="image/jpeg") if jpeg else Response(status_code=204)
 
+    @app.get("/api/activity")
+    def activity(
+        start: Annotated[float | None, Query(description="Unix time; a day ago if left out")] = None,
+        end: Annotated[float | None, Query(description="Unix time; now if left out")] = None,
+    ) -> Activity:
+        """When live cameras were watched, and the incidents in that time. Gaps were not watched."""
+        end = now() if end is None else end
+        start = end - DAY_S if start is None else start
+        live_sessions = {s.id: s for s in store.sessions() if s.live}
+        spans = [
+            Watched(start=max(s.started, start), end=min(s.started + s.watched_s, end), source=s.source)
+            for s in live_sessions.values()
+            if s.started < end and s.started + s.watched_s > start
+        ]
+        marks = [
+            IncidentMark(id=r.id, wall=r.wall, dismissed=r.dismissed)
+            for r in store.incidents(wall=(start, end), limit=1000)
+            if r.session_id in live_sessions
+        ]
+        return Activity(start=start, end=end, watched=sorted(spans, key=lambda x: x.start), incidents=marks)
+
+    # ---- incidents
+
     @app.get("/api/incidents")
-    def incidents(limit: int = 100) -> list[dict[str, Any]]:
-        return [as_json(r) for r in store.incidents(limit=max(1, min(limit, 500)))]
+    def incidents(limit: Annotated[int, Query(ge=1, le=500)] = 100) -> list[Incident]:
+        """Possible falls, newest first, including dismissed ones."""
+        return [as_incident(r) for r in store.incidents(limit=limit)]
 
     @app.get("/api/incidents/{incident_id}")
-    def incident(incident_id: str) -> dict[str, Any]:
+    def incident(incident_id: str) -> IncidentDetail:
+        """One incident with what was recorded in the minute before and after it."""
         row = found(incident_id)
         s = store.session(row.session_id)
         end = max(row.ts_start + CONTEXT_S, row.outcome_ts or 0.0)
         timeline = [
-            {
-                "ts": o.ts,
-                "offset": o.ts - row.ts_start,
-                "when": stamp(s, o.ts),
-                "kind": o.kind,
-                "text": o.text,
-            }
+            TimelineEntry(ts=o.ts, offset=o.ts - row.ts_start, when=stamp(s, o.ts), kind=o.kind, text=o.text)
             for o in store.observations(row.session_id, row.ts_start - CONTEXT_S, end)
         ]
-        return as_json(row) | {"timeline": timeline}
+        return IncidentDetail(**as_incident(row).model_dump(), timeline=timeline)
 
     @app.put("/api/incidents/{incident_id}/review")
-    def review(incident_id: str, body: ReviewRequest) -> dict[str, Any]:
+    def review(incident_id: str, body: ReviewRequest) -> IncidentDetail:
+        """Say whether it was a real fall. This outranks the vision model."""
         found(incident_id)
         store.set_review(incident_id, body.review)
         return incident(incident_id)
 
-    @app.get("/api/incidents/{incident_id}/keyframe")
+    @app.delete("/api/incidents/{incident_id}")
+    def delete(incident_id: str) -> Ok:
+        """Delete an incident for good, with its picture, clip and alerts."""
+        if found(incident_id).verification == Verification.PENDING:
+            raise HTTPException(409, "this incident is still being checked; try again in a moment")
+        store.delete_incident(incident_id, evidence_dir)
+        return Ok()
+
+    @app.get("/api/incidents/{incident_id}/keyframe", response_class=FileResponse)
     def keyframe(incident_id: str) -> FileResponse:
+        """The picture taken when the fall was noticed."""
         return evidence(found(incident_id).keyframe, "image/jpeg")
 
-    @app.get("/api/incidents/{incident_id}/clip")
+    @app.get("/api/incidents/{incident_id}/clip", response_class=FileResponse)
     def clip(incident_id: str) -> FileResponse:
+        """The few seconds around the fall."""
         return evidence(found(incident_id).clip, "video/webm")
 
     @app.post("/api/ask")
-    def question(body: AskRequest) -> dict[str, Any]:
+    def question(body: AskRequest) -> Answer:
+        """Answer a question from saved incidents. No language model is involved."""
         answer = ask(store, body.question, now())
-        return {"text": answer.text, "incidents": [as_json(r) for r in answer.incidents]}
+        return Answer(text=answer.text, incidents=[as_incident(r) for r in answer.incidents])
+
+    # ---- alerts
+
+    @app.get("/api/alerts")
+    def alerts(limit: Annotated[int, Query(ge=1, le=500)] = 50) -> list[Alert]:
+        """Alerts, newest first, and whether each reached the phone."""
+        return [as_alert(a) for a in store.alerts(limit=limit)]
+
+    @app.post("/api/alerts/{alert_id}/acknowledge")
+    def acknowledge(alert_id: int) -> Ok:
+        """Someone is responding. This also stops reminders for the same incident."""
+        if not store.acknowledge(alert_id, now()):
+            raise HTTPException(404, "no such alert")
+        return Ok()
+
+    @app.post("/api/alerts/test")
+    def test_alert() -> Ok:
+        """Raise a test alert, to check that a phone really receives them."""
+        send_test_alert()
+        return Ok()
 
     if static_dir.is_dir():
         app.mount("/", StaticFiles(directory=static_dir, html=True))

@@ -3,7 +3,7 @@ name = "oculyx-workspace"
 version = "0.0.0"
 description = "Workspace root for Oculyx. Not published."
 requires-python = ">=3.11"
-dependencies = ["oculyx-core", "oculyx-bench", "oculyx-perceive", "oculyx-reason", "oculyx-events", "oculyx-memory", "oculyx-app", "oculyx-api"]
+dependencies = ["oculyx-core", "oculyx-bench", "oculyx-perceive", "oculyx-reason", "oculyx-events", "oculyx-memory", "oculyx-alerts", "oculyx-app", "oculyx-api"]
 
 [tool.uv.workspace]
 members = ["packages/*"]
@@ -15,6 +15,7 @@ oculyx-perceive = { workspace = true }
 oculyx-reason = { workspace = true }
 oculyx-events = { workspace = true }
 oculyx-memory = { workspace = true }
+oculyx-alerts = { workspace = true }
 oculyx-app = { workspace = true }
 oculyx-api = { workspace = true }
 # CUDA 12.6 builds of PyTorch for Windows and Linux; macOS uses the default PyPI wheels.

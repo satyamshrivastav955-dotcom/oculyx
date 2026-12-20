@@ -2,7 +2,14 @@ import cv2
 import numpy as np
 import pytest
 
-from oculyx.perceive.source import CameraSource, FileSource, SourceError, open_source, redact
+from oculyx.perceive.source import (
+    CameraSource,
+    FileSource,
+    ReplaySource,
+    SourceError,
+    open_source,
+    redact,
+)
 
 IMG = np.zeros((48, 64, 3), dtype=np.uint8)
 
@@ -100,3 +107,25 @@ def test_missing_and_unreadable_files_are_errors(tmp_path):
     (tmp_path / "bad.mp4").write_bytes(b"not a video")
     with pytest.raises(SourceError):
         list(open_source(str(tmp_path / "bad.mp4")).frames())
+
+
+def test_a_replay_keeps_real_time_and_skips_frames_when_analysis_is_slow(tmp_path):
+    write_clip(tmp_path / "a.mp4", n=60)
+    now = [0.0]
+
+    def sleep(s):
+        now[0] += s
+
+    src = ReplaySource(tmp_path / "a.mp4", clock=lambda: now[0], sleep=sleep)
+    assert len(list(src.frames())) == 20 and 1.8 <= now[0] <= 2.0
+    now[0], seen = 0.0, 0
+    for _ in src.frames():
+        seen += 1
+        now[0] += 0.25  # each frame takes two and a half times as long as it lasts
+    assert 7 <= seen <= 10 and src.live and src.name == "replay of a.mp4"
+
+
+@pytest.mark.parametrize("spec", ["file:///C:/secret.mp4", "concat://a|b", "lavfi://testsrc"])
+def test_only_camera_addresses_are_opened(spec):
+    with pytest.raises(SourceError, match="must start with"):
+        open_source(spec)

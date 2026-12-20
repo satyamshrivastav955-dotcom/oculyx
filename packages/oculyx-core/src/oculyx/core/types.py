@@ -79,13 +79,11 @@ class EventCandidate:
 
 @dataclass(frozen=True)
 class Assessment:
-    """The reasoner's verdict on a candidate. `confirmed` is None when no reasoner could run."""
+    """The reasoner's opinion on a candidate. `probability` is its own estimate that the event was real,
+    or None when it gave no usable answer. What to do with it is decided elsewhere."""
 
-    confirmed: bool | None
-    description: str
-    severity: Severity
-    confidence: float
-    latency_s: float = 0.0
+    probability: float | None
     model: str = ""
+    latency_s: float = 0.0
     visual_tokens: int = 0
-    notes: str = ""
+    note: str = ""

@@ -3,6 +3,9 @@
 Every incident is written the moment it is suspected, as `pending`, and updated later. A crash can
 therefore lose a verdict but not an incident. Times are stored twice: `ts` is seconds into the
 session, `wall` is Unix time. For a recorded file, wall time is when it was analysed.
+
+A store from an older version is never changed silently: opening it fails with a message, and
+`oculyx db upgrade` (oculyx.memory.migrate) makes a backup and upgrades it.
 """
 
 from __future__ import annotations
@@ -14,7 +17,8 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+_EVIDENCE_NAME = re.compile(r"[0-9a-f]{12}\.(jpg|webm)")
 _SCHEMA = """
 CREATE TABLE sessions (
   id INTEGER PRIMARY KEY, live INTEGER NOT NULL, source TEXT NOT NULL,
@@ -28,7 +32,7 @@ CREATE TABLE incidents (
   verification TEXT NOT NULL, outcome TEXT NOT NULL, outcome_ts REAL, last_seen_ts REAL NOT NULL,
   rule_score REAL NOT NULL, description TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '',
   note TEXT NOT NULL DEFAULT '', keyframe TEXT, clip TEXT,
-  review TEXT NOT NULL DEFAULT ''
+  review TEXT NOT NULL DEFAULT '', probability REAL
 );
 CREATE INDEX incidents_wall ON incidents(wall);
 CREATE TABLE observations (
@@ -38,6 +42,14 @@ CREATE TABLE observations (
 );
 CREATE INDEX observations_time ON observations(session_id, ts);
 CREATE VIRTUAL TABLE incident_text USING fts5(incident_id UNINDEXED, body, tokenize='porter unicode61');
+CREATE TABLE alerts (
+  id INTEGER PRIMARY KEY,
+  incident_id TEXT REFERENCES incidents(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL, severity INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+  created REAL NOT NULL, delivery TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+  error TEXT NOT NULL DEFAULT '', acknowledged REAL
+);
+CREATE INDEX alerts_incident ON alerts(incident_id);
 """
 
 
@@ -78,6 +90,7 @@ class IncidentRow:
     keyframe: str | None
     clip: str | None
     review: str = ""  # what a person decided: "real", "false_alarm" or not reviewed
+    probability: float | None = None  # the vision model's own estimate that this was a fall
 
     @property
     def dismissed(self) -> bool:
@@ -85,6 +98,32 @@ class IncidentRow:
         if self.review:
             return self.review == "false_alarm"
         return self.verification == Verification.REJECTED
+
+    def wall_at(self, ts: float) -> float:
+        """Unix time of a moment in this incident's session."""
+        return self.wall + ts - self.ts_start
+
+
+class Delivery(enum.StrEnum):
+    LOCAL = "local"  # dashboard only: no phone is set up
+    QUEUED = "queued"
+    SENT = "sent"
+    FAILED = "failed"
+
+
+@dataclass(frozen=True)
+class AlertRow:
+    id: int
+    incident_id: str | None  # None for problems with the monitor itself
+    kind: str
+    severity: int
+    title: str
+    body: str
+    created: float
+    delivery: str
+    attempts: int
+    error: str
+    acknowledged: float | None
 
 
 @dataclass(frozen=True)
@@ -96,6 +135,10 @@ class ObservationRow:
     person: int
     text: str
     incident_id: str | None
+
+
+class SchemaError(RuntimeError):
+    """The event store was written by another version of Oculyx."""
 
 
 class EventStore:
@@ -113,7 +156,8 @@ class EventStore:
             self._db.executescript(f"BEGIN;{_SCHEMA}PRAGMA user_version={SCHEMA_VERSION};COMMIT;")
         elif version != SCHEMA_VERSION:
             self._db.close()
-            raise RuntimeError(f"{path} has schema {version}; this version needs {SCHEMA_VERSION}")
+            hint = "run `oculyx db upgrade`" if version < SCHEMA_VERSION else "use a newer Oculyx"
+            raise SchemaError(f"{path} has schema {version}, this version needs {SCHEMA_VERSION}: {hint}")
 
     def close(self) -> None:
         with self._lock:
@@ -176,15 +220,29 @@ class EventStore:
             )
 
     def set_verdict(
-        self, incident_id: str, verification: Verification, description: str, model: str, note: str
+        self,
+        incident_id: str,
+        verification: Verification,
+        *,
+        model: str = "",
+        note: str = "",
+        probability: float | None = None,
     ) -> None:
         with self._lock, self._db:
             self._db.execute(
-                "UPDATE incidents SET verification=?, description=?, model=?, note=? WHERE id=?",
-                (verification, description, model, note, incident_id),
+                "UPDATE incidents SET verification=?, model=?, note=?, probability=? WHERE id=?",
+                (verification, model, note, probability, incident_id),
             )
+
+    def set_description(self, incident_id: str, description: str) -> None:
+        """Separate from the verdict, because writing the sentence takes longer than judging."""
+        with self._lock, self._db:
+            changed = self._db.execute(
+                "UPDATE incidents SET description=? WHERE id=?", (description, incident_id)
+            ).rowcount
             self._db.execute("DELETE FROM incident_text WHERE incident_id=?", (incident_id,))
-            self._db.execute("INSERT INTO incident_text VALUES (?,?)", (incident_id, description))
+            if changed:  # someone may have deleted the incident while the model was writing
+                self._db.execute("INSERT INTO incident_text VALUES (?,?)", (incident_id, description))
 
     def set_evidence(self, incident_id: str, keyframe: str | None, clip: str | None) -> None:
         with self._lock, self._db:
@@ -215,29 +273,79 @@ class EventStore:
                 (session_id, ts, kind, person, text, incident_id),
             )
 
+    def add_alert(
+        self,
+        kind: str,
+        severity: int,
+        title: str,
+        body: str,
+        created: float,
+        delivery: Delivery,
+        incident_id: str | None = None,
+    ) -> int:
+        with self._lock, self._db:
+            cur = self._db.execute(
+                "INSERT INTO alerts(incident_id, kind, severity, title, body, created, delivery)"
+                " VALUES (?,?,?,?,?,?,?)",
+                (incident_id, kind, severity, title, body, created, delivery),
+            )
+            return int(cur.lastrowid or 0)
+
+    def set_delivery(self, alert_id: int, delivery: Delivery, attempts: int, error: str = "") -> None:
+        with self._lock, self._db:
+            self._db.execute(
+                "UPDATE alerts SET delivery=?, attempts=?, error=? WHERE id=?",
+                (delivery, attempts, error[:200], alert_id),
+            )
+
+    def acknowledge(self, alert_id: int, now: float) -> bool:
+        """Someone has seen it. Acknowledging any alert of an incident covers all of them."""
+        with self._lock, self._db:
+            row = self._db.execute("SELECT incident_id FROM alerts WHERE id=?", (alert_id,)).fetchone()
+            if row is None:
+                return False
+            self._db.execute(
+                "UPDATE alerts SET acknowledged=? WHERE acknowledged IS NULL AND (id=? OR incident_id=?)",
+                (now, alert_id, row["incident_id"]),
+            )
+            return True
+
+    def delete_incident(self, incident_id: str, evidence_root: Path) -> bool:
+        """Forget one incident for good: its pictures, its alerts and every line about it."""
+        row = self.incident(incident_id)
+        if row is None:
+            return False
+        # Files go before rows: if one cannot be deleted, its row survives and a later try can finish.
+        for name in (row.keyframe, row.clip):
+            if name:
+                (evidence_root / name).unlink(missing_ok=True)
+        with self._lock, self._db:
+            self._db.execute("DELETE FROM incident_text WHERE incident_id=?", (incident_id,))
+            self._db.execute("DELETE FROM observations WHERE incident_id=?", (incident_id,))
+            self._db.execute("DELETE FROM incidents WHERE id=?", (incident_id,))
+        return True
+
     def purge(self, before: float, evidence_root: Path) -> int:
-        """Retention: forget finished sessions that ended before `before`, with their pictures and clips."""
-        with self._lock:
-            old = [
-                r[0]
-                for r in self._db.execute(
-                    "SELECT id FROM sessions WHERE status!='running' AND started + watched_s < ?", (before,)
-                )
-            ]
-            for sid in old:
-                for r in self.incidents(session_id=sid):
-                    # Files first: if one cannot be deleted, its row survives and the next purge retries.
-                    for name in (r.keyframe, r.clip):
-                        if name:
-                            (evidence_root / name).unlink(missing_ok=True)
-                with self._db:
-                    self._db.execute(
-                        "DELETE FROM incident_text WHERE incident_id IN"
-                        " (SELECT id FROM incidents WHERE session_id=?)",
-                        (sid,),
-                    )
-                    self._db.execute("DELETE FROM sessions WHERE id=?", (sid,))
-            return len(old)
+        """Retention: forget everything older than `before`, also from a session that is still running.
+        Returns how many incidents were deleted."""
+        old = self.incidents(wall=(0.0, before), limit=-1)
+        for r in old:
+            self.delete_incident(r.id, evidence_root)
+        with self._lock, self._db:
+            self._db.execute(
+                "DELETE FROM observations WHERE ts <"
+                " (SELECT ? - started FROM sessions WHERE sessions.id = observations.session_id)",
+                (before,),
+            )
+            self._db.execute(
+                "DELETE FROM sessions WHERE status!='running' AND started + watched_s < ?", (before,)
+            )
+            self._db.execute("DELETE FROM alerts WHERE incident_id IS NULL AND created < ?", (before,))
+        # A crash can leave a picture that no row mentions.
+        for path in evidence_root.glob("*") if evidence_root.is_dir() else ():
+            if _EVIDENCE_NAME.fullmatch(path.name) and path.stat().st_mtime < before:
+                path.unlink(missing_ok=True)
+        return len(old)
 
     # ---- reading
 
@@ -299,6 +407,20 @@ class EventStore:
         with self._lock:
             rows = self._db.execute(sql, [*args, limit]).fetchall()
         return [IncidentRow(**dict(r)) for r in rows]
+
+    def alerts(
+        self, *, incident_id: str | None = None, delivery: Delivery | None = None, limit: int = 200
+    ) -> list[AlertRow]:
+        """Newest first."""
+        conds, args = ["1=1"], []
+        for column, value in (("incident_id", incident_id), ("delivery", delivery)):
+            if value is not None:
+                conds.append(f"{column}=?")
+                args.append(value)
+        sql = f"SELECT * FROM alerts WHERE {' AND '.join(conds)} ORDER BY created DESC, id DESC LIMIT ?"  # noqa: S608
+        with self._lock:
+            rows = self._db.execute(sql, [*args, limit]).fetchall()
+        return [AlertRow(**dict(r)) for r in rows]
 
     def observations(self, session_id: int, start: float, end: float) -> list[ObservationRow]:
         with self._lock:

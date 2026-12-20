@@ -1,4 +1,5 @@
 import datetime as dt
+import os
 
 import pytest
 
@@ -18,7 +19,8 @@ def store(tmp_path):
 def fall(store, sid, iid, ts, verdict=Verification.CONFIRMED, text="A man falls near a chair."):
     store.add_incident(sid, iid, kind="fall", person=1, ts_start=ts, ts_detect=ts + 1.5, rule_score=0.8)
     if verdict is not Verification.PENDING:
-        store.set_verdict(iid, verdict, text, "m", "yes")
+        store.set_verdict(iid, verdict, model="m", probability=0.9)
+        store.set_description(iid, text)
 
 
 def camera(store, started=NOW - 3600, watched=3600):
@@ -138,3 +140,21 @@ def test_purge_removes_old_rows_and_files_only(store, tmp_path):
     assert [r.id for r in store.incidents()] == ["new"]
     assert not (tmp_path / "old.jpg").exists() and (tmp_path / "new.jpg").exists()
     assert [r.id for r in store.search("chair")] == ["new"]
+    assert [s.id for s in store.sessions()] == [new]
+
+
+def test_purge_reaches_into_a_session_that_is_still_running(store, tmp_path):
+    sid = store.start_session("camera 0", True, NOW - 60 * 86400)
+    store.heartbeat(sid, 60 * 86400)
+    fall(store, sid, "old", 100)
+    fall(store, sid, "new", 59 * 86400)
+    store.add_observation(sid, 90, "entered", 1, "Person 1 came into view", None)
+    store.add_observation(sid, 59 * 86400, "entered", 1, "Person 1 came into view", None)
+    orphan, other = tmp_path / "0123456789ab.webm", tmp_path / "holiday.jpg"
+    for f in (orphan, other):
+        f.write_bytes(b"x")
+        os.utime(f, (NOW - 50 * 86400,) * 2)
+    assert store.purge(NOW - 30 * 86400, tmp_path) == 1
+    assert [r.id for r in store.incidents()] == ["new"] and store.sessions()[0].status == "running"
+    assert len(store.observations(sid, 0, 1e9)) == 1
+    assert not orphan.exists() and other.exists()  # only files that Oculyx names itself

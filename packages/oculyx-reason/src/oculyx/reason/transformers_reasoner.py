@@ -1,46 +1,51 @@
-"""Research reasoner: Qwen3-VL through Transformers, under a hard VRAM cap (D-012).
+"""Qwen3-VL through Transformers, under a hard VRAM cap (D-012).
 
-This is the research path (D-014): it exists to measure what VLM confirmation buys and, later, to host
-token pruning. The shipped reasoner will call llama.cpp over HTTP with the same prompts.
+A check has two steps. `assess` asks one yes/no question and reads the model's probability of "yes" from
+its first output token, so the verdict costs a single forward pass. `describe` continues the same
+conversation from the cached context, so the video is not processed a second time.
 """
 
 from __future__ import annotations
 
 import gc
+import logging
 import time
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
-from oculyx.core.types import Assessment, EventCandidate, Frame, Severity
-from oculyx.reason.prompts import CONFIRM, DESCRIBE, PROMPT_VERSION, parse_yes_no
+from oculyx.core.types import Assessment, EventCandidate, Frame
+from oculyx.reason.prompts import CLOSE_UP, CONFIRM, DESCRIBE, PROMPT_VERSION
+from oculyx.reason.views import ViewConfig, build
+
+log = logging.getLogger(__name__)
+ANSWERED = 0.5  # below this much probability on yes and no together, the model did not answer
 
 
-def sample_evenly(frames: Sequence[Frame], n: int) -> list[Frame]:
-    if len(frames) <= n:
-        return list(frames)
-    idx = np.linspace(0, len(frames) - 1, n).round().astype(int)
-    return [frames[i] for i in idx]
+def reasoner_name(precision: str, view: ViewConfig) -> str:
+    """Everything that changes the model's answers, for cache keys and records."""
+    return f"qwen3vl-2b-{precision}-{view.key}-{PROMPT_VERSION}"
 
 
 class TransformersReasoner:
     def __init__(
         self,
         model_dir: Path = Path("data/models/qwen3-vl-2b-hf"),
-        precision: str = "bf16",
-        frames: int = 8,
-        max_side: int = 640,
+        precision: str = "nf4",
+        view: ViewConfig | None = None,
         vram_fraction: float = 0.9,
-        describe: bool = False,
     ) -> None:
         import torch
         from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
 
-        self.frames, self.max_side, self.describe = frames, max_side, describe
-        self.name = f"qwen3vl-2b-{precision}-f{frames}-s{max_side}-{PROMPT_VERSION}"
+        if not torch.cuda.is_available():
+            raise RuntimeError("the vision model needs an NVIDIA GPU")
+        self.view = view or ViewConfig()
+        self.name = reasoner_name(precision, self.view)
         torch.cuda.set_per_process_memory_fraction(vram_fraction)
-        kwargs = {"attn_implementation": "sdpa", "device_map": "cuda:0"}
+        kwargs: dict[str, Any] = {"attn_implementation": "sdpa", "device_map": "cuda:0"}
         if precision == "nf4":
             from transformers import BitsAndBytesConfig
 
@@ -51,79 +56,111 @@ class TransformersReasoner:
             kwargs["dtype"] = torch.bfloat16
         self._torch = torch
         self._processor = AutoProcessor.from_pretrained(model_dir)
-        self._model = Qwen3VLForConditionalGeneration.from_pretrained(model_dir, **kwargs)
+        self._model: Any = Qwen3VLForConditionalGeneration.from_pretrained(model_dir, **kwargs)
         self._model.eval()
+        self._yes, self._no = self._answer_ids("yes"), self._answer_ids("no")
+        self._context: tuple[Sequence[Frame], list[dict], Any, Any] | None = None
 
-    def _prepare(self, clip: Sequence[Frame]) -> np.ndarray:
-        import cv2
+    def _answer_ids(self, word: str) -> list[int]:
+        encode = self._processor.tokenizer.encode
+        forms = (word, word.capitalize(), word.upper(), f" {word}", f" {word.capitalize()}")
+        return sorted({ids[0] for f in forms if len(ids := encode(f, add_special_tokens=False)) == 1})
 
-        out = []
-        for f in sample_evenly(clip, self.frames):
-            img = f.image
-            h, w = img.shape[:2]
-            scale = min(1.0, self.max_side / max(h, w))
-            if scale < 1:
-                img = cv2.resize(img, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA)
-            out.append(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
-        if len(out) % 2:  # Qwen3-VL merges frames in pairs; duplicate the last to keep the clip whole
-            out.append(out[-1])
-        return np.stack(out)
+    def _render(self, messages: list[dict]) -> str:
+        return self._processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
 
-    def ask(self, clip: Sequence[Frame], question: str, max_new_tokens: int = 4) -> tuple[str, int, float]:
-        """Returns (answer text, visual tokens, seconds)."""
-        torch = self._torch
-        frames = self._prepare(clip)
-        span = max(clip[-1].ts - clip[0].ts, 1e-3)
-        fps = len(frames) / span
-        messages = [{"role": "user", "content": [{"type": "video"}, {"type": "text", "text": question}]}]
-        text = self._processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-        meta = {
-            "total_num_frames": len(frames),
-            "fps": fps,
-            "duration": span,
-            "frames_indices": list(range(len(frames))),
-        }
-        inputs = self._processor(
-            text=[text], videos=[frames], video_metadata=[meta], do_sample_frames=False, return_tensors="pt"
+    def _encode(self, messages: list[dict], videos: list[np.ndarray], span: float) -> Any:
+        meta = [
+            {
+                "total_num_frames": len(v),
+                "fps": len(v) / span,
+                "duration": span,
+                "frames_indices": list(range(len(v))),
+            }
+            for v in videos
+        ]
+        return self._processor(
+            text=[self._render(messages)],
+            videos=videos,
+            video_metadata=meta,
+            do_sample_frames=False,
+            cap_pixels_per_frame=False,
+            return_tensors="pt",
         ).to("cuda:0")
+
+    def yes_probability(
+        self, clip: Sequence[Frame], videos: list[np.ndarray], question: str
+    ) -> tuple[float | None, int]:
+        """The model's own probability of "yes" against "no" (not calibrated), and the visual tokens used.
+        None if it wanted to say something else."""
+        content = [{"type": "video"} for _ in videos]
+        if len(videos) > 1:
+            question = f"{CLOSE_UP} {question}"
+        messages = [{"role": "user", "content": [*content, {"type": "text", "text": question}]}]
+        span = max(clip[-1].ts - clip[0].ts, 1e-3)
+        inputs = self._encode(messages, videos, span)
         visual = int((inputs["input_ids"] == self._model.config.video_token_id).sum())
-        torch.cuda.synchronize()
-        start = time.perf_counter()
-        with torch.inference_mode():
-            out = self._model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False)
-        torch.cuda.synchronize()
-        elapsed = time.perf_counter() - start
-        answer = self._processor.batch_decode(
-            out[:, inputs["input_ids"].shape[1] :], skip_special_tokens=True
-        )[0].strip()
-        return answer, visual, elapsed
+        with self._torch.inference_mode():
+            out = self._model.generate(
+                **inputs,
+                max_new_tokens=1,
+                do_sample=False,
+                output_logits=True,
+                return_dict_in_generate=True,
+            )
+        probs = out.logits[0][0].float().softmax(-1)
+        yes, no = float(probs[self._yes].sum()), float(probs[self._no].sum())
+        answer = {"role": "assistant", "content": [{"type": "text", "text": "yes" if yes >= no else "no"}]}
+        self._context = (clip, [*messages, answer], inputs["input_ids"], out.past_key_values)
+        return (yes / (yes + no) if yes + no >= ANSWERED else None), visual
 
     def assess(self, candidate: EventCandidate, clip: Sequence[Frame]) -> Assessment:
-        question = CONFIRM[candidate.kind]
+        start = time.perf_counter()
+        self._context = None
         try:
-            answer, visual, elapsed = self.ask(clip, question)
-            description = ""
-            if self.describe:
-                description, _, extra = self.ask(clip, DESCRIBE, max_new_tokens=48)
-                elapsed += extra
+            videos = build(clip, candidate.evidence.get("region"), self.view)
+            p, visual = self.yes_probability(clip, videos, CONFIRM[candidate.kind])
         except self._torch.cuda.OutOfMemoryError:
-            self._torch.cuda.empty_cache()
-            return Assessment(
-                None, "", Severity.WARNING, candidate.confidence, notes="reasoner out of memory"
-            )
-        verdict = parse_yes_no(answer)
+            self._free()
+            return Assessment(None, self.name, note="not enough GPU memory for the vision model")
         return Assessment(
-            confirmed=verdict,
-            description=description,
-            severity=Severity.CRITICAL if verdict else Severity.NOTICE,
-            confidence=candidate.confidence,
-            latency_s=elapsed,
+            probability=p,
             model=self.name,
+            latency_s=time.perf_counter() - start,
             visual_tokens=visual,
-            notes=answer[:80],
+            note="" if p is not None else "the vision model gave no clear answer",
         )
+
+    def describe(self, clip: Sequence[Frame], max_new_tokens: int = 60) -> str:
+        """One sentence about the clip that was just assessed. Empty if there is nothing to continue."""
+        context, self._context = self._context, None
+        if context is None or context[0] is not clip:
+            return ""
+        _, turns, seen, cache = context
+        # Everything up to the answer is cached; only the answer and the new question are processed.
+        turns = [*turns, {"role": "user", "content": [{"type": "text", "text": DESCRIBE}]}]
+        rest = self._render(turns).removeprefix(self._render(turns[:1]))
+        new = self._processor.tokenizer(rest, add_special_tokens=False, return_tensors="pt")["input_ids"]
+        ids = self._torch.cat([seen, new.to(seen.device)], dim=1)
+        try:
+            with self._torch.inference_mode():
+                out = self._model.generate(
+                    input_ids=ids,
+                    attention_mask=self._torch.ones_like(ids),
+                    past_key_values=cache,
+                    max_new_tokens=max_new_tokens,
+                    do_sample=False,
+                )
+        except self._torch.cuda.OutOfMemoryError:
+            self._free()
+            return ""
+        return self._processor.batch_decode(out[:, ids.shape[1] :], skip_special_tokens=True)[0].strip()
+
+    def _free(self) -> None:
+        self._context = None
+        gc.collect()
+        self._torch.cuda.empty_cache()
 
     def close(self) -> None:
         self._model = None
-        gc.collect()  # the model holds reference cycles, which keep its GPU memory
-        self._torch.cuda.empty_cache()
+        self._free()  # the model holds reference cycles, which keep its GPU memory

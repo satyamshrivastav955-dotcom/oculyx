@@ -10,6 +10,7 @@ resolution-markers = [
 
 [manifest]
 members = [
+    "oculyx-alerts",
     "oculyx-api",
     "oculyx-app",
     "oculyx-bench",
@@ -1562,6 +1563,21 @@ wheels = [
 ]
 
 [[package]]
+name = "oculyx-alerts"
+version = "0.0.1"
+source = { editable = "packages/oculyx-alerts" }
+dependencies = [
+    { name = "oculyx-core" },
+    { name = "oculyx-memory" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "oculyx-core", editable = "packages/oculyx-core" },
+    { name = "oculyx-memory", editable = "packages/oculyx-memory" },
+]
+
+[[package]]
 name = "oculyx-api"
 version = "0.0.1"
 source = { editable = "packages/oculyx-api" }
@@ -1585,6 +1601,7 @@ name = "oculyx-app"
 version = "0.0.1"
 source = { editable = "packages/oculyx-app" }
 dependencies = [
+    { name = "oculyx-alerts" },
     { name = "oculyx-api" },
     { name = "oculyx-core" },
     { name = "oculyx-events" },
@@ -1597,6 +1614,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "oculyx-alerts", editable = "packages/oculyx-alerts" },
     { name = "oculyx-api", editable = "packages/oculyx-api" },
     { name = "oculyx-core", editable = "packages/oculyx-core" },
     { name = "oculyx-events", editable = "packages/oculyx-events" },
@@ -1707,6 +1725,7 @@ name = "oculyx-workspace"
 version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "oculyx-alerts" },
     { name = "oculyx-api" },
     { name = "oculyx-app" },
     { name = "oculyx-bench" },
@@ -1741,6 +1760,7 @@ ml = [
 
 [package.metadata]
 requires-dist = [
+    { name = "oculyx-alerts", editable = "packages/oculyx-alerts" },
     { name = "oculyx-api", editable = "packages/oculyx-api" },
     { name = "oculyx-app", editable = "packages/oculyx-app" },
     { name = "oculyx-bench", editable = "packages/oculyx-bench" },

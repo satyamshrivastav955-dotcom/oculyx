@@ -143,7 +143,7 @@ Suite `gmdcsa24[!subject=4]`, system `fall-bbox+rfdetr-nano-t0.4@10fps+confirm:q
 | all | 51 | 4 | 10 | 0.93 [0.83-0.97] | 0.84 [0.72-0.91] | 0.88 | 346.1 | 2.91 |
 | fall | 51 | 4 | 10 | 0.93 [0.83-0.97] | 0.84 [0.72-0.91] | 0.88 | 346.1 | 2.91 |
 
-Reasoner: 60 candidates, 55 confirmed, 5 rejected, 0 unanswered (fail-open: True); median 0.56 s, max 2.81 s per check; median 880 visual tokens.
+Vision model: 60 candidates, 55 confirmed, 0 unsure (still alerted), 5 rejected; median 0.56 s, max 2.81 s per check; median 880 visual tokens.
 <!-- /generated:gmdcsa24-dev__box+vlm -->
 
 #### Held-out subject 4 (run once, configuration frozen beforehand)
@@ -165,7 +165,7 @@ Suite `gmdcsa24[subject=4]`, system `fall-bbox+rfdetr-nano-t0.4@10fps+confirm:qw
 | all | 14 | 4 | 3 | 0.78 [0.55-0.91] | 0.82 [0.59-0.94] | 0.80 | 1195.6 | 2.39 |
 | fall | 14 | 4 | 3 | 0.78 [0.55-0.91] | 0.82 [0.59-0.94] | 0.80 | 1195.6 | 2.39 |
 
-Reasoner: 19 candidates, 18 confirmed, 1 rejected, 0 unanswered (fail-open: True); median 0.55 s, max 3.41 s per check; median 880 visual tokens.
+Vision model: 19 candidates, 18 confirmed, 0 unsure (still alerted), 1 rejected; median 0.55 s, max 3.41 s per check; median 880 visual tokens.
 <!-- /generated:gmdcsa24-test__box+vlm -->
 
 **What this shows.** The box rule alone finds most falls on unseen data. VLM confirmation removed half
@@ -206,7 +206,7 @@ Suite `gmdcsa24[!subject=4]`, system `fall-bbox+rfdetr-nano-t0.4@10fps+confirm:q
 | all | 51 | 2 | 10 | 0.96 [0.87-0.99] | 0.84 [0.72-0.91] | 0.89 | 173.0 | 2.83 |
 | fall | 51 | 2 | 10 | 0.96 [0.87-0.99] | 0.84 [0.72-0.91] | 0.89 | 173.0 | 2.83 |
 
-Reasoner: 60 candidates, 53 confirmed, 7 rejected, 0 unanswered (fail-open: True); median 0.47 s, max 2.42 s per check; median 880 visual tokens.
+Vision model: 60 candidates, 53 confirmed, 0 unsure (still alerted), 7 rejected; median 0.47 s, max 2.42 s per check; median 880 visual tokens.
 <!-- /generated:gmdcsa24-dev__box+vlm-nf4 -->
 
 Both together, which was the default until section 6:
@@ -219,7 +219,7 @@ Suite `gmdcsa24[!subject=4]`, system `fall-bbox+rfdetr-nano-t0.15@10fps+confirm:
 | all | 51 | 3 | 10 | 0.94 [0.85-0.98] | 0.84 [0.72-0.91] | 0.89 | 259.6 | 2.71 |
 | fall | 51 | 3 | 10 | 0.94 [0.85-0.98] | 0.84 [0.72-0.91] | 0.89 | 259.6 | 2.71 |
 
-Reasoner: 61 candidates, 54 confirmed, 7 rejected, 0 unanswered (fail-open: True); median 0.47 s, max 2.42 s per check; median 880 visual tokens.
+Vision model: 61 candidates, 54 confirmed, 0 unsure (still alerted), 7 rejected; median 0.47 s, max 2.42 s per check; median 880 visual tokens.
 <!-- /generated:gmdcsa24-dev__shipped -->
 
 On one 14.7 s clip, whole-GPU memory peaked at 2.3 GB with NF4 and 4.8 GB with bf16, and the slowest 5% of
@@ -269,7 +269,7 @@ Suite `gmdcsa24[!subject=4]`, system `fall-bbox-v2+rfdetr-nano-t0.15@10fps+confi
 | all | 56 | 3 | 5 | 0.95 [0.86-0.98] | 0.92 [0.82-0.96] | 0.93 | 259.6 | 2.71 |
 | fall | 56 | 3 | 5 | 0.95 [0.86-0.98] | 0.92 [0.82-0.96] | 0.93 | 259.6 | 2.71 |
 
-Reasoner: 68 candidates, 59 confirmed, 9 rejected, 0 unanswered (fail-open: True); median 0.60 s, max 2.48 s per check; median 880 visual tokens.
+Vision model: 68 candidates, 59 confirmed, 0 unsure (still alerted), 9 rejected; median 0.60 s, max 2.48 s per check; median 880 visual tokens.
 <!-- /generated:gmdcsa24-dev__shipped-v2 -->
 
 - **Sensitivity.** With all three on, 57 to 60 falls are found and 8 to 11 false alerts raised as the 30% is

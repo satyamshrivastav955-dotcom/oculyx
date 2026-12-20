@@ -12,40 +12,47 @@ from oculyx.bench import gate, omnifall, pin_hf, report, synthetic
 from oculyx.bench.runner import format_markdown, run_suite, write_results
 from oculyx.bench.schema import LabelError, load_suite
 from oculyx.bench.systems import NullSystem, ToyEventBaseline
+from oculyx.core.config import OculyxConfig
 
 SYSTEMS = {"null": NullSystem, "toy-bgsub": ToyEventBaseline}
 
 
-def make_system(spec: str):
-    """`null`, `toy-bgsub`, or `fall:<rfdetr size>[:<threshold>]` (needs oculyx-perceive and the ml group)."""
+def settings_from(overrides: list[str]) -> OculyxConfig:
+    """The product's default settings with `SECTION.KEY=VALUE` changes."""
+    values: dict[str, dict[str, str]] = {}
+    for item in overrides:
+        name, _, value = item.partition("=")
+        section, _, key = name.partition(".")
+        values.setdefault(section, {})[key] = value
+    return OculyxConfig.model_validate(values)
+
+
+def make_system(spec: str, overrides: list[str] | None = None):
+    """`null`, `toy-bgsub`, or the product's own pipeline with its default settings: `rule` stops after
+    the fall rule, `shipped` adds the vision model. The last two need the ml dependency group."""
     if spec in SYSTEMS:
         return SYSTEMS[spec]()
-    if spec.startswith("fall+confirm:"):
-        from oculyx.perceive.bench_system import PerceiveFallSystem
-        from oculyx.reason.bench_system import ConfirmedFallSystem
-        from oculyx.reason.prompts import PROMPT_VERSION
+    if spec not in ("rule", "shipped"):
+        raise SystemExit(f"unknown system {spec!r}")
+    from oculyx.perceive.bench_system import AnalysisSettings, PerceiveFallSystem
 
-        parts = spec.split(":")[1:]
-        size = parts[0]
-        precision = parts[1] if len(parts) > 1 else "bf16"
-        frames = int(parts[2]) if len(parts) > 2 else 8
-        threshold = float(parts[3]) if len(parts) > 3 else 0.4
+    cfg = settings_from(overrides or [])
+    analysis = AnalysisSettings(cfg.camera.fps, cfg.camera.max_side)
+    rule = PerceiveFallSystem(cfg.detector.size, cfg.detector.threshold, analysis)
+    if spec == "rule":
+        return rule
+    from oculyx.reason.bench_system import ConfirmedFallSystem
+    from oculyx.reason.transformers_reasoner import TransformersReasoner, reasoner_name
+    from oculyx.reason.views import ViewConfig
 
-        def factory():
-            from oculyx.reason.transformers_reasoner import TransformersReasoner
-
-            return TransformersReasoner(precision=precision, frames=frames)
-
-        name = f"qwen3vl-2b-{precision}-f{frames}-s640-{PROMPT_VERSION}"
-        return ConfirmedFallSystem(PerceiveFallSystem(size, threshold), factory, name)
-    if spec.startswith("fall:"):
-        from oculyx.perceive.bench_system import PerceiveFallSystem
-
-        parts = spec.split(":")
-        size = parts[1]
-        threshold = float(parts[2]) if len(parts) > 2 else 0.4
-        return PerceiveFallSystem(detector_size=size, threshold=threshold)
-    raise SystemExit(f"unknown system {spec!r}")
+    v = cfg.vision
+    view = ViewConfig(v.view, v.frames)
+    return ConfirmedFallSystem(
+        rule,
+        lambda: TransformersReasoner(precision=v.precision, view=view),
+        reasoner_name(v.precision, view),
+        v,
+    )
 
 
 def filter_clips(clips, where: list[str], where_not: list[str]):
@@ -90,7 +97,7 @@ def cmd_run(args) -> int:
     suite_name = (
         args.suite + "".join(f"[{w}]" for w in args.where) + "".join(f"[!{w}]" for w in args.where_not)
     )
-    results = run_suite(suite_name, clips, make_system(args.system), args.tolerance)
+    results = run_suite(suite_name, clips, make_system(args.system, args.set), args.tolerance)
     path = write_results(results, args.results)
     print(format_markdown(results))
     print(f"results: {path}")
@@ -214,7 +221,15 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument(
         "--system",
         default="toy-bgsub",
-        help="null | toy-bgsub | fall:<size>[:thr] | fall+confirm:<size>[:bf16|nf4[:frames[:thr]]]",
+        choices=[*SYSTEMS, "rule", "shipped"],
+        help="shipped: what the product runs; rule: the same without the vision model",
+    )
+    run.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="SECTION.KEY=VALUE",
+        help="change a product setting, e.g. vision.precision=bf16",
     )
     run.add_argument("--where", action="append", default=[], help="KEY=VALUE on clip conditions")
     run.add_argument("--where-not", action="append", default=[], help="exclude KEY=VALUE")
