@@ -23,12 +23,20 @@ jobs:
         run: uv sync --locked
       - name: Repository hygiene (no data, media, weights, NUL bytes or secrets)
         run: python tools/check_repo.py
-      - name: Lint
+      - name: Lint and types
         run: |
           uv run ruff check .
           uv run ruff format --check .
-      - name: Benchmark tables match their records
-        run: uv run oculyx-bench report --check
+          uv run mypy
+      - name: Generated documents are up to date
+        run: |
+          uv run oculyx-bench report --check
+          uv run python tools/api_docs.py --check
+      - name: Known vulnerabilities
+        # Transformers: only its "serve" command, which Oculyx does not use. Pillow: only ImageMath, also unused.
+        run: >
+          uv audit --locked --preview-features audit-command
+          --ignore GHSA-p9cj-vqc4-6qf6 --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
       - name: Unit tests
         run: uv run pytest
       - name: Hardware report
@@ -56,5 +64,31 @@ jobs:
         run: npm ci
       - name: Known vulnerabilities
         run: npm audit --audit-level=high
+      - name: Test
+        run: npm test
       - name: Type check and build
         run: npm run build
+
+  # The processor-only image. The GPU image has the same steps but needs a graphics card, so it is not tested.
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: docker build --tag oculyx .
+      - name: Refuses to start without an access token
+        run: "! docker run --rm oculyx"
+      - name: Starts, asks for the token and runs as an ordinary user
+        run: |
+          docker run --detach --name oculyx --read-only --tmpfs /tmp --cap-drop ALL \
+            --volume oculyx-data:/data --publish 127.0.0.1:8780:8780 \
+            --env OCULYX_API_ACCESS_TOKEN="$(openssl rand -hex 24)" oculyx
+          curl --fail --silent --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8780/healthz
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8780/api/status)" = 401
+          curl --fail --silent http://127.0.0.1:8780/ | grep --quiet '<div id="root">'
+          test "$(docker exec oculyx id -u)" = 1000
+          docker exec oculyx oculyx doctor
+          docker exec oculyx python -c "import cv2, rfdetr"
+      - name: Log
+        if: failure()
+        run: docker logs oculyx

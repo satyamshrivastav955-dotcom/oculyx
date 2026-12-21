@@ -1,0 +1,11 @@
+# Only what the image needs. Recordings, models and settings must never end up in a layer.
+*
+!pyproject.toml
+!uv.lock
+!packages
+!apps/dashboard
+!bench/downloads.toml
+**/node_modules
+**/__pycache__
+**/tests
+packages/oculyx-api/src/oculyx/api/static

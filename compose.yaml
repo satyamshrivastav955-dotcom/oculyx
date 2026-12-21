@@ -1,0 +1,39 @@
+# docker compose up                  processor only: falls are found, but stay unconfirmed
+# docker compose --profile gpu up oculyx-gpu     NVIDIA GPU: adds the vision model
+#
+# Put OCULYX_API_ACCESS_TOKEN (24 random characters or more) and OCULYX_CAMERA_SOURCE in .env.
+
+x-oculyx: &oculyx
+  user: "${UID:-1000}:${GID:-1000}"
+  ports: ["127.0.0.1:8780:8780"]  # this computer only
+  volumes: ["./data:/data"]
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  oculyx:
+    <<: *oculyx
+    image: oculyx:cpu
+    build: .
+    environment: &environment
+      OCULYX_API_ACCESS_TOKEN: ${OCULYX_API_ACCESS_TOKEN:?put a random token of at least 24 characters in .env}
+      OCULYX_CAMERA_SOURCE: ${OCULYX_CAMERA_SOURCE:-}
+      OCULYX_VISION_ENABLED: "false"
+
+  oculyx-gpu:
+    <<: *oculyx
+    profiles: [gpu]
+    image: oculyx:gpu
+    build:
+      context: .
+      args: { ML_GROUP: ml }
+    environment:
+      <<: *environment
+      OCULYX_VISION_ENABLED: "true"
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
