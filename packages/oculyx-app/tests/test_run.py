@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from oculyx.app.cli import main
-from oculyx.app.run import monitor
+from oculyx.app.run import load_vision, monitor
 from oculyx.core.config import VisionConfig
 from oculyx.core.shared import Shared
 from oculyx.core.types import Assessment, Detection, Frame
@@ -88,6 +88,7 @@ def go(store, tmp_path, make, boxes=None, fail=None):
     boxes = boxes or script()
     pipe = PerceivePipeline(Scripted(boxes), IoUTracker(), [FallRule()], buffer_s=8)
     vlm = Shared(make) if make else None
+    load_vision(vlm)
     quiet = {"notify": lambda _: None, "now": lambda: NOW}
     return monitor(Source(boxes, fail), pipe, store, tmp_path / "ev", vlm, vision=VISION, **quiet)
 
@@ -154,6 +155,29 @@ def test_interruption_right_after_a_fall_still_saves_it(store, tmp_path, fail, s
     (r,) = store.incidents()
     assert r.verification == "confirmed" and r.clip
     assert store.sessions()[0].status == status
+
+
+def test_a_session_begins_with_the_first_picture(store, tmp_path):
+    class Slow(Source):
+        def frames(self):
+            clock[0] += 7  # connecting to a camera takes a while
+            yield from super().frames()
+
+    clock = [NOW]
+    boxes = script()
+    pipe = PerceivePipeline(Scripted(boxes), IoUTracker(), [FallRule()], buffer_s=8)
+    monitor(Slow(boxes), pipe, store, tmp_path / "ev", now=lambda: clock[0], notify=lambda _: None)
+    assert store.sessions()[0].started == NOW + 7
+    (r,) = store.incidents()
+    assert r.wall == pytest.approx(NOW + 7 + r.ts_start)
+
+
+def test_a_source_without_pictures_leaves_no_session(store, tmp_path):
+    pipe = PerceivePipeline(Scripted([]), IoUTracker(), [])
+    for fail in (None, SourceError("no answer")):
+        with pytest.raises(SourceError):
+            monitor(Source([], fail), pipe, store, tmp_path / "ev")
+    assert store.sessions() == []
 
 
 def test_cli_errors_are_messages(tmp_path, capsys):

@@ -40,6 +40,11 @@ class Terminal(logging.Formatter):
         return scrub(super().format(record))
 
 
+def _not_a_closed_connection(record: logging.LogRecord) -> bool:
+    """On Windows asyncio reports an error whenever a browser closes a connection first."""
+    return not (record.exc_info and isinstance(record.exc_info[1], ConnectionError))
+
+
 def setup_logging(directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     file = RotatingFileHandler(
@@ -52,3 +57,4 @@ def setup_logging(directory: Path) -> None:
     terminal.setLevel(logging.WARNING)
     logging.basicConfig(level=logging.WARNING, handlers=[file, terminal], force=True)
     logging.getLogger("oculyx").setLevel(logging.INFO)
+    logging.getLogger("asyncio").addFilter(_not_a_closed_connection)

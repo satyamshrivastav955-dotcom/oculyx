@@ -14,7 +14,7 @@ from pydantic import ValidationError
 
 from oculyx.alerts.manager import AlertManager
 from oculyx.alerts.push import DeliveryError, HttpSender
-from oculyx.app.run import BUFFER_S, monitor
+from oculyx.app.run import BUFFER_S, load_vision, monitor
 from oculyx.core.config import OculyxConfig, load_config
 from oculyx.core.doctor import doctor
 from oculyx.core.interfaces import Detector, Reasoner
@@ -44,9 +44,8 @@ def _detector(cfg: OculyxConfig) -> Shared[Detector]:
     def make() -> Detector:
         from oculyx.perceive.detectors import RFDetrDetector
 
-        weights = cfg.storage.data_dir / "models" / "rfdetr"
         d = cfg.detector
-        return RFDetrDetector(d.size, d.threshold, weights_dir=weights, device=d.device)
+        return RFDetrDetector(d.size, d.threshold, weights_dir=cfg.storage.models / "rfdetr", device=d.device)
 
     return Shared(make)
 
@@ -59,10 +58,8 @@ def _reasoner(cfg: OculyxConfig) -> Shared[Reasoner] | None:
         from oculyx.reason.transformers_reasoner import TransformersReasoner
         from oculyx.reason.views import ViewConfig
 
-        view = ViewConfig(cfg.vision.view, cfg.vision.frames)
-        return TransformersReasoner(
-            cfg.storage.data_dir / "models" / "qwen3-vl-2b-hf", cfg.vision.precision, view
-        )
+        view = ViewConfig(frames=cfg.vision.frames)
+        return TransformersReasoner(cfg.storage.models / "qwen3-vl-2b-hf", cfg.vision.precision, view)
 
     return Shared(make)
 
@@ -131,8 +128,11 @@ def _run(args: argparse.Namespace, cfg: OculyxConfig) -> int:
     detector, reasoner = _detector(cfg), None if args.no_vlm else _reasoner(cfg)
     with _monitoring(cfg) as (store, _):
         try:
-            print("Loading the person detector (this can take a minute)...")
+            print("Loading the models (this can take a minute)...")
             pipeline = PerceivePipeline(detector.get(), IoUTracker(), [FallRule()], buffer_s=BUFFER_S)
+            _, why = load_vision(reasoner)
+            if why:
+                print(f"Falls will stay unconfirmed: {why}.")
             print(f"Watching {source.name}. Press Ctrl+C to stop.")
             report = monitor(
                 source,
@@ -244,6 +244,9 @@ def main(argv: list[str] | None = None) -> int:
         ImportError,
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)
+    except KeyboardInterrupt:  # while something was still loading
+        print("Stopped.")
+        return 130
     return 1
 
 

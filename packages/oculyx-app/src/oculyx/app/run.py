@@ -13,6 +13,7 @@ import threading
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from itertools import chain
 from pathlib import Path
 
 import cv2
@@ -54,6 +55,18 @@ class _Job:
     clip: list[Frame]
 
 
+def load_vision(reasoner: Shared[Reasoner] | None) -> tuple[Reasoner | None, str]:
+    """The vision model, or why there is none. Call it before watching: while it loads, about 20 s, only
+    3 pictures a second are analysed and a fall can be missed. A failed load is tried again per incident."""
+    if reasoner is None:
+        return None, "vision model is off"
+    try:
+        return reasoner.get(), ""
+    except Exception as exc:  # whatever went wrong, monitoring must go on
+        log.exception("the vision model could not be loaded")
+        return None, f"vision model failed to load: {type(exc).__name__}"
+
+
 class EvidenceWorker:
     """Saves evidence and asks the VLM. Every job ends in a stored verdict, whatever fails."""
 
@@ -86,7 +99,6 @@ class EvidenceWorker:
         self._thread.join()
 
     def _loop(self) -> None:
-        self._load()  # early, so that the first incident does not wait for it
         while (job := self._jobs.get()) is not None:
             try:
                 self._evidence(job)
@@ -96,16 +108,6 @@ class EvidenceWorker:
                 self._judge(job)
             except Exception:
                 log.exception("could not store a verdict for incident %s", job.incident_id)
-
-    def _load(self) -> tuple[Reasoner | None, str]:
-        """The vision model, or why there is none. A failed load is tried again for each incident."""
-        if self._reasoner is None:
-            return None, "vision model is off"
-        try:
-            return self._reasoner.get(), ""
-        except Exception as exc:  # whatever went wrong, monitoring must go on
-            log.exception("the vision model could not be loaded")
-            return None, f"vision model failed to load: {type(exc).__name__}"
 
     def _evidence(self, job: _Job) -> None:
         if not job.clip:
@@ -121,7 +123,7 @@ class EvidenceWorker:
         )
 
     def _judge(self, job: _Job) -> None:
-        reasoner, note = self._load()
+        reasoner, note = load_vision(self._reasoner)
         verification, model, probability = Verification.UNCONFIRMED, "", None
         if reasoner is not None and job.clip:
             model = reasoner.name
@@ -171,7 +173,7 @@ def write_video(path: Path, frames: Sequence[Frame]) -> bool:
     fps = (len(frames) - 1) / max(frames[-1].ts - frames[0].ts, 1e-3)
     h, w = frames[0].image.shape[:2]
     # VP8 in WebM: browsers play it, and OpenCV's wheels include the encoder (they lack H.264).
-    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"VP80"), fps, (w, h))
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter.fourcc(*"VP80"), fps, (w, h))
     if not out.isOpened():
         return False
     for f in frames:
@@ -184,12 +186,13 @@ class Annotator:
     """Optional debugging video with boxes. Never written unless asked for: it is raw footage."""
 
     def __init__(self, path: Path, fps: float) -> None:
-        self._path, self._fps, self._out = path, fps, None
+        self._path, self._fps = path, fps
+        self._out: cv2.VideoWriter | None = None
 
     def write(self, image: np.ndarray) -> None:
         if self._out is None:
             h, w = image.shape[:2]
-            self._out = cv2.VideoWriter(str(self._path), cv2.VideoWriter_fourcc(*"mp4v"), self._fps, (w, h))
+            self._out = cv2.VideoWriter(str(self._path), cv2.VideoWriter.fourcc(*"mp4v"), self._fps, (w, h))
             if not self._out.isOpened():
                 raise SourceError(f"cannot write {self._path}")
         self._out.write(image)
@@ -218,9 +221,15 @@ def monitor(
     """Watch `source` until it ends, `max_seconds` pass, `stop` is set or Ctrl+C.
 
     `on_finishing` is called when no more frames will come but evidence may still be processed.
-    The caller closes `reasoner`. Raises SourceError if the source is lost."""
+    The caller loads both models first, and closes them.
+    Raises SourceError if the source cannot be opened or is lost."""
     store.recover()
-    session = store.start_session(source.name, source.live, now())
+    frames = source.frames()
+    first = next(frames, None)
+    if first is None:
+        raise SourceError(f"no pictures from {source.name}")
+    # A session begins with its first picture: connecting can take seconds, and can fail.
+    session = store.start_session(source.name, source.live, now() - first.ts)
     scene = SceneMonitor()
     worker = EvidenceWorker(store, events_dir, reasoner, vision or VisionConfig(), notify)
     annotator = Annotator(annotate, source.target_fps) if annotate else None
@@ -236,9 +245,8 @@ def monitor(
         clip = pipeline.recent_frames(c.ts_start - PRE_S, c.ts_detect + POST_S)
         worker.submit(_Job(inc.incident_id, c, clip), wait=not source.live)
 
-    frames = source.frames()
     try:
-        for frame in frames:
+        for frame in chain([first], frames):
             if max_seconds is not None and frame.ts > max_seconds:
                 break
             if stop is not None and stop.is_set():

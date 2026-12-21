@@ -11,11 +11,14 @@ import json
 import statistics
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from oculyx.core.config import VisionConfig
 from oculyx.core.interfaces import Reasoner
 from oculyx.core.types import EventCandidate, Frame
+
+if TYPE_CHECKING:  # the benchmark package is not installed with the product
+    from oculyx.bench.schema import ClipRecord, Prediction
 
 PRE_S, POST_S = 1.5, 0.5  # the clip around a candidate; oculyx.app.run cuts the same one
 
@@ -30,14 +33,15 @@ class ConfirmedFallSystem:
         cache_root: Path = Path("data/cache/vlm"),
     ) -> None:
         self.perceive, self.vision = perceive, vision
-        self._make, self._reasoner = make_reasoner, None
+        self._make = make_reasoner
+        self._reasoner: Reasoner | None = None
         s = perceive.settings
         self.cache_root = cache_root / f"{reasoner_name}@{s.target_fps:g}fps-{s.max_side}px"
         limits = f"{vision.reject_below:g}-{vision.confirm_from:g}"
         self.name = f"{perceive.name}+confirm:{reasoner_name}[{limits}]"
         self._log: list[dict] = []
 
-    def _clip_frames(self, clip: Any, cand: EventCandidate) -> list[Frame]:
+    def _clip_frames(self, clip: ClipRecord, cand: EventCandidate) -> list[Frame]:
         from oculyx.perceive.source import video_frames
 
         lo, hi = cand.ts_start - PRE_S, cand.ts_detect + POST_S
@@ -50,10 +54,11 @@ class ConfirmedFallSystem:
                 out.append(f)
         return out
 
-    def _assess(self, clip: Any, cand: EventCandidate) -> dict:
+    def _assess(self, clip: ClipRecord, cand: EventCandidate) -> dict[str, Any]:
         key = self.cache_root / f"{clip.clip_id}-{cand.ts_start:.3f}-{cand.ts_detect:.3f}.json"
         if key.exists():
-            return json.loads(key.read_text(encoding="utf-8"))
+            known: dict[str, Any] = json.loads(key.read_text(encoding="utf-8"))
+            return known
         if self._reasoner is None:
             self._reasoner = self._make()
         a = self._reasoner.assess(cand, self._clip_frames(clip, cand))
@@ -67,7 +72,7 @@ class ConfirmedFallSystem:
         key.write_text(json.dumps(row) + "\n", encoding="utf-8")
         return row
 
-    def process_clip(self, clip: Any) -> list:
+    def process_clip(self, clip: ClipRecord) -> list[Prediction]:
         from oculyx.bench.schema import Prediction
 
         preds = []

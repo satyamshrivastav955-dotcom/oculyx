@@ -121,13 +121,12 @@ def create_app(
 
     def as_incident(row: IncidentRow) -> Incident:
         s = store.session(row.session_id)
-        data = asdict(row) | {"keyframe": row.keyframe is not None, "clip": row.clip is not None}
-        return Incident(
-            **data, source=s.source, live=s.live, when=stamp(s, row.ts_start), dismissed=row.dismissed
-        )
+        saved = {"keyframe": row.keyframe is not None, "clip": row.clip is not None}
+        where = {"source": s.source, "live": s.live, "when": stamp(s, row.ts_start)}
+        return Incident.model_validate({**asdict(row), **saved, **where, "dismissed": row.dismissed})
 
     def as_alert(row: AlertRow) -> Alert:
-        return Alert(**(asdict(row) | {"severity": Severity(row.severity).name.lower()}))
+        return Alert.model_validate({**asdict(row), "severity": Severity(row.severity).name.lower()})
 
     def evidence(name: str | None, media_type: str) -> FileResponse:
         path = evidence_dir / name if name else None
@@ -200,7 +199,7 @@ def create_app(
         spans = [
             Watched(start=max(s.started, start), end=min(s.started + s.watched_s, end), source=s.source)
             for s in live_sessions.values()
-            if s.started < end and s.started + s.watched_s > start
+            if s.watched_s and s.started < end and s.started + s.watched_s > start
         ]
         marks = [
             IncidentMark(id=r.id, wall=r.wall, dismissed=r.dismissed)

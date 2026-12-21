@@ -35,13 +35,15 @@ class Problem(BaseModel):
 
 
 class Status(BaseModel):
-    state: Literal["idle", "loading", "watching", "reconnecting", "stopping"]
+    state: Literal["idle", "loading", "connecting", "watching", "reconnecting", "stopping"]
     source: str = ""
     vlm: bool = False
     error: str = ""
     problems: list[Problem] = []
     vision: str = Field("off", description="vision model: off, not loaded, loading, ready or failed")
     push: str = Field("off", description="where alerts go besides the dashboard")
+    confirm_from: float = Field(1.0, description="model score from which a fall counts as confirmed")
+    reject_below: float = Field(0.0, description="model score below which it counts as not a fall")
     watched_s: float | None = None
     frames: int | None = None
     fps: float | None = Field(None, description="pictures analysed per second just now")

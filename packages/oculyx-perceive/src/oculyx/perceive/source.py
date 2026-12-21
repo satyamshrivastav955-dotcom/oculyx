@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -15,6 +15,7 @@ from oculyx.core.types import Frame
 
 STREAMS = ("rtsp", "rtsps", "http", "https")
 REPLAY = "replay:"
+STREAM_TIMEOUT_MS = 8000
 
 
 def _shrink(image: np.ndarray, max_side: int) -> np.ndarray:
@@ -82,7 +83,7 @@ class FileSource:
         self.reconnects = 0
         self.ended = "not started"
 
-    def frames(self) -> Iterator[Frame]:
+    def frames(self) -> Generator[Frame]:
         cap = cv2.VideoCapture(str(self.path))
         native, expected = cap.get(cv2.CAP_PROP_FPS) or 0.0, int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
         cap.release()
@@ -121,7 +122,7 @@ class ReplaySource(FileSource):
         self.name = f"replay of {path.name}"
         self._clock, self.sleep = clock, sleep
 
-    def frames(self) -> Iterator[Frame]:
+    def frames(self) -> Generator[Frame]:
         start = self._clock()
         for frame in super().frames():
             early = start + frame.ts - self._clock()
@@ -129,6 +130,15 @@ class ReplaySource(FileSource):
                 self.sleep(early)
             if early > -1.0 / self.target_fps:
                 yield frame
+
+
+def open_capture(spec: int | str) -> cv2.VideoCapture:
+    if isinstance(spec, int):
+        return cv2.VideoCapture(spec)
+    # Without these limits a dead network camera blocks reading, and stopping, for 30 seconds.
+    limits = [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, STREAM_TIMEOUT_MS]
+    limits += [cv2.CAP_PROP_READ_TIMEOUT_MSEC, STREAM_TIMEOUT_MS]
+    return cv2.VideoCapture(spec, cv2.CAP_FFMPEG, limits)
 
 
 class CameraSource:
@@ -145,7 +155,7 @@ class CameraSource:
         target_fps: float = 10.0,
         max_side: int = 640,
         max_retries: int = 5,
-        open_capture: Callable[[int | str], Any] = cv2.VideoCapture,
+        open_capture: Callable[[int | str], Any] = open_capture,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], Any] = time.sleep,
     ) -> None:
@@ -157,20 +167,20 @@ class CameraSource:
         self.reconnects = 0
         self.ended = "not started"
 
-    def _connect(self) -> Any:
+    def _connect(self, retries: int) -> Any:
         """Open the camera and prove it by grabbing a frame; an opened handle alone proves nothing."""
-        for attempt in range(self.max_retries + 1):
+        for attempt in range(retries + 1):
             cap = self._open(self._spec)
             if cap.isOpened() and cap.grab():
                 return cap
             cap.release()
-            if attempt < self.max_retries:
+            if attempt < retries:
                 self.sleep(min(2.0**attempt, 30.0))
         self.ended = "lost"
-        raise SourceError(f"{self.name} did not respond after {self.max_retries + 1} attempts")
+        raise SourceError(f"{self.name} did not respond")
 
-    def frames(self) -> Iterator[Frame]:
-        cap = self._connect()
+    def frames(self) -> Generator[Frame]:
+        cap = self._connect(retries=0)  # a wrong address should be reported at once
         self.ended = "stopped"
         start, due, index = self._clock(), 0.0, 0
         try:
@@ -178,7 +188,7 @@ class CameraSource:
                 if not cap.grab():
                     cap.release()
                     self.reconnects += 1
-                    cap = self._connect()
+                    cap = self._connect(self.max_retries)
                     continue
                 ts = self._clock() - start
                 if ts < due:

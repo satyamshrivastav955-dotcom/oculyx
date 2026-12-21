@@ -36,6 +36,7 @@ class Kind(enum.StrEnum):
     CAMERA_LOST = "camera_lost"
     CAMERA_BACK = "camera_back"
     POOR_VIEW = "poor_view"
+    TOO_SLOW = "too_slow"
     LOW_BATTERY = "low_battery"
     LOW_DISK = "low_disk"
     MONITOR_FAILED = "monitor_failed"
@@ -85,7 +86,7 @@ def _first(i: IncidentRow, now: float, cfg: AlertsConfig) -> Alert | None:
         Verification.PENDING: "The vision model has not finished checking it.",
     }.get(Verification(i.verification), "The vision model could not check it.")
     if i.outcome == "recovered" and i.outcome_ts is not None:
-        up = f"{said} and was upright again after {_span(i.outcome_ts - i.ts_start)}. {checked}"
+        up = f"{said} and was upright again after {span(i.outcome_ts - i.ts_start)}. {checked}"
         return Alert(Kind.FALL, Severity.NOTICE, f"{title}, now upright", up)
     state = "then went out of view" if i.outcome == "lost" else "is still down"
     return Alert(
@@ -101,14 +102,14 @@ def _still_down(i: IncidentRow, now: float) -> Alert:
     elif now - last_seen > STALE_S:
         body = f"{who} was still down when last seen at {clock(last_seen)}."
     else:
-        body = f"{who} has been down for {_span(now - i.wall)}."
+        body = f"{who} has been down for {span(now - i.wall)}."
     return Alert(
         Kind.STILL_DOWN, Severity.CRITICAL, "Still not up", f"{body} Nobody has responded to the alert yet."
     )
 
 
 def _recovered(i: IncidentRow) -> Alert:
-    after = _span((i.outcome_ts or i.last_seen_ts) - i.ts_start)
+    after = span((i.outcome_ts or i.last_seen_ts) - i.ts_start)
     body = f"The person who may have fallen at {clock(i.wall)} was upright again after {after}."
     return Alert(Kind.RECOVERED, Severity.INFO, "Upright again", body)
 
@@ -123,7 +124,7 @@ def clock(wall: float) -> str:
     return dt.datetime.fromtimestamp(wall).strftime("%H:%M")
 
 
-def _span(seconds: float) -> str:
+def span(seconds: float) -> str:
     if seconds < 60:
         return f"{seconds:.0f} seconds"
     minutes = round(seconds / 60)

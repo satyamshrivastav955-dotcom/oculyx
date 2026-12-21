@@ -5,8 +5,9 @@
   foveated  two clips of the same moments: a small one of the whole room and a sharp one of the person
 
 The number of visual tokens, and so the time and memory of a check, depends only on frame count and
-resolution. Foveation spends that budget where the person is; whether that helps is measured in
-BENCHMARKS.md, not assumed.
+resolution. Cropping and foveation spend that budget where the person is. Measured on the same moments
+(BENCHMARKS.md), more frames of the whole picture did better, so that is what the product uses; the other
+two views stay for the comparison.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ WHOLE: Region = (0.0, 0.0, 1.0, 1.0)
 @dataclass(frozen=True)
 class ViewConfig:
     mode: Literal["full", "crop", "foveated"] = "full"
-    frames: int = 8
+    frames: int = 16
     side: int = 640
     context_side: int = 320
     fovea_side: int = 448

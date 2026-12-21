@@ -16,7 +16,7 @@ import psutil
 from oculyx.alerts.policy import Alert, Kind, clock
 from oculyx.api.server import BadSource, MonitorBusy
 from oculyx.app.health import Health
-from oculyx.app.run import BUFFER_S, draw, encode_jpeg, monitor
+from oculyx.app.run import BUFFER_S, draw, encode_jpeg, load_vision, monitor
 from oculyx.core.config import OculyxConfig
 from oculyx.core.interfaces import Detector, Reasoner
 from oculyx.core.shared import Shared
@@ -24,25 +24,27 @@ from oculyx.core.types import Frame, Track
 from oculyx.memory.store import EventStore
 from oculyx.perceive.pipeline import PerceivePipeline
 from oculyx.perceive.rules.fall import FallRule
-from oculyx.perceive.source import CameraSource, FileSource, ReplaySource, SourceError, open_source, redact
+from oculyx.perceive.source import CameraSource, FileSource, ReplaySource, SourceError, open_source
 from oculyx.perceive.tracking import IoUTracker
-from oculyx.perceive.view import ViewCheck
+from oculyx.perceive.view import view_problem
 
 log = logging.getLogger(__name__)
-STATS_EVERY = 20  # frames
+NUMBERS_EVERY_S = 2.0
 FIRST_WAIT_S, MAX_WAIT_S = 2.0, 60.0  # pause before trying a lost camera again, doubling
 STEADY_S = 60.0  # a run this long was working, so the pauses start small again
 NO_PICTURE_S = 10.0
+POOR_VIEW_S = 10.0  # shorter than this is a flickering light, or someone close to the lens
+SLOW_FPS, SLOW_S = 3.0, 30.0  # with fewer pictures a second, falls are missed (BENCHMARKS.md)
 LOW_BATTERY = 20  # percent
 LOW_DISK_BYTES = 500_000_000
 
 
 class MonitorService:
-    """States: idle -> loading -> watching -> stopping -> idle.
+    """States: idle -> loading (models) -> connecting -> watching -> stopping -> idle.
 
     A live camera is watched until someone stops it: if it is lost, or anything fails, the state is
-    `reconnecting` and it is tried again after a pause. A video file is analysed once. The models are kept
-    between runs, because loading them takes much longer than using them."""
+    `reconnecting` and it is tried again after a pause. A video is played once. The models are kept between
+    runs, because loading them takes much longer than using them."""
 
     def __init__(
         self,
@@ -62,7 +64,7 @@ class MonitorService:
         self._latest: tuple[Frame, Sequence[Track], set[int]] | None = None
         self._last_frame = 0.0
         self._pipeline: PerceivePipeline | None = None
-        self._view = ViewCheck()
+        self._numbers_due = 0.0
         self._live = False
         self._state: dict[str, Any] = {"state": "idle", "source": "", "vlm": False, "error": ""}
         self._numbers: dict[str, Any] = {}
@@ -84,7 +86,7 @@ class MonitorService:
             self._latest, self._numbers, self._live = None, {}, opened.live
             self._last_frame = time.monotonic()
             vlm = vlm and self._reasoner is not None
-            self._state = {"state": "loading", "source": redact(source), "vlm": vlm, "error": ""}
+            self._state = {"state": "loading", "source": opened.name, "vlm": vlm, "error": ""}
             self._thread = threading.Thread(target=self._keep_watching, args=(source, vlm), name="oculyx-run")
             self._thread.start()
 
@@ -115,6 +117,8 @@ class MonitorService:
             "problems": [{"kind": p.kind, "text": p.text, "since": p.since} for p in self._health.problems()],
             "vision": self._reasoner.state if self._reasoner else "off",
             "push": self._cfg.alerts.push,
+            "confirm_from": self._cfg.vision.confirm_from,
+            "reject_below": self._cfg.vision.reject_below,
             "ram_used_mb": (memory.total - memory.available) >> 20,
             "ram_total_mb": memory.total >> 20,
             **_gpu(),
@@ -136,17 +140,17 @@ class MonitorService:
             while True:
                 began = time.monotonic()
                 error = self._watch(spec, vlm)
-                if self._stop.is_set() or not self._live:
+                if self._stop.is_set() or not self._live or not error:
                     break
                 if time.monotonic() - began > STEADY_S:
                     wait = FIRST_WAIT_S
                 self._state = {**self._state, "state": "reconnecting", "error": error}
-                if self._stop.wait(wait if error else 0.0):
+                if self._stop.wait(wait):
                     break
                 wait = min(2 * wait, MAX_WAIT_S)
         finally:
             self._latest = None
-            self._health.report(Kind.MONITOR_FAILED, None)
+            self._health.clear()
             self._state = {**self._state, "state": "idle", "error": "" if self._stop.is_set() else error}
 
     def _watch(self, spec: str, vlm: bool) -> str:
@@ -156,9 +160,13 @@ class MonitorService:
             if isinstance(source, (CameraSource, ReplaySource)):
                 source.sleep = self._stop.wait  # Stop must not wait for a pause to end
             detector = self._detector.get()
+            if vlm:
+                load_vision(self._reasoner)
             if self._stop.is_set():
                 return ""
-            self._view = ViewCheck()
+            if self._state["state"] == "loading":
+                self._state = {**self._state, "state": "connecting"}
+            self._numbers_due = 0.0
             self._pipeline = PerceivePipeline(detector, IoUTracker(), [FallRule()], buffer_s=BUFFER_S)
             monitor(
                 source,
@@ -188,11 +196,15 @@ class MonitorService:
             self._state = {**self._state, "state": "watching", "error": ""}
             self._health.report(Kind.MONITOR_FAILED, None)
         self._latest, self._last_frame = (frame, tracks, down), time.monotonic()
-        self._view.update(frame)
-        s = self._pipeline.stats if self._pipeline else None
-        if s and (s.frames % STATS_EVERY == 0 or s.frames == 1):
+        if frame.ts >= self._numbers_due:
+            self._numbers_due = frame.ts + NUMBERS_EVERY_S
+            self._count(frame.ts)
+
+    def _count(self, watched_s: float) -> None:
+        if self._pipeline:
+            s = self._pipeline.stats
             self._numbers = {
-                "watched_s": round(frame.ts, 1),
+                "watched_s": round(watched_s, 1),
                 "frames": s.frames,
                 "fps": round(s.recent_fps(), 1),
                 "frame_ms_p50": round(s.percentile_ms(0.5), 1),
@@ -200,6 +212,8 @@ class MonitorService:
             }
 
     def _finishing(self) -> None:
+        if self._latest:
+            self._count(self._latest[0].ts)
         self._latest = None  # a frozen last frame would look like a live picture
         self._state = {**self._state, "state": "stopping"}
 
@@ -213,21 +227,35 @@ class MonitorService:
                 log.exception("health check failed")
 
     def check(self) -> None:
-        on = self._live and self._state["state"] in ("watching", "reconnecting")
+        if not self._live or self._state["state"] not in ("watching", "reconnecting"):
+            self._health.clear()
+            return
         silent = time.monotonic() - self._last_frame
-        lost = on and silent > NO_PICTURE_S
+        last = time.time() - silent
+        lost = silent > NO_PICTURE_S
         self._health.report(
-            Kind.CAMERA_LOST,
-            f"No picture from the camera since {clock(time.time() - silent)}." if lost else None,
+            Kind.CAMERA_LOST, f"No picture from the camera since {clock(last)}." if lost else None, began=last
         )
-        self._health.report(Kind.POOR_VIEW, self._view.problem if on and not lost else None)
-        battery = psutil.sensors_battery() if on and hasattr(psutil, "sensors_battery") else None
+        latest = None if lost else self._latest
+        self._health.report(
+            Kind.POOR_VIEW, view_problem(latest[0].image) if latest else None, after_s=POOR_VIEW_S
+        )
+        fps = self._numbers.get("fps", SLOW_FPS) if latest else SLOW_FPS
+        self._health.report(
+            Kind.TOO_SLOW,
+            f"Only {fps} pictures a second are checked, and with fewer than {SLOW_FPS:.0f} falls are missed. "
+            "Close other programs, or use a faster computer."
+            if fps < SLOW_FPS
+            else None,
+            after_s=SLOW_S,
+        )
+        battery = psutil.sensors_battery() if hasattr(psutil, "sensors_battery") else None
         low = battery is not None and not battery.power_plugged and battery.percent < LOW_BATTERY
         self._health.report(
             Kind.LOW_BATTERY,
             "The computer is running on battery and will stop watching when it is empty." if low else None,
         )
-        full = on and shutil.disk_usage(self._evidence.parent).free < LOW_DISK_BYTES
+        full = shutil.disk_usage(self._evidence.parent).free < LOW_DISK_BYTES
         self._health.report(
             Kind.LOW_DISK, "There is almost no disk space left to save incidents." if full else None
         )
@@ -243,12 +271,3 @@ def _gpu() -> dict[str, Any]:
     except Exception:
         log.debug("GPU memory unavailable", exc_info=True)
         return {}
-
-
-def wait_idle(service: MonitorService, timeout_s: float) -> bool:
-    end = time.monotonic() + timeout_s
-    while time.monotonic() < end:
-        if service.status()["state"] == "idle":
-            return True
-        time.sleep(0.02)
-    return False

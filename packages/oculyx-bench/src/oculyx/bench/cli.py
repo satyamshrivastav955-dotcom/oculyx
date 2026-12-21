@@ -5,16 +5,22 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from argparse import Namespace
+from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from oculyx.bench import fetch as fetch_mod
 from oculyx.bench import gate, omnifall, pin_hf, report, synthetic
-from oculyx.bench.runner import format_markdown, run_suite, write_results
-from oculyx.bench.schema import LabelError, load_suite
-from oculyx.bench.systems import NullSystem, ToyEventBaseline
+from oculyx.bench.runner import run_suite, write_results
+from oculyx.bench.schema import ClipRecord, LabelError, load_suite
+from oculyx.bench.systems import NullSystem, System, ToyEventBaseline
 from oculyx.core.config import OculyxConfig
 
-SYSTEMS = {"null": NullSystem, "toy-bgsub": ToyEventBaseline}
+if TYPE_CHECKING:
+    from oculyx.perceive.bench_system import PerceiveFallSystem
+
+SYSTEMS: dict[str, Callable[[], System]] = {"null": NullSystem, "toy-bgsub": ToyEventBaseline}
 
 
 def settings_from(overrides: list[str]) -> OculyxConfig:
@@ -27,18 +33,24 @@ def settings_from(overrides: list[str]) -> OculyxConfig:
     return OculyxConfig.model_validate(values)
 
 
-def make_system(spec: str, overrides: list[str] | None = None):
+def rule_system(cfg: OculyxConfig | None = None) -> PerceiveFallSystem:
+    """The product's person detector, tracker and fall rule, without the vision model."""
+    from oculyx.perceive.bench_system import AnalysisSettings, PerceiveFallSystem
+
+    cfg = cfg or OculyxConfig()
+    analysis = AnalysisSettings(cfg.camera.fps, cfg.camera.max_side)
+    return PerceiveFallSystem(cfg.detector.size, cfg.detector.threshold, analysis)
+
+
+def make_system(spec: str, overrides: list[str] | None = None) -> System:
     """`null`, `toy-bgsub`, or the product's own pipeline with its default settings: `rule` stops after
     the fall rule, `shipped` adds the vision model. The last two need the ml dependency group."""
     if spec in SYSTEMS:
         return SYSTEMS[spec]()
     if spec not in ("rule", "shipped"):
         raise SystemExit(f"unknown system {spec!r}")
-    from oculyx.perceive.bench_system import AnalysisSettings, PerceiveFallSystem
-
     cfg = settings_from(overrides or [])
-    analysis = AnalysisSettings(cfg.camera.fps, cfg.camera.max_side)
-    rule = PerceiveFallSystem(cfg.detector.size, cfg.detector.threshold, analysis)
+    rule = rule_system(cfg)
     if spec == "rule":
         return rule
     from oculyx.reason.bench_system import ConfirmedFallSystem
@@ -46,7 +58,7 @@ def make_system(spec: str, overrides: list[str] | None = None):
     from oculyx.reason.views import ViewConfig
 
     v = cfg.vision
-    view = ViewConfig(v.view, v.frames)
+    view = ViewConfig(frames=v.frames)
     return ConfirmedFallSystem(
         rule,
         lambda: TransformersReasoner(precision=v.precision, view=view),
@@ -55,10 +67,10 @@ def make_system(spec: str, overrides: list[str] | None = None):
     )
 
 
-def filter_clips(clips, where: list[str], where_not: list[str]):
+def filter_clips(clips: list[ClipRecord], where: list[str], where_not: list[str]) -> list[ClipRecord]:
     """Keep clips whose `conditions` match every KEY=VALUE in `where` and none in `where_not`."""
 
-    def match(clip, cond):
+    def match(clip: ClipRecord, cond: str) -> bool:
         key, _, value = cond.partition("=")
         return str(clip.conditions.get(key)) == value
 
@@ -70,13 +82,13 @@ DEFAULT_RESULTS = Path("bench/results")
 DEFAULT_MANIFEST = Path("bench/downloads.toml")
 
 
-def cmd_gen_synthetic(args) -> int:
+def cmd_gen_synthetic(args: Namespace) -> int:
     files = synthetic.generate(args.out, seed=args.seed)
     print(f"wrote {len(files)} synthetic clips to {args.out}")
     return 0
 
 
-def cmd_run(args) -> int:
+def cmd_run(args: Namespace) -> int:
     suite_dir = args.suite_dir
     if args.suite == "synthetic" and not suite_dir:
         suite_dir = args.data / "suites" / "synthetic"
@@ -99,7 +111,7 @@ def cmd_run(args) -> int:
     )
     results = run_suite(suite_name, clips, make_system(args.system, args.set), args.tolerance)
     path = write_results(results, args.results)
-    print(format_markdown(results))
+    print(report.render_event_results(results))
     print(f"results: {path}")
     if args.baseline:
         failures = gate.check(results, args.baseline)
@@ -111,7 +123,7 @@ def cmd_run(args) -> int:
     return 0
 
 
-def cmd_check(args) -> int:
+def cmd_check(args: Namespace) -> int:
     results = json.loads(args.results_file.read_text(encoding="utf-8"))
     failures = gate.check(results, args.baseline)
     for line in failures:
@@ -119,7 +131,7 @@ def cmd_check(args) -> int:
     return 1 if failures else 0
 
 
-def cmd_plan(args) -> int:
+def cmd_plan(args: Namespace) -> int:
     items = fetch_mod.load_items(args.manifest)
     total = 0
     for it in items:
@@ -129,7 +141,7 @@ def cmd_plan(args) -> int:
     return 0
 
 
-def cmd_fetch(args) -> int:
+def cmd_fetch(args: Namespace) -> int:
     items = {i.id: i for i in fetch_mod.load_items(args.manifest)}
     wanted = []
     for spec in args.ids or list(items):
@@ -151,7 +163,7 @@ def cmd_fetch(args) -> int:
     return 0
 
 
-def cmd_pin_hf(args) -> int:
+def cmd_pin_hf(args: Namespace) -> int:
     info = pin_hf.fetch_repo_info(args.repo, args.type)
     entries = pin_hf.build_entries(
         info, args.repo, args.type, args.include, args.dest, args.license, args.id_prefix or args.repo
@@ -168,7 +180,7 @@ def cmd_pin_hf(args) -> int:
     return 0
 
 
-def cmd_import_omnifall(args) -> int:
+def cmd_import_omnifall(args: Namespace) -> int:
     old, _, new = args.path_replace.partition("=")
     result = omnifall.import_dataset(
         args.labels, args.dataset, args.media, args.out, (old, new), args.camera_prefix
@@ -179,7 +191,7 @@ def cmd_import_omnifall(args) -> int:
     return 1 if result["missing"] else 0
 
 
-def cmd_report(args) -> int:
+def cmd_report(args: Namespace) -> int:
     records = report.load_records(args.records)
     text = args.markdown.read_text(encoding="utf-8")
     new, changed = report.update(text, records)
@@ -197,7 +209,7 @@ def cmd_report(args) -> int:
     return 0
 
 
-def cmd_verify(args) -> int:
+def cmd_verify(args: Namespace) -> int:
     bad = 0
     for item in fetch_mod.load_items(args.manifest):
         state = fetch_mod.verify(item, args.data)
@@ -285,7 +297,7 @@ def main(argv: list[str] | None = None) -> int:
     rep.set_defaults(func=cmd_report)
 
     args = parser.parse_args(argv)
-    return args.func(args)
+    return int(args.func(args))
 
 
 if __name__ == "__main__":

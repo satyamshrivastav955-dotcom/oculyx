@@ -19,6 +19,7 @@ import json
 import re
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 BLOCK = re.compile(
     r"(<!-- generated:(?P<name>[A-Za-z0-9_.+-]+) -->\n)(?P<body>.*?)(<!-- /generated:(?P=name) -->)",
@@ -30,7 +31,7 @@ class ReportError(RuntimeError):
     pass
 
 
-def _fmt(v, digits=2) -> str:
+def _fmt(v: float | None, digits: int = 2) -> str:
     return "n/a" if v is None else f"{v:.{digits}f}"
 
 
@@ -47,7 +48,7 @@ def render_event_results(doc: dict) -> str:
         "|---|---|---|---|---|---|---|---|---|",
     ]
 
-    def ci(interval):
+    def ci(interval: list[float] | None) -> str:
         return "" if not interval else f" [{interval[0]:.2f}-{interval[1]:.2f}]"
 
     for name, s in [("all", m["overall"]), *sorted(m["per_label"].items())]:
@@ -94,9 +95,49 @@ def render_b0(doc: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-RENDERERS: dict[str, Callable[[dict], str]] = {
+def render_verification(doc: dict[str, Any]) -> str:
+    env, moments = doc["env"], doc["moments"]
+    gpu = (env["hardware"].get("gpus") or [{}])[0].get("name", "no GPU")
+    falls = sum(m["fall"] for m in moments)
+    lines = [
+        f"Suite `{doc['suite']}`: the same {falls} falls and {len(moments) - falls} everyday moments "
+        f"for every row. Prompt `{doc['prompt']}`. {gpu}, commit `{env['git']}`, {env['timestamp_utc']}, "
+        + ", ".join(f"{name} {v}" for name, v in doc["libraries"].items())
+        + ".",
+    ]
+    for far, title in (
+        (False, "As filmed"),
+        (True, f"Imitated far camera ({doc['far_scale']:.0%} size)"),
+    ):
+        lines += [
+            "",
+            f"| {title} | Precision | Falls said yes to | Everyday moments said yes to | AUC [95% CI] "
+            "| Visual tokens | Time (s) | GPU memory (MB) |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for r in sorted((r for r in doc["runs"] if r["far"] is far), key=lambda r: -r["auc"]):
+            low, high = r["auc_ci95"]
+            lines.append(
+                f"| {_describe_view(r['view'])} | {r['precision']} | {r['falls_accepted']} of {r['falls']} | "
+                f"{r['everyday_accepted']} of {r['everyday']} | {r['auc']:.3f} [{low:.3f}-{high:.3f}] | "
+                f"{r['visual_tokens_median']:.0f} | {r['latency_median_s']:.2f} | {r['peak_vram_mb']} |"
+            )
+    return "\n".join(lines) + "\n"
+
+
+def _describe_view(v: dict[str, Any]) -> str:
+    what = {
+        "full": f"whole picture, {v['side']} px",
+        "crop": f"person only, {v['fovea_side']} px",
+        "foveated": f"whole picture {v['context_side']} px + person {v['fovea_side']} px",
+    }
+    return f"{v['frames']} x {what[v['mode']]}"
+
+
+RENDERERS: dict[str, Callable[[dict[str, Any]], str]] = {
     "oculyx.results/1": render_event_results,
     "oculyx.b0/1": render_b0,
+    "oculyx.verification/1": render_verification,
 }
 
 
@@ -116,11 +157,11 @@ def update(markdown: str, records: dict[str, dict]) -> tuple[str, list[str]]:
     changed: list[str] = []
     missing: list[str] = []
 
-    def replace(match: re.Match) -> str:
-        name = match.group("name")
+    def replace(match: re.Match[str]) -> str:
+        name = str(match["name"])
         if name not in records:
             missing.append(name)
-            return match.group(0)
+            return str(match[0])
         body = render(records[name])
         if body != match.group("body"):
             changed.append(name)

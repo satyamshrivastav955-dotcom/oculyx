@@ -9,7 +9,7 @@ Every configuration then judges the same moments, so differences come from the v
 "Far" repeats the test with the picture shrunk to 40% on a grey canvas of the original size. That imitates
 a camera across a large room, where the person covers few pixels.
 
-    python experiments/verification.py                 # all configurations, about 20 minutes on the GPU
+    python experiments/verification.py                 # all configurations, about 35 minutes on the GPU
     python experiments/verification.py --only full-8x640
 
 Answers are cached in data/cache/verification/, so an interrupted run continues where it stopped.
@@ -18,21 +18,21 @@ Answers are cached in data/cache/verification/, so an interrupted run continues 
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import json
+import re
 import statistics
-import subprocess
 from dataclasses import asdict
+from importlib.metadata import version
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-from oculyx.bench.cli import filter_clips, make_system
+from oculyx.bench.cli import filter_clips, rule_system
+from oculyx.bench.runner import environment
 from oculyx.bench.schema import load_suite
 from oculyx.core.types import EventCandidate, EventKind, Frame
 from oculyx.perceive.bench_system import blank_image
-from oculyx.perceive.rules.fall import FallRule
 from oculyx.perceive.source import video_frames
 from oculyx.perceive.tracking import IoUTracker
 from oculyx.reason.prompts import PROMPT_VERSION
@@ -40,6 +40,7 @@ from oculyx.reason.views import ViewConfig
 
 PRE_S, POST_S, TOLERANCE_S = 1.5, 0.5, 2.0
 FAR = 0.4
+MOMENT_FIELDS = ("clip", "fall", "picked", "start", "detect")
 
 # name -> (view, precision, far camera)
 RUNS: dict[str, tuple[ViewConfig, str, bool]] = {
@@ -57,6 +58,12 @@ RUNS: dict[str, tuple[ViewConfig, str, bool]] = {
     "far full-8x960": (ViewConfig("full", 8, 960), "nf4", True),
     "far crop-8x448": (ViewConfig("crop", 8, fovea_side=448), "nf4", True),
     "far foveated-8x320+448": (ViewConfig("foveated", 8, context_side=320, fovea_side=448), "nf4", True),
+    # Follow-up: more pictures helped most above, and the crop helped far away. Do they combine?
+    "full-16x448": (ViewConfig("full", 16, 448), "nf4", False),
+    "crop-16x448": (ViewConfig("crop", 16, fovea_side=448), "nf4", False),
+    "far full-16x448": (ViewConfig("full", 16, 448), "nf4", True),
+    "far full-16x640": (ViewConfig("full", 16, 640), "nf4", True),
+    "far crop-16x448": (ViewConfig("crop", 16, fovea_side=448), "nf4", True),
     "bf16 full-8x640": (ViewConfig("full", 8, 640), "bf16", False),
     "bf16 foveated-8x320+448": (ViewConfig("foveated", 8, context_side=320, fovea_side=448), "bf16", False),
 }
@@ -91,11 +98,8 @@ def most_fall_like(rows) -> tuple[float, float]:
 def moments(clips, system) -> list[dict]:
     out = []
     for clip in clips:
-        rows = system.cache.get_or_compute(clip.path, system.detector_key, system.settings, None)
-        blank = blank_image(clip.path, system.settings)
-        tracker, rule, found = IoUTracker(), FallRule(), []
-        for i, (ts, ds) in enumerate(rows):
-            found += rule.update(Frame("x", i, ts, blank), tracker.update(ds, ts))
+        rows, blank = system.detections(clip), blank_image(clip.path, system.settings)
+        found = system.candidates(clip)
         fall = clip.events[0] if clip.events else None
         if fall:
             near = [c for c in found if fall.start_s - TOLERANCE_S <= c.ts_detect <= fall.end_s + TOLERANCE_S]
@@ -192,7 +196,7 @@ def summarise(name: str, rows: list[dict]) -> dict:
         "latency_median_s": statistics.median(lat),
         "latency_p95_s": lat[round(0.95 * (len(lat) - 1))],
         "peak_vram_mb": rows[-1].get("peak_vram_mb"),
-        "answers": [{k: r[k] for k in ("clip", "fall", "p")} for r in rows],
+        "p": [None if r["p"] is None else round(r["p"], 4) for r in rows],  # in the order of `moments`
     }
 
 
@@ -204,7 +208,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=Path("bench/records/verification-dev.json"))
     parser.add_argument("--summary", action="store_true", help="only rebuild the record from cached answers")
     args = parser.parse_args()
-    system = make_system("rule")
+    system = rule_system()
     clips = filter_clips(load_suite(Path("data/suites/gmdcsa24")), [], ["subject=4"])
     chosen = moments(clips, system)
     cache = Path("data/cache/verification") / PROMPT_VERSION
@@ -263,18 +267,17 @@ def main() -> None:
         "schema": "oculyx.verification/1",
         "suite": "gmdcsa24[!subject=4]",
         "prompt": PROMPT_VERSION,
-        "date": dt.date.today().isoformat(),
-        "git": subprocess.run(
-            ["git", "describe", "--always", "--dirty"],  # noqa: S607
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.strip(),
+        "env": environment(),
+        "libraries": {n: version(n) for n in ("torch", "transformers", "bitsandbytes")},
         "far_scale": FAR,
-        "moments": [{k: m[k] for k in ("clip", "fall", "picked", "start", "detect")} for m in chosen],
+        "moments": [
+            {k: round(m[k], 3) if k in ("start", "detect") else m[k] for k in MOMENT_FIELDS} for m in chosen
+        ],
         "runs": [summarise(n, json.loads(file(n).read_text(encoding="utf-8"))) for n in done],
     }
-    args.out.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")
+    text = json.dumps(record, indent=1)
+    text = re.sub(r"\n {3,}", " ", text)  # one line per moment and per run
+    args.out.write_text(text + "\n", encoding="utf-8", newline="\n")
     print(f"record: {args.out} ({len(done)} of {len(RUNS)} configurations)")
 
 

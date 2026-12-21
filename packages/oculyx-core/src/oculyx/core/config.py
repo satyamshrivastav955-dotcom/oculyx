@@ -67,7 +67,12 @@ class ApiConfig(_Section):
 
 class StorageConfig(_Section):
     data_dir: Path = Path("data")
+    models_dir: Path | None = None  # default: "models" inside data_dir
     retention_days: int = Field(30, ge=1)
+
+    @property
+    def models(self) -> Path:
+        return self.models_dir or self.data_dir / "models"
 
 
 class CameraConfig(_Section):
@@ -87,12 +92,11 @@ class VisionConfig(_Section):
 
     enabled: bool = True
     precision: Literal["nf4", "bf16"] = "nf4"
-    view: Literal["full", "crop", "foveated"] = "full"
-    frames: int = Field(8, ge=2, le=32)
+    frames: int = Field(16, ge=2, le=32)  # shown per check; chosen with the two limits in BENCHMARKS.md
     describe: bool = True
-    # The model's probability that it saw a fall. In between, the fall stays unconfirmed.
-    confirm_from: float = Field(0.5, ge=0, le=1)
-    reject_below: float = Field(0.5, ge=0, le=1)
+    # The model's probability that it saw a fall. In between, the fall is unconfirmed but still alerted.
+    confirm_from: float = Field(0.7, ge=0, le=1)
+    reject_below: float = Field(0.3, ge=0, le=1)
 
     @model_validator(mode="after")
     def _ordered(self) -> Self:

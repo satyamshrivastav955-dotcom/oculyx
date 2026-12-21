@@ -67,7 +67,8 @@ class TransformersReasoner:
         return sorted({ids[0] for f in forms if len(ids := encode(f, add_special_tokens=False)) == 1})
 
     def _render(self, messages: list[dict]) -> str:
-        return self._processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        text: str = self._processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        return text
 
     def _encode(self, messages: list[dict], videos: list[np.ndarray], span: float) -> Any:
         meta = [
@@ -154,7 +155,8 @@ class TransformersReasoner:
         except self._torch.cuda.OutOfMemoryError:
             self._free()
             return ""
-        return self._processor.batch_decode(out[:, ids.shape[1] :], skip_special_tokens=True)[0].strip()
+        text: str = self._processor.batch_decode(out[:, ids.shape[1] :], skip_special_tokens=True)[0]
+        return text.strip()
 
     def _free(self) -> None:
         self._context = None

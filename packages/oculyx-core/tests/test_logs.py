@@ -29,6 +29,10 @@ def test_file_has_one_json_object_per_line_and_no_passwords(tmp_path, capsys):
             raise OSError("cannot open rtsp://admin:secret@cam/live")
         except OSError:
             log.exception("failed")
+        try:
+            raise ConnectionResetError("closed by the browser")
+        except ConnectionResetError:
+            logging.getLogger("asyncio").exception("Exception in callback")
         for h in logging.getLogger().handlers:
             h.flush()
         text = (tmp_path / "oculyx.log").read_text(encoding="utf-8")

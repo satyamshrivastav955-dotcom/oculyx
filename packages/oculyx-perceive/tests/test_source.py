@@ -73,10 +73,17 @@ def test_camera_reconnects_and_the_gap_stays_in_the_timestamps():
     assert src.ended == "lost"
 
 
-def test_camera_that_never_opens_is_an_error():
+def test_a_camera_that_never_opens_is_reported_at_once():
     src, waits = camera([], opened=False)
-    with pytest.raises(SourceError, match="3 attempts"):
+    with pytest.raises(SourceError, match="camera 0 did not respond"):
         next(src.frames())
+    assert waits == [] and src.ended == "lost"
+
+
+def test_a_lost_camera_is_tried_again_with_growing_pauses():
+    src, waits = camera([True])
+    with pytest.raises(SourceError):
+        list(src.frames())
     assert waits == [1.0, 2.0]
 
 
