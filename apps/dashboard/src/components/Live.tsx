@@ -38,9 +38,11 @@ function LivePicture() {
 
 const IDLE_TEXT: Record<Status["state"], string> = {
   idle: "Nothing is being watched",
-  loading: "Loading the person detector. The first start can take a couple of minutes.",
+  loading: "Loading the models. This takes about half a minute, and longer the first time.",
+  connecting: "Connecting",
   watching: "",
-  stopping: "Finishing saved incidents",
+  reconnecting: "Trying to reach the camera again",
+  stopping: "Stopping. An incident that is being checked is finished first.",
 };
 
 export function Live({ status, onChange }: { status: Status; onChange: (s: Status) => void }) {
@@ -63,7 +65,7 @@ export function Live({ status, onChange }: { status: Status; onChange: (s: Statu
   }
 
   return (
-    <Panel title={status.state === "watching" ? `Watching ${status.source === "0" ? "webcam" : status.source}` : "Live view"}>
+    <Panel title={status.state === "watching" ? `Watching ${status.source}` : "Live view"}>
       <div className="grid aspect-video place-items-center overflow-hidden rounded-md bg-black text-sm text-white">
         {status.state === "watching" ? (
           <LivePicture />
@@ -78,7 +80,7 @@ export function Live({ status, onChange }: { status: Status; onChange: (s: Statu
       ) : (
         <form onSubmit={submit} className="mt-3">
           <label htmlFor="source" className="mb-1 block text-sm">
-            Webcam number, video file path or rtsp:// address
+            Webcam number, rtsp:// address or video file. Put replay: before a file to play it as a camera
           </label>
           <div className="flex gap-2">
             <input

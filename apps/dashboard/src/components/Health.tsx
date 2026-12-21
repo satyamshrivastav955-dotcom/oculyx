@@ -1,17 +1,19 @@
 import type { Status } from "../api";
-import { duration } from "../wording";
+import { duration, visionModel } from "../wording";
 import { Panel } from "./ui";
 
 const gb = (mb: number) => (mb / 1024).toFixed(1);
 
-export function Health({ status }: { status: Status }) {
-  const rows: [string, string][] = [];
-  if (status.watched_s !== undefined) rows.push(["Watched", duration(status.watched_s)]);
-  if (status.frame_ms_p50 !== undefined && status.frame_ms_p95 !== undefined)
-    rows.push(["Time per frame", `${status.frame_ms_p50} ms typical, ${status.frame_ms_p95} ms slowest 5%`]);
-  if (status.gpu_used_mb !== undefined && status.gpu_total_mb !== undefined)
-    rows.push(["GPU memory", `${gb(status.gpu_used_mb)} of ${gb(status.gpu_total_mb)} GB`]);
-  rows.push(["System memory", `${gb(status.ram_used_mb)} of ${gb(status.ram_total_mb)} GB`]);
+export function Health({ status: s }: { status: Status }) {
+  const rows: [string, string][] = [["Vision model", visionModel(s)]];
+  if (s.watched_s !== null) rows.push(["Watched", duration(s.watched_s)]);
+  if (s.fps !== null) rows.push(["Pictures checked", `${s.fps} per second`]);
+  if (s.frame_ms_p50 !== null && s.frame_ms_p95 !== null)
+    rows.push(["Time per picture", `${s.frame_ms_p50} ms typical, ${s.frame_ms_p95} ms slowest 5%`]);
+  if (s.gpu_used_mb !== null && s.gpu_total_mb !== null)
+    rows.push(["GPU memory", `${gb(s.gpu_used_mb)} of ${gb(s.gpu_total_mb)} GB`]);
+  if (s.ram_used_mb !== null && s.ram_total_mb !== null)
+    rows.push(["System memory", `${gb(s.ram_used_mb)} of ${gb(s.ram_total_mb)} GB`]);
   return (
     <Panel title="System">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">

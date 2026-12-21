@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { type IncidentDetail, type Review, api, message } from "../api";
+import { type IncidentDetail, type Review, type Status, api, message } from "../api";
 import { outcome, verdict } from "../wording";
+import { Score } from "./Score";
 import { Button, Panel, Problem } from "./ui";
 
 function offset(seconds: number): string {
@@ -11,14 +12,21 @@ function offset(seconds: number): string {
 export function Detail({
   id,
   version,
-  onReviewed,
+  status,
+  onChanged,
+  onDeleted,
 }: {
   id: string;
   version: string;
-  onReviewed: () => void;
+  status: Status;
+  onChanged: () => void;
+  onDeleted: () => void;
 }) {
   const [data, setData] = useState<IncidentDetail | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => setDeleting(false), [id]);
 
   // `version` changes when the list shows a new state for this incident, so an open one stays current.
   useEffect(() => {
@@ -40,10 +48,21 @@ export function Detail({
   async function review(choice: Review) {
     try {
       setData(await api.review(id, choice));
-      onReviewed();
+      onChanged();
     } catch (e) {
       setError(message(e));
     }
+  }
+
+  async function remove() {
+    try {
+      await api.remove(id);
+      onDeleted();
+      onChanged();
+    } catch (e) {
+      setError(message(e));
+    }
+    setDeleting(false);
   }
 
   if (!data || data.id !== id)
@@ -84,7 +103,14 @@ export function Detail({
         <dt className="text-soft">Outcome</dt>
         <dd>{outcome(data).text}</dd>
         <dt className="text-soft">Verdict</dt>
-        <dd>{verdict(data)}</dd>
+        <dd>
+          {verdict(data)}
+          {data.probability !== null ? (
+            <div className="mt-2">
+              <Score value={data.probability} reject={status.reject_below} confirm={status.confirm_from} />
+            </div>
+          ) : null}
+        </dd>
         <dt className="text-soft">Description</dt>
         <dd>
           {data.description ? `${data.description} (written by the model; can be wrong)` : "None"}
@@ -116,6 +142,18 @@ export function Detail({
           False alarm
         </Button>
         {data.review ? <Button onClick={() => void review("")}>Clear</Button> : null}
+      </div>
+
+      <div className="mt-5 border-t border-line pt-4 text-sm">
+        {deleting ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span>This deletes the picture, clip and alerts. It cannot be undone.</span>
+            <Button onClick={() => void remove()}>Delete for good</Button>
+            <Button onClick={() => setDeleting(false)}>Keep</Button>
+          </div>
+        ) : (
+          <Button onClick={() => setDeleting(true)}>Delete this incident</Button>
+        )}
       </div>
       <Problem text={error} />
     </Panel>

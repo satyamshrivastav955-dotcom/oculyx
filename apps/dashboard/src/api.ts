@@ -1,29 +1,43 @@
 export type Review = "" | "real" | "false_alarm";
 
+export interface Problem {
+  kind: string;
+  text: string;
+  since: number;
+}
+
 export interface Status {
-  state: "idle" | "loading" | "watching" | "stopping";
+  state: "idle" | "loading" | "connecting" | "watching" | "reconnecting" | "stopping";
   source: string;
   vlm: boolean;
   error: string;
-  watched_s?: number;
-  frames?: number;
-  frame_ms_p50?: number;
-  frame_ms_p95?: number;
-  ram_used_mb: number;
-  ram_total_mb: number;
-  gpu_used_mb?: number;
-  gpu_total_mb?: number;
+  problems: Problem[];
+  vision: string;
+  push: string;
+  confirm_from: number;
+  reject_below: number;
+  watched_s: number | null;
+  frames: number | null;
+  fps: number | null;
+  frame_ms_p50: number | null;
+  frame_ms_p95: number | null;
+  ram_used_mb: number | null;
+  ram_total_mb: number | null;
+  gpu_used_mb: number | null;
+  gpu_total_mb: number | null;
 }
 
 export interface Incident {
   id: string;
   person: number;
+  wall: number;
   ts_start: number;
   outcome: "down" | "recovered" | "lost";
   outcome_ts: number | null;
   last_seen_ts: number;
   verification: "pending" | "confirmed" | "rejected" | "unconfirmed";
-  rule_score: number;
+  probability: number | null;
+  dismissed: boolean;
   description: string;
   note: string;
   review: Review;
@@ -49,6 +63,26 @@ export interface IncidentDetail extends Incident {
 export interface Answer {
   text: string;
   incidents: Incident[];
+}
+
+export interface Alert {
+  id: number;
+  incident_id: string | null;
+  kind: string;
+  severity: "info" | "notice" | "warning" | "critical";
+  title: string;
+  body: string;
+  created: number;
+  delivery: "local" | "queued" | "sent" | "failed";
+  error: string;
+  acknowledged: number | null;
+}
+
+export interface Activity {
+  start: number;
+  end: number;
+  watched: { start: number; end: number; source: string }[];
+  incidents: { id: string; wall: number; dismissed: boolean }[];
 }
 
 export class ApiError extends Error {
@@ -91,6 +125,11 @@ export const api = {
   incident: (id: string) => call<IncidentDetail>(`incidents/${id}`),
   review: (id: string, review: Review) =>
     call<IncidentDetail>(`incidents/${id}/review`, "PUT", { review }),
+  remove: (id: string) => call<{ ok: boolean }>(`incidents/${id}`, "DELETE"),
+  alerts: () => call<Alert[]>("alerts"),
+  acknowledge: (id: number) => call<{ ok: boolean }>(`alerts/${id}/acknowledge`, "POST"),
+  testAlert: () => call<{ ok: boolean }>("alerts/test", "POST"),
+  activity: (start: number, end: number) => call<Activity>(`activity?start=${start}&end=${end}`),
   start: (source: string, vlm: boolean) => call<Status>("monitor", "POST", { source, vlm }),
   stop: () => call<Status>("monitor", "DELETE"),
   ask: (question: string) => call<Answer>("ask", "POST", { question }),

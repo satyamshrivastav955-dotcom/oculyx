@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, type Incident, type Status, api, message } from "./api";
+import { needAttention } from "./alerts";
+import { type Alert, ApiError, type Incident, type Status, api, message } from "./api";
+import { useAnnouncer } from "./announce";
+import { ActivityStrip } from "./components/ActivityStrip";
+import { Alerts } from "./components/Alerts";
 import { Ask } from "./components/Ask";
+import { Attention } from "./components/Attention";
 import { Detail } from "./components/Detail";
 import { Health } from "./components/Health";
 import { Incidents } from "./components/Incidents";
@@ -9,25 +14,35 @@ import { Login } from "./components/Login";
 
 const POLL_MS = 1500;
 
+/** Links in phone alerts end in #incident=<id>. */
+function linked(): string | null {
+  return /^#incident=([0-9a-f]+)$/.exec(window.location.hash)?.[1] ?? null;
+}
+
 export function App() {
   const [status, setStatus] = useState<Status | null>(null);
   const [incidents, setIncidents] = useState<Incident[]>([]);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [chosen, setChosen] = useState<string | null>(linked);
+  const [deleted, setDeleted] = useState(0);
   const [needsLogin, setNeedsLogin] = useState(false);
   const [error, setError] = useState("");
+  const { announce, ...announcer } = useAnnouncer();
 
   const refresh = useCallback(async () => {
     try {
-      const [s, list] = await Promise.all([api.status(), api.incidents()]);
+      const [s, list, raised] = await Promise.all([api.status(), api.incidents(), api.alerts()]);
       setStatus(s);
       setIncidents(list);
+      setAlerts(raised);
+      announce(raised);
       setNeedsLogin(false);
       setError("");
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) setNeedsLogin(true);
       else setError(message(e));
     }
-  }, []);
+  }, [announce]);
 
   useEffect(() => {
     let active = true;
@@ -43,11 +58,25 @@ export function App() {
     };
   }, [refresh]);
 
+  useEffect(() => {
+    const follow = () => setChosen(linked());
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
+
   if (needsLogin) return <Login onDone={() => void refresh()} />;
 
-  const selected = chosen ?? incidents[0]?.id ?? null;
+  function open(id: string) {
+    setChosen(id);
+    document.getElementById("incident")?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+  // A link may point at an incident that has been deleted since.
+  const selected = incidents.some((i) => i.id === chosen) ? chosen : (incidents[0]?.id ?? null);
   const row = incidents.find((i) => i.id === selected);
-  const version = row ? [row.outcome, row.outcome_ts, row.verification, row.review, row.clip].join() : "";
+  const version = row
+    ? [row.outcome, row.outcome_ts, row.verification, row.description, row.review, row.clip].join()
+    : "";
+  const urgent = needAttention(alerts);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-5">
@@ -63,17 +92,47 @@ export function App() {
         </p>
       ) : null}
       {status ? (
-        <main className="grid items-start gap-4 lg:grid-cols-2">
-          <div className="grid min-w-0 gap-4">
-            <Live status={status} onChange={setStatus} />
-            <Ask onOpen={setChosen} />
-            <Health status={status} />
-          </div>
-          <div className="grid min-w-0 gap-4">
-            <Incidents rows={incidents} selected={selected} onOpen={setChosen} />
-            {selected ? <Detail id={selected} version={version} onReviewed={() => void refresh()} /> : null}
-          </div>
-        </main>
+        <>
+          <Attention
+            alerts={urgent}
+            problems={status.problems}
+            onOpen={open}
+            onChange={() => void refresh()}
+            onError={setError}
+          />
+          <main className="grid items-start gap-4 lg:grid-cols-2">
+            <div className="grid min-w-0 gap-4">
+              <Live status={status} onChange={setStatus} />
+              <ActivityStrip version={`${incidents.length}-${status.state}`} onOpen={open} />
+              {/* A new key forgets the last answer, which may describe a deleted incident. */}
+              <Ask key={deleted} onOpen={open} />
+              <Alerts
+                rows={alerts}
+                push={status.push}
+                announcing={announcer}
+                onSound={announcer.turnSound}
+                onNotify={(on) => void announcer.turnNotify(on)}
+                onOpen={open}
+                onChange={() => void refresh()}
+              />
+              <Health status={status} />
+            </div>
+            <div className="grid min-w-0 gap-4">
+              <Incidents rows={incidents} selected={selected} onOpen={setChosen} />
+              <div id="incident" className="scroll-mt-4">
+                {selected ? (
+                  <Detail
+                    id={selected}
+                    version={version}
+                    status={status}
+                    onChanged={() => void refresh()}
+                    onDeleted={() => setDeleted((n) => n + 1)}
+                  />
+                ) : null}
+              </div>
+            </div>
+          </main>
+        </>
       ) : null}
     </div>
   );

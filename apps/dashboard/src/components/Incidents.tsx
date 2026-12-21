@@ -1,5 +1,5 @@
 import type { Incident } from "../api";
-import { dismissed, outcome, verdict } from "../wording";
+import { outcome, verdict } from "../wording";
 import { Panel } from "./ui";
 
 const TONE = { alert: "text-alert", good: "text-good", soft: "text-soft" };
@@ -23,7 +23,7 @@ export function Incidents({
         <ul className="-mx-2 max-h-96 overflow-y-auto">
           {rows.map((i) => {
             const result = outcome(i);
-            const quiet = dismissed(i);
+            const quiet = i.dismissed;
             return (
               <li key={i.id}>
                 <button

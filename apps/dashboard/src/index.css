@@ -9,6 +9,10 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-alert: var(--alert);
+  --color-on-alert: var(--on-alert);
+  --color-warn: var(--warn);
+  --color-watched: var(--watched);
+  --color-mark: var(--mark);
   --color-good: var(--good);
 }
 
@@ -21,7 +25,11 @@
   --accent: #0f5c63;
   --on-accent: #ffffff;
   --alert: #b3261e;
+  --on-alert: #ffffff;
+  --warn: #b26a00;
   --good: #1f6b3a;
+  --watched: #0082a0;
+  --mark: #c42b21;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -34,7 +42,11 @@
     --accent: #6cc5cd;
     --on-accent: #0b2528;
     --alert: #ff9389;
+    --on-alert: #3a0905;
+    --warn: #f2b35e;
     --good: #82d3a0;
+    --watched: #1fa3bb;
+    --mark: #f0625a;
   }
 }
 
