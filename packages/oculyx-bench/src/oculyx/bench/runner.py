@@ -18,27 +18,29 @@ from oculyx.bench import __version__
 from oculyx.bench.metrics import ClipOutcome, compute_metrics
 from oculyx.bench.schema import ClipRecord
 from oculyx.bench.systems import System
-from oculyx.core.hardware import classify_tier, detect_hardware
+from oculyx.core.hardware import detect_hardware
 
 RESULTS_SCHEMA = "oculyx.results/1"
 
 
 def _git_describe() -> str | None:
+    """The commit that is measured, with "-dirty" if the code differs from it. A changed text does not
+    count, because it cannot change a number."""
+
+    def git(*args: str) -> str:
+        command = ["git", *args]
+        run = subprocess.run(command, capture_output=True, text=True, timeout=10, check=True)  # noqa: S603
+        return run.stdout.strip()
+
     try:
-        out = subprocess.run(  # noqa: S603
-            ["git", "describe", "--always", "--dirty"],  # noqa: S607
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=True,
-        )
+        changed = git("status", "--porcelain", "--", ":/packages", ":/experiments", ":/uv.lock")
+        return git("describe", "--always") + ("-dirty" if changed else "")
     except (subprocess.SubprocessError, OSError):
         return None
-    return out.stdout.strip() or None
 
 
 def environment() -> dict:
-    hw = detect_hardware(check_runtimes=False)
+    """To be called when a measurement starts: the code may have changed when it ends."""
     return {
         "oculyx_core": core.__version__,
         "oculyx_bench": __version__,
@@ -46,14 +48,13 @@ def environment() -> dict:
         "python": platform.python_version(),
         "numpy": np.__version__,
         "opencv": cv2.__version__,
-        "tier": classify_tier(hw).tier.value,
-        "hardware": hw.to_dict(),
+        "hardware": detect_hardware().to_dict(),
         "timestamp_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
     }
 
 
 def run_suite(suite_name: str, clips: list[ClipRecord], system: System, tolerance_s: float = 2.0) -> dict:
-    outcomes, per_clip = [], []
+    env, outcomes, per_clip = environment(), [], []
     total_wall = 0.0
     for clip in clips:
         start = time.perf_counter()
@@ -76,7 +77,7 @@ def run_suite(suite_name: str, clips: list[ClipRecord], system: System, toleranc
         "schema": RESULTS_SCHEMA,
         "suite": suite_name,
         "system": system.name,
-        "env": environment(),
+        "env": env,
         "metrics": compute_metrics(outcomes, tolerance_s),
         "throughput": {
             "total_wall_s": round(total_wall, 3),

@@ -20,8 +20,6 @@ from oculyx.core.types import EventCandidate, Frame
 if TYPE_CHECKING:  # the benchmark package is not installed with the product
     from oculyx.bench.schema import ClipRecord, Prediction
 
-PRE_S, POST_S = 1.5, 0.5  # the clip around a candidate; oculyx.app.run cuts the same one
-
 
 class ConfirmedFallSystem:
     def __init__(
@@ -44,7 +42,7 @@ class ConfirmedFallSystem:
     def _clip_frames(self, clip: ClipRecord, cand: EventCandidate) -> list[Frame]:
         from oculyx.perceive.source import video_frames
 
-        lo, hi = cand.ts_start - PRE_S, cand.ts_detect + POST_S
+        lo, hi = cand.clip_span
         s = self.perceive.settings
         out = []
         for f in video_frames(clip.path, clip.camera_id, target_fps=s.target_fps, max_side=s.max_side):

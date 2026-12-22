@@ -42,22 +42,22 @@ def render_event_results(doc: dict) -> str:
     lines = [
         f"Suite `{doc['suite']}`, system `{doc['system']}`: {m['clips']} clips, "
         f"{m['footage_s'] / 60:.1f} min of footage, tolerance +/-{m['tolerance_s']} s. "
-        f"{gpu}, tier `{env.get('tier')}`, commit `{env.get('git')}`, {env.get('timestamp_utc')}.",
+        f"{gpu}, commit `{env.get('git')}`, {env.get('timestamp_utc')}.",
         "",
-        "| label | TP | FP | FN | precision [95% CI] | recall [95% CI] | F1 | FP / camera-day | median delay (s) |",  # noqa: E501
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Falls found | Falls missed | False alerts | Precision [95% CI] | Recall [95% CI] | F1 "
+        "| False alerts per camera-day | Median delay (s) |",
+        "|---|---|---|---|---|---|---|---|",
     ]
 
     def ci(interval: list[float] | None) -> str:
         return "" if not interval else f" [{interval[0]:.2f}-{interval[1]:.2f}]"
 
-    for name, s in [("all", m["overall"]), *sorted(m["per_label"].items())]:
-        lines.append(
-            f"| {name} | {s['tp']} | {s['fp']} | {s['fn']} | "
-            f"{_fmt(s['precision'])}{ci(s.get('precision_ci95'))} | "
-            f"{_fmt(s['recall'])}{ci(s.get('recall_ci95'))} | {_fmt(s['f1'])} | "
-            f"{_fmt(s['fp_per_camera_day'], 1)} | {_fmt(s['alert_delay_median_s'])} |"
-        )
+    s = m["overall"]
+    lines.append(
+        f"| {s['tp']} | {s['fn']} | {s['fp']} | {_fmt(s['precision'])}{ci(s.get('precision_ci95'))} | "
+        f"{_fmt(s['recall'])}{ci(s.get('recall_ci95'))} | {_fmt(s['f1'])} | "
+        f"{_fmt(s['fp_per_camera_day'], 0)} | {_fmt(s['alert_delay_median_s'])} |"
+    )
     s = doc.get("system_stats")
     if s:
         lines += [
@@ -95,13 +95,22 @@ def render_b0(doc: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render_verification(doc: dict[str, Any]) -> str:
-    env, moments = doc["env"], doc["moments"]
+def _origin(env: dict[str, Any]) -> str:
     gpu = (env["hardware"].get("gpus") or [{}])[0].get("name", "no GPU")
+    return f"{gpu}, commit `{env['git']}`, {env['timestamp_utc']}"
+
+
+def _short(v: float) -> str:
+    """At most one decimal, and none for a whole number."""
+    return f"{v:.1f}".removesuffix(".0")
+
+
+def render_verification(doc: dict[str, Any]) -> str:
+    moments = doc["moments"]
     falls = sum(m["fall"] for m in moments)
     lines = [
         f"Suite `{doc['suite']}`: the same {falls} falls and {len(moments) - falls} everyday moments "
-        f"for every row. Prompt `{doc['prompt']}`. {gpu}, commit `{env['git']}`, {env['timestamp_utc']}, "
+        f"for every row. Prompt `{doc['prompt']}`. {_origin(doc['env'])}, "
         + ", ".join(f"{name} {v}" for name, v in doc["libraries"].items())
         + ".",
     ]
@@ -134,10 +143,166 @@ def _describe_view(v: dict[str, Any]) -> str:
     return f"{v['frames']} x {what[v['mode']]}"
 
 
+def render_timing(doc: dict[str, Any]) -> str:
+    lines = [
+        f"Suite `{doc['suite']}`, the rule alone. {_origin(doc['env'])}.",
+        "",
+        f"| Pictures that arrive | Falls found of {doc['falls']} | False alerts | Median delay (s) |",
+        "|---|---|---|---|",
+    ]
+    for r in doc["rows"]:
+        average = f" (average of {r['repeats']} random draws)" if r["repeats"] > 1 else ""
+        lines.append(
+            f"| {r['name']}{average} | {_short(r['found'])} | {_short(r['false'])} | {r['delay_s']:.2f} |"
+        )
+    g = doc["getting_up"]
+    lines += [
+        "",
+        f"Getting up, imitated by playing each fall backwards after it: noticed in {g['recovered']} of "
+        f"{g['falls']}, typically {g['delay_median_s']:.1f} s after it happened. "
+        f"{g['still down']} counted as still down and {g['lost']} as lost from view.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def render_pictures(doc: dict[str, Any]) -> str:
+    lines = [
+        f"Suite `{doc['suite']}`, {doc['falls']} falls. {_origin(doc['env'])}.",
+        "",
+        "| Picture | Median brightness of 255 | Pictures with a clearly seen person | Rule: found, false "
+        "| With the vision model: found, false | Unsure |",
+        "|---|---|---|---|---|---|",
+    ]
+    for r in doc["rows"]:
+        rule, shipped = r["rule"], r["shipped"]
+        lines.append(
+            f"| {r['name']} | {r['brightness_median']:.0f} | {r['person_seen']:.0%} | {rule['found']}, "
+            f"{rule['false']} | {shipped['found']}, {shipped['false']} | {shipped['unsure']} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def render_speed(doc: dict[str, Any]) -> str:
+    before = doc["computer_before"]
+    situations = {
+        "as_fast_as_possible": "Recorded video, as fast as possible",
+        "watching": "Camera, vision model idle",
+        "watching_while_checking": "Camera, vision model checking falls without a pause",
+        "watching_while_loading": "Camera, vision model loading (the product waits instead)",
+        "watching_on_processor": "Camera, detector on the processor",
+    }
+    lines = [
+        f"{doc['env']['hardware']['cpu_name']}, {_origin(doc['env'])}. Before the test, other programs used "
+        f"{before['processor_percent']}% of the processor and {before['gpu_percent']}% of the graphics card.",
+        "",
+        "| Situation | Pictures per second | Time per picture: mean, median, slowest 5% (ms) "
+        "| Longest gap (s) | GPU load | GPU power (W) | Processor load |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for key, name in situations.items():
+        r = doc[key]
+        gpu, processor = r.get("gpu_percent"), r.get("processor_percent")
+        cells = [
+            f"{r['pictures_per_s']:.1f}",
+            f"{r['ms_mean']:.0f}, {r['ms_p50']:.0f}, {r['ms_p95']:.0f}",
+            _fmt(r["longest_gap_s"]) if "longest_gap_s" in r else "",
+            f"{gpu}%" if gpu is not None else "",
+            _short(r["gpu_watts"]) if gpu is not None else "",
+            f"{processor}%" if processor is not None else "",
+        ]
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    alone, busy = doc["vision_alone"], doc["vision_while_watching"]
+    first, both = doc["memory_detector"], doc["memory_both"]
+    lines += [
+        "",
+        "| Vision model | Verdict (s) | Description (s) |",
+        "|---|---|---|",
+        f"| alone | {alone['verdict_s']:.2f} | {alone['sentence_s']:.2f} |",
+        f"| while watching | {busy['verdict_s']:.2f} | {busy['sentence_s']:.2f} |",
+        "",
+        "| | Loading (s) | System memory (MB) | Oculyx's peak GPU memory (MB) | All GPU memory in use (MB) |",
+        "|---|---|---|---|---|",
+        f"| detector | {doc['detector_load_s']} | {first['process_ram_mb']} | {first['gpu_peak_mb']} "
+        f"| {first['gpu_used_mb']} |",
+        f"| detector and vision model | + {doc['vision_load_s']} | {both['process_ram_mb']} "
+        f"| {both['gpu_peak_mb']} | {both['gpu_used_mb']} of {both['gpu_total_mb']} |",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def render_search(doc: dict[str, Any]) -> str:
+    topics = doc["questions"]
+    lines = [
+        f"Suite `{doc['suite']}`: {doc['moments']} described moments, {len(topics)} topics, each asked for "
+        f"in plain words and paraphrased. {_origin(doc['env'])}.",
+        "",
+        "| Description | Search by | Question | Precision | Recall | F1 | Right among the first five "
+        "| Time per question (s) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for r in doc["runs"]:
+        lines.append(
+            f"| {r['description']} | {r['method']} | {r['question']} | {r['precision']:.2f} | "
+            f"{r['recall']:.2f} | {r['f1']:.2f} | {r['right_in_first_5']:.0%} "
+            f"| {_fmt(r['seconds_per_question'])} |"
+        )
+    for method, found in doc["names"].items():
+        counts = ", ".join(f'"{name}" {n}' for name, n in found.items())
+        lines += ["", f"Descriptions found by *{method}* for a name, which none of them contains: {counts}."]
+    return "\n".join(lines) + "\n"
+
+
+def render_detectors(doc: dict[str, Any]) -> str:
+    lines = [
+        f"Suite `{doc['suite']}`, cutoff {doc['threshold']}, {_origin(doc['env'])}.",
+        "",
+        f"| RF-DETR | Pictures with a person found | Falls found of {doc['falls']} | False alerts "
+        "| Time per picture (ms, median) | GPU memory, peak (MB) |",
+        "|---|---|---|---|---|---|",
+    ]
+    for r in doc["rows"]:
+        lines.append(
+            f"| {r['size']} | {r['person_seen']:.0%} | {r['found']} | {r['false']} | {r['ms_p50']} "
+            f"| {r['gpu_peak_mb']} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def render_soak(doc: dict[str, Any]) -> str:
+    lines = [
+        f"{doc['minutes']:g} minutes of video without a pause. {_origin(doc['env'])}.",
+        "",
+        "| Video (min) | Real time (min) | Possible falls | Memory (MB) | GPU memory (MB) | Open handles "
+        "| Threads | Time per picture (ms, median) | Database (KB) |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for s in doc["samples"]:
+        lines.append(
+            f"| {s['video_min']} | {s['real_min']} | {s['incidents']} | {s['ram_mb']} | {s['gpu_mb']} "
+            f"| {s['handles']} | {s['threads']} | {s['frame_ms_p50']} | {s['store_kb']} |"
+        )
+    end = doc["end"]
+    verdicts = ", ".join(f"{n} {name}" for name, n in end["verdicts"].items())
+    lines += [
+        "",
+        f"{end['incidents']} possible falls in {end['pictures']} pictures: {verdicts}. Without a picture or "
+        f"clip: {end['without_picture_or_clip']}. Without a description: {end['without_description']}. "
+        f"Database check: {end['database_check']}. After deleting everything, {end['files_left']} files were "
+        "left.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 RENDERERS: dict[str, Callable[[dict[str, Any]], str]] = {
     "oculyx.results/1": render_event_results,
     "oculyx.b0/1": render_b0,
     "oculyx.verification/1": render_verification,
+    "oculyx.robustness-timing/1": render_timing,
+    "oculyx.robustness-pictures/1": render_pictures,
+    "oculyx.speed/1": render_speed,
+    "oculyx.search/1": render_search,
+    "oculyx.detectors/1": render_detectors,
+    "oculyx.soak/1": render_soak,
 }
 
 

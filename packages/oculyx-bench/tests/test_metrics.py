@@ -26,7 +26,7 @@ def test_tolerance_is_applied_on_both_sides():
 
 
 def test_wrong_label_is_fp_and_fn():
-    m, fp, fn = match_clip([FALL], [Prediction("fire", 11.0)], tolerance_s=2.0)
+    m, fp, fn = match_clip([FALL], [Prediction("other", 11.0)], tolerance_s=2.0)
     assert (len(m), len(fp), len(fn)) == (0, 1, 1)
 
 
@@ -61,7 +61,7 @@ def test_silent_system_has_zero_recall_and_undefined_precision():
 
 def test_false_alerts_per_camera_day():
     # 2 false alerts in 1 hour of footage -> 48 per camera-day
-    out = ClipOutcome(clip([], duration=3600.0), (Prediction("fire", 5), Prediction("fall", 9)))
+    out = ClipOutcome(clip([], duration=3600.0), (Prediction("fall", 5), Prediction("fall", 9)))
     r = compute_metrics([out])
     assert r["overall"]["fp"] == 2
     assert r["overall"]["fp_per_camera_day"] == pytest.approx(48.0)
@@ -70,17 +70,15 @@ def test_false_alerts_per_camera_day():
     assert r["overall"]["f1"] is None
 
 
-def test_per_label_breakdown_and_delay_stats():
+def test_counts_and_delays_are_added_up_over_clips():
     clips = [
         ClipOutcome(clip([FALL], clip_id="a"), (Prediction("fall", 11.0),)),
         ClipOutcome(clip([FALL], clip_id="b"), (Prediction("fall", 13.0),)),
-        ClipOutcome(clip([LabelledEvent("fire", 1, 9)], clip_id="c"), ()),
+        ClipOutcome(clip([FALL], clip_id="c"), ()),
     ]
-    r = compute_metrics(clips)
-    assert r["per_label"]["fall"]["recall"] == 1.0
-    assert r["per_label"]["fire"]["recall"] == 0.0
-    assert r["per_label"]["fall"]["alert_delay_median_s"] == pytest.approx(2.0)
-    assert r["overall"]["tp"] == 2 and r["overall"]["fn"] == 1
+    r = compute_metrics(clips)["overall"]
+    assert (r["tp"], r["fp"], r["fn"]) == (2, 0, 1)
+    assert r["alert_delay_median_s"] == pytest.approx(2.0)
 
 
 def test_wilson_interval_known_values():

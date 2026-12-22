@@ -30,13 +30,13 @@ class RFDetrDetector:
     ) -> None:
         if size not in self.SIZES:
             raise ValueError(f"size must be one of {sorted(self.SIZES)}; XL/2XL use a non-Apache licence")
-        # Both report things that are normal here, on every start.
-        logging.getLogger("rf-detr").setLevel(logging.ERROR)
-        warnings.filterwarnings("ignore", r".*torch\.jit\.script", FutureWarning)
         os.environ.setdefault("HF_HUB_OFFLINE", "1")  # read at import: never ask the internet for a model
+        warnings.filterwarnings("ignore", r".*torch\.jit\.script", FutureWarning)
         import rfdetr
         from rfdetr.assets.model_weights import validate_pretrain_weights
 
+        # It reports things that are normal here, on every start. The import sets a level of its own.
+        logging.getLogger("rf-detr").setLevel(logging.ERROR)
         self.name = f"rfdetr-{size}"
         self.threshold = threshold
         weights = weights_dir / f"rf-detr-{size}.pth"

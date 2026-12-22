@@ -129,12 +129,15 @@ def main() -> None:
     from oculyx.reason.transformers_reasoner import TransformersReasoner
     from oculyx.reason.views import ViewConfig
 
-    camera, result = Camera(), {}
+    env, camera, result = environment(), Camera(), {}
 
     def note(name: str, value) -> None:
         result[name] = value
         print(f"{name:28} {value}", flush=True)
 
+    with Meter() as meter:
+        time.sleep(5)
+    note("computer_before", meter.load)  # what other programs are doing decides whether this is a fair test
     t = time.perf_counter()
     detector = RFDetrDetector(CFG.detector.size, CFG.detector.threshold)
     note("detector_load_s", round(time.perf_counter() - t, 1))
@@ -200,7 +203,7 @@ def main() -> None:
     pipeline = PerceivePipeline(cpu, IoUTracker(), [FallRule()], buffer_s=8.0)
     note("watching_on_processor", camera.watch(pipeline, for_seconds(12)))
 
-    record = {"schema": "oculyx.speed/1", "env": environment(), **result}
+    record = {"schema": "oculyx.speed/1", "env": env, **result}
     args.out.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"record: {args.out}")
 

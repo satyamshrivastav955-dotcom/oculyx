@@ -268,13 +268,13 @@ def main() -> None:
     parser.add_argument("part", choices=["timing", "pictures"])
     parser.add_argument("--only", action="append", default=[], choices=list(PICTURES))
     args = parser.parse_args()
-    clips = filter_clips(load_suite(Path("data/suites/gmdcsa24")), [], ["subject=4"])
+    env, clips = environment(), filter_clips(load_suite(Path("data/suites/gmdcsa24")), [], ["subject=4"])
     system = rule_system()
     part = timing(clips, system) if args.part == "timing" else pictures(clips, system, args.only)
     record = {
         "schema": f"oculyx.robustness-{args.part}/1",
         "suite": "gmdcsa24[!subject=4]",
-        "env": environment(),
+        "env": env,
         **part,
     }
     if not args.only:

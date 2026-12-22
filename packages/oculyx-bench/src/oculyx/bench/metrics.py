@@ -91,56 +91,33 @@ def wilson_interval(k: int, n: int, z: float = 1.96) -> tuple[float, float] | No
     return (max(0.0, centre - half), min(1.0, centre + half))
 
 
-def _summary(tp: int, fp: int, fn: int, delays: list[float], footage_s: float) -> dict:
-    precision, recall = _ratio(tp, tp + fp), _ratio(tp, tp + fn)
-    out = {
-        "tp": tp,
-        "fp": fp,
-        "fn": fn,
-        "precision": precision,
-        "recall": recall,
-        "precision_ci95": wilson_interval(tp, tp + fp),
-        "recall_ci95": wilson_interval(tp, tp + fn),
-        "f1": _f1(precision, recall),
-        "fp_per_camera_day": fp / (footage_s / SECONDS_PER_DAY) if footage_s > 0 else None,
-        "alert_delay_median_s": statistics.median(delays) if delays else None,
-        "alert_delay_p95_s": _percentile(delays, 0.95) if delays else None,
-    }
-    return out
-
-
 def compute_metrics(outcomes: Iterable[ClipOutcome], tolerance_s: float = 2.0) -> dict:
-    """Overall and per-label metrics. `alert_delay_*` is alert time minus event start (media clock)."""
-    totals: dict[str, dict] = {}
-    footage_s = 0.0
-    n_clips = 0
-    for outcome in outcomes:
-        n_clips += 1
-        footage_s += outcome.clip.duration_s
-        matches, fps_, fns = match_clip(outcome.clip.events, outcome.predictions, tolerance_s)
-        for label in {m.event.label for m in matches} | {p.label for p in fps_} | {e.label for e in fns}:
-            t = totals.setdefault(label, {"tp": 0, "fp": 0, "fn": 0, "delays": []})
-            t["tp"] += sum(1 for m in matches if m.event.label == label)
-            t["fp"] += sum(1 for p in fps_ if p.label == label)
-            t["fn"] += sum(1 for e in fns if e.label == label)
-            t["delays"] += [m.delay_s for m in matches if m.event.label == label]
-
-    all_delays = [d for t in totals.values() for d in t["delays"]]
-    overall = _summary(
-        sum(t["tp"] for t in totals.values()),
-        sum(t["fp"] for t in totals.values()),
-        sum(t["fn"] for t in totals.values()),
-        all_delays,
-        footage_s,
-    )
-    per_label = {
-        label: _summary(t["tp"], t["fp"], t["fn"], t["delays"], footage_s)
-        for label, t in sorted(totals.items())
-    }
+    """`alert_delay_*` is alert time minus the start of the fall, on the clip's own clock."""
+    clips = list(outcomes)
+    footage_s = sum(o.clip.duration_s for o in clips)
+    delays: list[float] = []
+    fp = fn = 0
+    for o in clips:
+        matches, false_positives, missed = match_clip(o.clip.events, o.predictions, tolerance_s)
+        delays += [m.delay_s for m in matches]
+        fp, fn = fp + len(false_positives), fn + len(missed)
+    tp = len(delays)
+    precision, recall = _ratio(tp, tp + fp), _ratio(tp, tp + fn)
     return {
         "tolerance_s": tolerance_s,
-        "clips": n_clips,
+        "clips": len(clips),
         "footage_s": footage_s,
-        "overall": overall,
-        "per_label": per_label,
+        "overall": {
+            "tp": tp,
+            "fp": fp,
+            "fn": fn,
+            "precision": precision,
+            "recall": recall,
+            "precision_ci95": wilson_interval(tp, tp + fp),
+            "recall_ci95": wilson_interval(tp, tp + fn),
+            "f1": _f1(precision, recall),
+            "fp_per_camera_day": fp / (footage_s / SECONDS_PER_DAY) if footage_s > 0 else None,
+            "alert_delay_median_s": statistics.median(delays) if delays else None,
+            "alert_delay_p95_s": _percentile(delays, 0.95) if delays else None,
+        },
     }

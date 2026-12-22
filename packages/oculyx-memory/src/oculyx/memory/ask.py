@@ -95,11 +95,11 @@ def ask(store: EventStore, question: str, now: float, judge: Judge | None = None
         notes.append("Oculyx does not recognise who a person is, so this is about anyone it saw.")
     rows, head = kept, _count(len(kept))
     if phrase:
-        rows, how = _search(store, kept, phrase, judge)
+        rows, others, how = _search(store, kept, phrase, judge)
         head = f'{_count(len(rows))} that fit{"s" if len(rows) == 1 else ""} "{phrase}"'
         if not rows:
             rows, head = kept, f'No description fits "{phrase}". Every possible fall'
-        elif others := len(kept) - len(rows):
+        elif others:
             notes.append(f"{_count(others, 'other ')} did not fit, and a search can miss some.")
         notes += how
     if rejected and not wants_rejected:
@@ -129,8 +129,9 @@ def search_words(phrase: str) -> list[str]:
 
 def _search(
     store: EventStore, rows: list[IncidentRow], phrase: str, judge: Judge | None
-) -> tuple[list[IncidentRow], list[str]]:
-    """The incidents whose description fits, best first, and what the reader should know about it."""
+) -> tuple[list[IncidentRow], int, list[str]]:
+    """The incidents whose description fits, best first, how many did not fit, and what the reader should
+    know about it."""
     described = [r for r in rows if r.description]
     newest, notes = described[:SEARCHED], []
     if missing := len(rows) - len(described):
@@ -143,11 +144,13 @@ def _search(
                 "Only these very words were searched for. Other wordings are found as well while the vision "
                 "model is loaded."
             )
-        return sorted((r for r in described if r.id in rank), key=lambda r: rank[r.id]), notes
+        fits = sorted((r for r in described if r.id in rank), key=lambda r: rank[r.id])
+        return fits, len(described) - len(fits), notes
     if len(described) > SEARCHED:
         notes.append(f"Only the {SEARCHED} newest were searched.")
-    fits = [(p, r) for p, r in zip(chances, newest, strict=True) if p >= MATCH_FROM]
-    return [r for _, r in sorted(fits, key=lambda x: -x[0])], notes
+    likely = [(p, r) for p, r in zip(chances, newest, strict=True) if p >= MATCH_FROM]
+    fits = [r for _, r in sorted(likely, key=lambda x: -x[0])]
+    return fits, len(newest) - len(fits), notes
 
 
 def _nothing(

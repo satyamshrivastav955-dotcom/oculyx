@@ -1,6 +1,10 @@
+from pathlib import Path
+
 import pytest
 
 from oculyx.bench import report
+
+REPO = Path(__file__).resolve().parents[3]
 
 B0 = {
     "schema": "oculyx.b0/1",
@@ -39,6 +43,12 @@ def test_up_to_date_block_reports_no_change():
 def test_missing_record_is_an_error():
     with pytest.raises(report.ReportError, match="do not exist"):
         report.update(doc(), {})
+
+
+def test_every_measurement_is_published():
+    text = (REPO / "BENCHMARKS.md").read_text(encoding="utf-8")
+    shown = {m["name"] for m in report.BLOCK.finditer(text)}
+    assert shown == set(report.load_records(REPO / "bench" / "records"))
 
 
 def test_unknown_schema_is_an_error():

@@ -10,7 +10,7 @@ from oculyx.bench import gate, synthetic
 from oculyx.bench.cli import main
 from oculyx.bench.runner import run_suite
 from oculyx.bench.schema import load_suite
-from oculyx.bench.systems import NullSystem, ToyEventBaseline
+from oculyx.bench.systems import NullSystem, ToyFallBaseline
 
 REPO = Path(__file__).resolve().parents[3]
 BASELINE = REPO / "bench" / "baselines" / "synthetic__toy-bgsub.json"
@@ -48,7 +48,7 @@ def test_null_system_finds_nothing(suite):
 
 
 def test_toy_baseline_runs_and_is_gated(suite):
-    r = run_suite("synthetic", suite, ToyEventBaseline())
+    r = run_suite("synthetic", suite, ToyFallBaseline())
     assert r["metrics"]["clips"] == len(suite)
     assert gate.check(r, BASELINE) == [], json.dumps(r["metrics"]["overall"], indent=1)
 

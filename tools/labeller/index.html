@@ -44,22 +44,20 @@
     <p>
       <kbd>Space</kbd> play/pause &middot; <kbd>,</kbd>/<kbd>.</kbd> step one frame &middot;
       <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> 1 s &middot; <kbd>i</kbd> mark start &middot; <kbd>o</kbd> mark end &middot;
-      <kbd>Enter</kbd> add event &middot; <kbd>1</kbd>-<kbd>4</kbd> pick label
+      <kbd>Enter</kbd> add fall
     </p>
     <div class="row">
-      <div><label for="label">Label</label>
-        <select id="label"><option>fall</option><option>fire</option><option>smoke</option><option>intrusion</option></select></div>
       <div><label for="start">Start (s)</label><input id="start" type="number" step="0.01" min="0" style="width:7em"></div>
       <div><label for="end">End (s)</label><input id="end" type="number" step="0.01" min="0" style="width:7em"></div>
       <div style="flex:1"><label for="notes">Notes (no names or faces)</label><input id="notes" style="width:100%"></div>
-      <button id="add" type="button">Add event</button>
+      <button id="add" type="button">Add fall</button>
     </div>
     <p id="msg" class="err" role="alert"></p>
   </section>
 
   <section>
-    <table aria-label="Events"><thead><tr><th>Label</th><th>Start</th><th>End</th><th>Notes</th><th></th></tr></thead><tbody id="rows"></tbody></table>
-    <p class="muted" id="empty">No events. A clip with no events is a valid negative clip.</p>
+    <table aria-label="Falls"><thead><tr><th>Start</th><th>End</th><th>Notes</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    <p class="muted" id="empty">No falls. A clip without one is just as useful: it shows what must not raise an alarm.</p>
     <div class="row">
       <div><label for="lighting">Lighting</label>
         <select id="lighting"><option>day</option><option>evening</option><option>night-ir</option><option>night-lit</option></select></div>
@@ -74,7 +72,6 @@
 <script>
 "use strict";
 const SCHEMA = "oculyx.labels/1";
-const LABELS = ["fall", "fire", "smoke", "intrusion"];
 const $ = (id) => document.getElementById(id);
 const v = $("v");
 let clipName = "";
@@ -98,7 +95,7 @@ function render() {
   body.replaceChildren();
   events.forEach((ev, i) => {
     const tr = document.createElement("tr");
-    for (const text of [ev.label, ev.start_s.toFixed(2), ev.end_s.toFixed(2), ev.notes || ""]) {
+    for (const text of [ev.start_s.toFixed(2), ev.end_s.toFixed(2), ev.notes || ""]) {
       const td = document.createElement("td");
       td.textContent = text;   // textContent, never innerHTML: notes are free text
       tr.appendChild(td);
@@ -106,7 +103,7 @@ function render() {
     const td = document.createElement("td");
     const b = document.createElement("button");
     b.type = "button"; b.textContent = "Remove";
-    b.setAttribute("aria-label", `Remove ${ev.label} event ${i + 1}`);
+    b.setAttribute("aria-label", `Remove fall ${i + 1}`);
     b.addEventListener("click", () => { events.splice(i, 1); render(); });
     td.appendChild(b); tr.appendChild(td); body.appendChild(tr);
   });
@@ -120,7 +117,7 @@ function addEvent() {
   if (!Number.isFinite(start) || !Number.isFinite(end)) return say("Set both start and end.");
   if (start < 0 || end < start) return say("Need 0 <= start <= end.");
   if (Number.isFinite(duration) && end > duration + 1e-6) return say("End is past the end of the clip.");
-  events.push({ label: $("label").value, start_s: round2(start), end_s: round2(end), notes: $("notes").value.trim() });
+  events.push({ label: "fall", start_s: round2(start), end_s: round2(end), notes: $("notes").value.trim() });
   events.sort((a, b) => a.start_s - b.start_s);
   $("start").value = ""; $("end").value = ""; $("notes").value = "";
   render();
@@ -161,8 +158,6 @@ document.addEventListener("keydown", (e) => {
     case "i": $("start").value = round2(v.currentTime); break;
     case "o": $("end").value = round2(v.currentTime); break;
     case "Enter": addEvent(); break;
-    default:
-      if (e.key >= "1" && e.key <= "4") $("label").value = LABELS[Number(e.key) - 1];
   }
 });
 render();

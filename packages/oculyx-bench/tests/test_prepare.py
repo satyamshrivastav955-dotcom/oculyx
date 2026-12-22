@@ -1,0 +1,65 @@
+import json
+import zipfile
+
+import cv2
+import numpy as np
+import pytest
+
+from oculyx.bench.cli import main
+from oculyx.bench.schema import load_suite
+
+HEADER = "path,label,start,end,subject,cam,dataset\n"
+
+
+def video(path, frames=30):
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter.fourcc(*"mp4v"), 10, (64, 48))
+    for i in range(frames):
+        out.write(np.full((48, 64, 3), i, np.uint8))
+    out.release()
+
+
+@pytest.fixture
+def data(tmp_path):
+    labels = tmp_path / "datasets" / "omnifall" / "labels"
+    labels.mkdir(parents=True)
+    rows = "Subject_1/ADL/01,4,0.0,2.0,1,1,GMDCSA24\nSubject_1/Fall/01,0,0.0,1.0,1,1,GMDCSA24\n"
+    rows += "Subject_1/Fall/01,1,1.0,9.5,1,1,GMDCSA24\n"
+    (labels / "GMDCSA24.csv").write_text(HEADER + rows)
+    (tmp_path / "datasets" / "gmdcsa24").mkdir()
+    video(tmp_path / "v.mp4")
+    with zipfile.ZipFile(tmp_path / "datasets" / "gmdcsa24" / "GMDCSA24-v2.0.zip", "w") as z:
+        for name in ("Subject 1/ADL/01.mp4", "Subject 1/Fall/01.mp4", "../../outside.mp4", "LICENSE"):
+            z.write(tmp_path / "v.mp4", f"top/{name}")
+        z.writestr("top/Subject 1/Fall.csv", "File Name,Description\n01.mp4,falls\n")
+    return tmp_path
+
+
+def test_an_archive_becomes_a_suite(data, capsys):
+    assert main(["prepare", "gmdcsa24", "--data", str(data)]) == 0
+    assert "2 clips with 1 falls" in capsys.readouterr().out
+    everyday, fall = load_suite(data / "suites" / "gmdcsa24")
+    assert (everyday.clip_id, fall.clip_id) == ("Subject_1__ADL__01", "Subject_1__Fall__01")
+    assert everyday.events == () and fall.conditions["subject"] == 1
+    assert (fall.events[0].start_s, fall.events[0].end_s) == (1.0, 3.0)  # the video ends before the label
+    files = {p.name for p in data.rglob("*") if p.is_file()}
+    assert "outside.mp4" not in files and "LICENSE" not in files and "Fall.csv" in files
+
+
+def test_preparing_again_keeps_complete_videos_and_repairs_broken_ones(data):
+    main(["prepare", "gmdcsa24", "--data", str(data)])
+    media = data / "suites" / "gmdcsa24" / "media" / "Subject 1"
+    kept, broken = media / "ADL" / "01.mp4", media / "Fall" / "01.mp4"
+    before = kept.stat().st_mtime_ns
+    broken.write_bytes(b"interrupted")
+    assert main(["prepare", "gmdcsa24", "--data", str(data)]) == 0
+    assert kept.stat().st_mtime_ns == before and broken.read_bytes() == kept.read_bytes()
+
+
+def test_missing_videos_are_reported_with_the_command_that_gets_them(data, capsys):
+    (data / "datasets" / "omnifall" / "labels" / "caucafall.csv").write_text(
+        HEADER + "adl/HopS1,9,0,9,1,1,caucafall\n"
+    )
+    assert main(["prepare", "caucafall", "--data", str(data)]) == 1
+    error = capsys.readouterr().err
+    assert "HopS1.avi" in error and "fetch caucafall/" in error
+    assert json.dumps(list((data / "suites").glob("*"))) == "[]"

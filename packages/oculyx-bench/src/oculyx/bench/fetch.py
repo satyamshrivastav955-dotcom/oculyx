@@ -27,10 +27,12 @@ ALLOWED_HOST_SUFFIXES = (
     "githubusercontent.com",
     "zenodo.org",
     "data.mendeley.com",
+    "prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com",  # where Mendeley Data keeps files
     "images.cocodataset.org",
     "storage.googleapis.com",  # RF-DETR official weights (bucket rfdetr/)
 )
 CHUNK = 1024 * 1024
+HEADERS = {"User-Agent": "dataset-fetch/1.0"}  # some hosts refuse Python's own name
 
 
 class FetchError(RuntimeError):
@@ -144,7 +146,7 @@ def fetch(item: Item, data_dir: Path) -> Path:
             while chunk := fh.read(CHUNK):
                 digest.update(chunk)
 
-    request = urllib.request.Request(item.url)  # noqa: S310 - host checked by load_items
+    request = urllib.request.Request(item.url, headers=HEADERS)  # noqa: S310 - host checked by load_items
     if have:
         request.add_header("Range", f"bytes={have}-")
     opener = urllib.request.build_opener(_AllowlistedRedirects)

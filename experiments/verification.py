@@ -38,7 +38,7 @@ from oculyx.perceive.tracking import IoUTracker
 from oculyx.reason.prompts import PROMPT_VERSION
 from oculyx.reason.views import ViewConfig
 
-PRE_S, POST_S, TOLERANCE_S = 1.5, 0.5, 2.0
+TOLERANCE_S = 2.0
 FAR = 0.4
 MOMENT_FIELDS = ("clip", "fall", "picked", "start", "detect")
 
@@ -112,7 +112,7 @@ def moments(clips, system) -> list[dict]:
         else:
             start, low = most_fall_like(rows)
             detect, picked = low + 0.8, "steepest descent"  # the rule also waits 0.8 s for stillness
-        lo, hi = start - PRE_S, detect + POST_S
+        lo, hi = EventCandidate(clip.camera_id, EventKind.FALL, start, detect, 1.0).clip_span
         out.append(
             {
                 "clip": clip.clip_id,
@@ -208,7 +208,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=Path("bench/records/verification-dev.json"))
     parser.add_argument("--summary", action="store_true", help="only rebuild the record from cached answers")
     args = parser.parse_args()
-    system = rule_system()
+    env, system = environment(), rule_system()
     clips = filter_clips(load_suite(Path("data/suites/gmdcsa24")), [], ["subject=4"])
     chosen = moments(clips, system)
     cache = Path("data/cache/verification") / PROMPT_VERSION
@@ -267,7 +267,7 @@ def main() -> None:
         "schema": "oculyx.verification/1",
         "suite": "gmdcsa24[!subject=4]",
         "prompt": PROMPT_VERSION,
-        "env": environment(),
+        "env": env,
         "libraries": {n: version(n) for n in ("torch", "transformers", "bitsandbytes")},
         "far_scale": FAR,
         "moments": [

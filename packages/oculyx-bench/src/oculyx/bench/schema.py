@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 LABEL_SCHEMA = "oculyx.labels/1"
-LABELS = ("fall", "fire", "smoke", "intrusion")
+LABELS = ("fall",)
 
 
 @dataclass(frozen=True)

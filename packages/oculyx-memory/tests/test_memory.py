@@ -175,6 +175,7 @@ def test_search_by_meaning_inside_the_asked_time(store):
     fall(store, camera(store, NOW - 90_000), "yesterday", 600, text="A man falls out of bed.")
     fall(store, sid, "sofa", 600, text="A man slides off the sofa.")
     fall(store, sid, "bed", 900, text="A woman falls beside the bed.")
+    fall(store, sid, "door", 1000, text="A man trips at the door.")
     fall(store, sid, "unread", 1200, Verification.PENDING)
     asked = []
 
@@ -183,10 +184,12 @@ def test_search_by_meaning_inside_the_asked_time(store):
         return [0.6 if "bed" in t else 0.9 if "sofa" in t else 0.1 for t in texts]
 
     a = ask(store, "Did anyone fall near the furniture in the last hour?", NOW, judge)
-    assert asked == [("furniture", ["A woman falls beside the bed.", "A man slides off the sofa."])]
+    in_that_time = ["A man trips at the door.", "A woman falls beside the bed.", "A man slides off the sofa."]
+    assert asked == [("furniture", in_that_time)]
     assert [r.id for r in a.incidents] == ["sofa", "bed"]  # best first
     assert '2 possible falls that fit "furniture" (the last hour)' in a.text
-    assert "1 other possible fall did not fit" in a.text and "without a description" in a.text
+    assert "1 other possible fall did not fit" in a.text
+    assert "1 possible fall without a description could not be searched" in a.text
     assert "very words" not in a.text
 
 

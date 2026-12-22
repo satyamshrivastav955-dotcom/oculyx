@@ -44,9 +44,12 @@ class TransformersReasoner:
         vram_fraction: float = 0.9,
     ) -> None:
         os.environ.setdefault("HF_HUB_OFFLINE", "1")  # read at import: never ask the internet for a model
+        logging.getLogger("torch.utils.flop_counter").setLevel(logging.ERROR)  # no "triton" is normal
         import torch
         from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
+        from transformers.utils.logging import disable_progress_bar
 
+        disable_progress_bar()
         if not torch.cuda.is_available():
             raise RuntimeError("the vision model needs an NVIDIA GPU")
         self.view = view or ViewConfig()

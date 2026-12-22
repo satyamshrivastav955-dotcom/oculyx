@@ -11,16 +11,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from oculyx.bench import fetch as fetch_mod
-from oculyx.bench import gate, omnifall, pin_hf, report, synthetic
+from oculyx.bench import gate, pin_hf, report, synthetic
+from oculyx.bench import prepare as prepare_mod
 from oculyx.bench.runner import run_suite, write_results
 from oculyx.bench.schema import ClipRecord, LabelError, load_suite
-from oculyx.bench.systems import NullSystem, System, ToyEventBaseline
+from oculyx.bench.systems import NullSystem, System, ToyFallBaseline
 from oculyx.core.config import OculyxConfig
 
 if TYPE_CHECKING:
     from oculyx.perceive.bench_system import PerceiveFallSystem
 
-SYSTEMS: dict[str, Callable[[], System]] = {"null": NullSystem, "toy-bgsub": ToyEventBaseline}
+SYSTEMS: dict[str, Callable[[], System]] = {"null": NullSystem, "toy-bgsub": ToyFallBaseline}
 
 
 def settings_from(overrides: list[str]) -> OculyxConfig:
@@ -180,15 +181,16 @@ def cmd_pin_hf(args: Namespace) -> int:
     return 0
 
 
-def cmd_import_omnifall(args: Namespace) -> int:
-    old, _, new = args.path_replace.partition("=")
-    result = omnifall.import_dataset(
-        args.labels, args.dataset, args.media, args.out, (old, new), args.camera_prefix
-    )
-    print(f"{result['clips']} clips written, {result['falls']} fall events, {len(result['missing'])} missing")
-    for m in result["missing"][:5]:
-        print(f"  missing: {m}", file=sys.stderr)
-    return 1 if result["missing"] else 0
+def cmd_prepare(args: Namespace) -> int:
+    try:
+        clips, falls = prepare_mod.prepare(args.dataset, args.data)
+    except (OSError, prepare_mod.PrepareError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        hint = f"oculyx-bench fetch {args.dataset}/ simplexsigil2/omnifall/ --yes"
+        print(f"The files come from: {hint}", file=sys.stderr)
+        return 1
+    print(f"{clips} clips with {falls} falls in {args.data / 'suites' / args.dataset}")
+    return 0
 
 
 def cmd_report(args: Namespace) -> int:
@@ -281,14 +283,10 @@ def main(argv: list[str] | None = None) -> int:
     pin.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     pin.set_defaults(func=cmd_pin_hf)
 
-    imp = sub.add_parser("import-omnifall", help="join OmniFall labels with the original videos")
-    imp.add_argument("--dataset", required=True, help="OmniFall dataset column, e.g. GMDCSA24")
-    imp.add_argument("--labels", type=Path, required=True)
-    imp.add_argument("--media", type=Path, required=True, help="root holding <path>.mp4")
-    imp.add_argument("--out", type=Path, required=True)
-    imp.add_argument("--path-replace", default="", help="OLD=NEW applied to OmniFall paths")
-    imp.add_argument("--camera-prefix")
-    imp.set_defaults(func=cmd_import_omnifall)
+    pre = sub.add_parser("prepare", help="turn a downloaded dataset into a suite for `run`")
+    pre.add_argument("dataset", choices=list(prepare_mod.SOURCES))
+    pre.add_argument("--data", type=Path, default=DEFAULT_DATA)
+    pre.set_defaults(func=cmd_prepare)
 
     rep = sub.add_parser("report", help="regenerate BENCHMARKS.md tables from bench/records")
     rep.add_argument("--records", type=Path, default=Path("bench/records"))
