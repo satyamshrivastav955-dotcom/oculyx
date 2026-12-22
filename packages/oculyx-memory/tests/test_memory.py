@@ -1,9 +1,10 @@
 import datetime as dt
 import os
+from pathlib import Path
 
 import pytest
 
-from oculyx.memory.ask import ask
+from oculyx.memory.ask import ask, search_phrase
 from oculyx.memory.store import EventStore, Verification
 
 NOW = dt.datetime(2026, 12, 24, 15, 0).timestamp()
@@ -40,15 +41,31 @@ def test_unwatched_time_is_reported_as_unknown(store):
 
 def test_watched_but_no_falls_mentions_possible_misses(store):
     camera(store)
-    text = ask(store, "Did anyone fall recently?", NOW).text
-    assert "No falls were recorded" in text and "missed" in text
+    text = ask(store, "Did anyone fall in the last hour?", NOW).text
+    assert "No falls were recorded" in text and "missed" in text and "watched for only" not in text
+
+
+def test_a_gap_never_passes_for_good_news(store):
+    camera(store, NOW - 7200, 1800)
+    camera(store, NOW - 3600, 3600)
+    text = ask(store, "Did anyone fall in the last 3 hours?", NOW).text
+    assert "No falls were recorded" in text and "only 1 h 30 min of these 3 h 0 min" in text
+    fall(store, 2, "abc", 600)
+    text = ask(store, "Did anyone fall in the last 3 hours?", NOW).text
+    assert "1 possible fall (" in text and "only 1 h 30 min of these 3 h 0 min" in text
+
+
+def test_a_recording_is_not_time_spent_watching(store):
+    sid = store.start_session("clip.mp4", False, NOW - 600)
+    store.heartbeat(sid, 300, "complete")
+    assert "watched for only 0.0 seconds" in ask(store, "Did anyone fall today?", NOW).text
 
 
 def test_recent_fall_is_cited(store):
     fall(store, camera(store), "abc", 600)
     a = ask(store, "Did anyone fall recently?", NOW)
     assert [r.id for r in a.incidents] == ["abc"]
-    assert "[abc] 2026-12-24 14:10:00" in a.text and "agreed" in a.text
+    assert "- 2026-12-24 14:10:00: person 1 appeared to fall; the vision model agreed" in a.text
 
 
 def test_how_long_and_recovery(store):
@@ -71,6 +88,18 @@ def test_before_and_after_split_the_timeline(store):
     after = ask(store, "What happened after the person fell?", NOW).text
     assert "came into view" in before and "upright again" not in before
     assert "upright again" in after and "came into view" not in after
+    # "Before 14:00" and "next to" are about the time and the place, not about what else happened.
+    assert ask(store, "What happened before 14:00?", NOW).incidents == []
+    assert "Recorded after" not in ask(store, "Did anyone fall next to the bed?", NOW).text
+
+
+def test_the_latest_fall(store):
+    sid = camera(store)
+    fall(store, sid, "early", 600)
+    fall(store, sid, "late", 1800)
+    for q in ("When was the last fall?", "show the most recent one", "how long ago was the latest fall"):
+        a = ask(store, q, NOW)
+        assert [r.id for r in a.incidents] == ["late"] and "most recent of 2" in a.text
 
 
 def test_clock_time_selects_the_incident(store):
@@ -94,8 +123,9 @@ def test_file_times_are_video_positions(store):
 def test_rejected_falls_are_hidden_but_disclosed(store):
     fall(store, camera(store), "abc", 600, Verification.REJECTED)
     a = ask(store, "Did anyone fall today?", NOW)
-    assert not a.incidents and "1 possible fall(s) were dismissed" in a.text
-    assert ask(store, "show rejected falls", NOW).incidents[0].id == "abc"
+    assert not a.incidents and "1 possible fall was dismissed" in a.text
+    for q in ("show rejected falls", "any false alarms?", "show what was not a fall today"):
+        assert [r.id for r in ask(store, q, NOW).incidents] == ["abc"]
 
 
 def test_a_persons_review_outranks_the_model(store):
@@ -114,7 +144,64 @@ def test_description_search_is_stemmed_and_not_fts_syntax(store):
     fall(store, sid, "stairs", 900, text="A woman slips on the stairs.")
     assert [r.id for r in ask(store, "find chairs", NOW).incidents] == ["chair"]
     assert store.search('chair" OR (') and store.search("***") == []
-    assert "No recorded incident description mentions kitchen" in ask(store, "find kitchen", NOW).text
+    a = ask(store, "did anyone fall in the kitchen?", NOW)
+    assert 'No description fits "kitchen"' in a.text  # not "no": a description can leave the place out
+    assert [r.id for r in a.incidents] == ["stairs", "chair"] and "Only these very words" in a.text
+
+
+@pytest.mark.parametrize(
+    ("question", "phrase"),
+    [
+        ("Did anyone fall?", ""),
+        ("How many times did someone fall?", ""),
+        ("What happened?", ""),
+        ("is there anything I should know about", ""),
+        ("Did anyone fall near the bed?", "bed"),
+        ("was somebody on the mattress when it happened", "mattress"),
+        ("Show me when someone was drinking water", "drinking water"),
+        ("did they fall while getting out of bed", "getting out of bed"),
+        ("find the person who landed on their back", "landed on their back"),
+        ("did anyone fall backward yesterday", "fall backward yesterday"),
+        ("what's the matter", "matter"),
+        ("anyone watching TV", "watching tv"),
+    ],
+)
+def test_what_a_question_looks_for(question, phrase):
+    assert search_phrase(question) == phrase
+
+
+def test_search_by_meaning_inside_the_asked_time(store):
+    sid = camera(store)
+    fall(store, camera(store, NOW - 90_000), "yesterday", 600, text="A man falls out of bed.")
+    fall(store, sid, "sofa", 600, text="A man slides off the sofa.")
+    fall(store, sid, "bed", 900, text="A woman falls beside the bed.")
+    fall(store, sid, "unread", 1200, Verification.PENDING)
+    asked = []
+
+    def judge(phrase, texts):
+        asked.append((phrase, texts))
+        return [0.6 if "bed" in t else 0.9 if "sofa" in t else 0.1 for t in texts]
+
+    a = ask(store, "Did anyone fall near the furniture in the last hour?", NOW, judge)
+    assert asked == [("furniture", ["A woman falls beside the bed.", "A man slides off the sofa."])]
+    assert [r.id for r in a.incidents] == ["sofa", "bed"]  # best first
+    assert '2 possible falls that fit "furniture" (the last hour)' in a.text
+    assert "1 other possible fall did not fit" in a.text and "without a description" in a.text
+    assert "very words" not in a.text
+
+
+def test_without_a_judgement_the_words_decide(store):
+    fall(store, camera(store), "chair", 600)
+    a = ask(store, "falls near the chairs", NOW, lambda phrase, texts: None)
+    assert [r.id for r in a.incidents] == ["chair"] and "Only these very words" in a.text
+
+
+def test_nobody_is_recognised(store):
+    fall(store, camera(store), "abc", 600)
+    for q in ("Did mum fall today?", "Did Anna fall today?", "is my grandfather ok"):
+        a = ask(store, q, NOW)
+        assert [r.id for r in a.incidents] == ["abc"] and "No description" not in a.text
+    assert "does not recognise who" in ask(store, "Did Anna fall?", NOW).text
 
 
 def test_restart_keeps_the_incident_and_marks_the_lost_verdict(tmp_path):
@@ -141,6 +228,28 @@ def test_purge_removes_old_rows_and_files_only(store, tmp_path):
     assert not (tmp_path / "old.jpg").exists() and (tmp_path / "new.jpg").exists()
     assert [r.id for r in store.search("chair")] == ["new"]
     assert [s.id for s in store.sessions()] == [new]
+
+
+def test_purge_also_removes_old_copies_and_is_not_stopped_by_one_open_file(store, tmp_path, monkeypatch):
+    sid = camera(store, NOW - 40 * 86400)
+    for n in ("open", "shut"):
+        fall(store, sid, n, 5)
+        (tmp_path / f"{n}.jpg").write_bytes(b"x")
+        store.set_evidence(n, f"{n}.jpg", None)
+    for n, age in (("e.db.v1.bak", 40), ("e.db.v2.bak", 5)):
+        (tmp_path / n).write_bytes(b"x")
+        os.utime(tmp_path / n, (NOW - age * 86400,) * 2)
+    unlink = Path.unlink
+
+    def busy(path, missing_ok=False):
+        if path.name == "open.jpg":
+            raise PermissionError("in use by another program")
+        unlink(path, missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", busy)
+    assert store.purge(NOW - 30 * 86400, tmp_path) == 1
+    assert [r.id for r in store.incidents()] == ["open"]  # kept with its file, for the next try
+    assert [p.name for p in tmp_path.glob("*.bak")] == ["e.db.v2.bak"]
 
 
 def test_purge_reaches_into_a_session_that_is_still_running(store, tmp_path):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import warnings
 from pathlib import Path
 
@@ -32,15 +33,20 @@ class RFDetrDetector:
         # Both report things that are normal here, on every start.
         logging.getLogger("rf-detr").setLevel(logging.ERROR)
         warnings.filterwarnings("ignore", r".*torch\.jit\.script", FutureWarning)
+        os.environ.setdefault("HF_HUB_OFFLINE", "1")  # read at import: never ask the internet for a model
         import rfdetr
+        from rfdetr.assets.model_weights import validate_pretrain_weights
 
         self.name = f"rfdetr-{size}"
         self.threshold = threshold
         weights = weights_dir / f"rf-detr-{size}.pth"
+        get = f"run `oculyx-bench fetch rfdetr/{size} --yes` (verified download)"
         if not weights.exists():
-            raise FileNotFoundError(
-                f"{weights} missing; run `oculyx-bench fetch rfdetr/{size} --yes` (verified download)"
-            )
+            raise FileNotFoundError(f"{weights} is missing; {get}")
+        try:
+            validate_pretrain_weights(str(weights), strict=True)
+        except ValueError as exc:  # rfdetr would download a file that it cannot read again, by itself
+            raise FileNotFoundError(f"{weights} is damaged; {get}") from exc
         chosen = {} if device == "auto" else {"device": device}
         self._model = getattr(rfdetr, self.SIZES[size])(pretrain_weights=str(weights), **chosen)
         if optimize:

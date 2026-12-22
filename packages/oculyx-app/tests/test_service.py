@@ -111,6 +111,22 @@ def test_a_vision_model_that_cannot_be_loaded_does_not_stop_watching(make, store
     assert [x.status for x in store.sessions()] == ["complete"]
 
 
+def test_a_question_uses_the_vision_model_only_if_it_is_loaded(make, tmp_path):
+    class Searches(Nobody):
+        def matches(self, question, texts):
+            if question == "broken":
+                raise RuntimeError("cuda out of memory")
+            return [float(question in t) for t in texts]
+
+    s = make(reasoner=Searches)
+    assert s.matches("chair", ["a chair"]) is None and s.status()["vision"] == "not loaded"
+    s.start(clip(tmp_path / "a.mp4"), vlm=True)
+    assert wait_idle(s, 20)
+    assert s.matches("chair", ["a chair", "a bed"]) == [1.0, 0.0]
+    assert s.matches("broken", ["a chair"]) is None  # the store's own word search answers instead
+    assert make().matches("chair", ["a chair"]) is None
+
+
 def test_a_computer_that_is_too_slow_says_so(make, tmp_path, monkeypatch):
     monkeypatch.setattr(service_module, "SLOW_S", 0.0)
     monkeypatch.setattr(service_module, "NUMBERS_EVERY_S", 0.1)

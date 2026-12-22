@@ -191,6 +191,19 @@ def test_cli_errors_are_messages(tmp_path, capsys):
     assert "dashboard only" in capsys.readouterr().out
 
 
+def test_cli_answers_with_the_saved_files(tmp_path, capsys):
+    cfg = tmp_path / "c.toml"
+    cfg.write_text(f"[storage]\ndata_dir = '{tmp_path.as_posix()}'\n", encoding="utf-8")
+    store = EventStore(tmp_path / "events" / "oculyx.db")
+    go(store, tmp_path / "events", Reasoner)
+    (r,) = store.incidents()
+    store.close()
+    assert main(["--config", str(cfg), "ask", "did", "anyone", "fall", "near", "a", "door?"]) == 0
+    out = capsys.readouterr().out
+    assert 'No description fits "door"' in out and "in test.mp4: person 1 appeared to fall" in out
+    assert out.count(str(tmp_path / "events" / "evidence")) == 2 and r.keyframe in out and r.clip in out
+
+
 def test_cli_never_prints_a_token_from_a_bad_settings_file(tmp_path, capsys):
     cfg = tmp_path / "c.toml"
     cfg.write_text("[api]\nhost = '0.0.0.0'\naccess_token = 'short-secret'\n", encoding="utf-8")

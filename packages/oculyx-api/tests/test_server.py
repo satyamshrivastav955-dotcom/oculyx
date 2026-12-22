@@ -31,6 +31,9 @@ class Control:
     def live_jpeg(self):
         return self.jpeg
 
+    def matches(self, question, texts):
+        return [0.9 if question == "stairs" else 0.1 for _ in texts]
+
 
 class World:
     def __init__(self, tmp_path):
@@ -86,6 +89,9 @@ def test_review_and_ask(world):
     c = world.client()
     asked = c.post("/api/ask", json={"question": "did anyone fall?"}, headers=H).json()
     assert [r["id"] for r in asked["incidents"]] == ["abc"]
+    for place, answer in (("stairs", '1 possible fall that fits "stairs"'), ("door", "No description fits")):
+        asked = c.post("/api/ask", json={"question": f"did anyone fall near the {place}?"}, headers=H).json()
+        assert answer in asked["text"]
     assert c.put("/api/incidents/abc/review", json={"review": "maybe"}, headers=H).status_code == 422
     assert c.put("/api/incidents/abc/review", json={"review": "false_alarm"}, headers=H).json()["dismissed"]
     assert "dismissed" in c.post("/api/ask", json={"question": "did anyone fall?"}, headers=H).json()["text"]

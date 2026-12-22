@@ -1,7 +1,7 @@
 [project]
 name = "oculyx-core"
 version = "0.0.1"
-description = "Oculyx core: hardware detection, tiering and configuration."
+description = "Oculyx core: settings, shared types, logging and hardware detection."
 requires-python = ">=3.11"
 license = "Apache-2.0"
 dependencies = ["pydantic>=2.7", "psutil>=6", "numpy>=1.26"]

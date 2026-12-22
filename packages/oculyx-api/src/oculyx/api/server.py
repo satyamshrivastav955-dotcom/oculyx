@@ -14,7 +14,7 @@ import hashlib
 import hmac
 import time
 from collections import deque
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, Any, Protocol
@@ -42,8 +42,9 @@ from oculyx.api.models import (
 )
 from oculyx.core.config import ApiConfig, is_loopback
 from oculyx.core.types import Severity
-from oculyx.memory.ask import CONTEXT_S, ask, stamp
+from oculyx.memory.ask import CONTEXT_S, ask
 from oculyx.memory.store import AlertRow, EventStore, IncidentRow, Verification
+from oculyx.memory.when import stamp
 
 COOKIE = "oculyx_session"
 STATIC = Path(__file__).parent / "static"
@@ -75,6 +76,8 @@ class MonitorControl(Protocol):
     def status(self) -> dict[str, Any]: ...
 
     def live_jpeg(self) -> bytes | None: ...
+
+    def matches(self, question: str, texts: Sequence[str]) -> list[float] | None: ...
 
 
 def create_app(
@@ -254,8 +257,11 @@ def create_app(
 
     @app.post("/api/ask")
     def question(body: AskRequest) -> Answer:
-        """Answer a question from saved incidents. No language model is involved."""
-        answer = ask(store, body.question, now())
+        """Answer a question from saved incidents: "Did anyone fall near the bed last night?"
+
+        The answer lists what was recorded and is not written by a language model. The vision model, while
+        it is loaded, only decides which descriptions fit the question."""
+        answer = ask(store, body.question, now(), monitor.matches)
         return Answer(text=answer.text, incidents=[as_incident(r) for r in answer.incidents])
 
     # ---- alerts

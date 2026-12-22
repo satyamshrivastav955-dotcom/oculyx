@@ -3,12 +3,17 @@
 A check has two steps. `assess` asks one yes/no question and reads the model's probability of "yes" from
 its first output token, so the verdict costs a single forward pass. `describe` continues the same
 conversation from the cached context, so the video is not processed a second time.
+
+`matches` is for searching: it asks the same kind of yes/no question about saved descriptions. It works in
+batches and lets go of the model after each, so a possible fall waits for one batch at most.
 """
 
 from __future__ import annotations
 
 import gc
 import logging
+import os
+import threading
 import time
 from collections.abc import Sequence
 from pathlib import Path
@@ -17,11 +22,12 @@ from typing import Any
 import numpy as np
 
 from oculyx.core.types import Assessment, EventCandidate, Frame
-from oculyx.reason.prompts import CLOSE_UP, CONFIRM, DESCRIBE, PROMPT_VERSION
+from oculyx.reason.prompts import CLOSE_UP, CONFIRM, DESCRIBE, MATCH, PROMPT_VERSION
 from oculyx.reason.views import ViewConfig, build
 
 log = logging.getLogger(__name__)
 ANSWERED = 0.5  # below this much probability on yes and no together, the model did not answer
+BATCH = 32  # descriptions judged at once, about half a second
 
 
 def reasoner_name(precision: str, view: ViewConfig) -> str:
@@ -37,6 +43,7 @@ class TransformersReasoner:
         view: ViewConfig | None = None,
         vram_fraction: float = 0.9,
     ) -> None:
+        os.environ.setdefault("HF_HUB_OFFLINE", "1")  # read at import: never ask the internet for a model
         import torch
         from transformers import AutoProcessor, Qwen3VLForConditionalGeneration
 
@@ -60,6 +67,7 @@ class TransformersReasoner:
         self._model.eval()
         self._yes, self._no = self._answer_ids("yes"), self._answer_ids("no")
         self._context: tuple[Sequence[Frame], list[dict], Any, Any] | None = None
+        self._busy = threading.Lock()  # one call at a time: watching and searching share the model
 
     def _answer_ids(self, word: str) -> list[int]:
         encode = self._processor.tokenizer.encode
@@ -117,10 +125,11 @@ class TransformersReasoner:
 
     def assess(self, candidate: EventCandidate, clip: Sequence[Frame]) -> Assessment:
         start = time.perf_counter()
-        self._context = None
         try:
             videos = build(clip, candidate.evidence.get("region"), self.view)
-            p, visual = self.yes_probability(clip, videos, CONFIRM[candidate.kind])
+            with self._busy:
+                self._context = None
+                p, visual = self.yes_probability(clip, videos, CONFIRM[candidate.kind])
         except self._torch.cuda.OutOfMemoryError:
             self._free()
             return Assessment(None, self.name, note="not enough GPU memory for the vision model")
@@ -133,7 +142,7 @@ class TransformersReasoner:
         )
 
     def describe(self, clip: Sequence[Frame], max_new_tokens: int = 60) -> str:
-        """One sentence about the clip that was just assessed. Empty if there is nothing to continue."""
+        """What happened in the clip that was just assessed. Empty if there is nothing to continue."""
         context, self._context = self._context, None
         if context is None or context[0] is not clip:
             return ""
@@ -144,7 +153,7 @@ class TransformersReasoner:
         new = self._processor.tokenizer(rest, add_special_tokens=False, return_tensors="pt")["input_ids"]
         ids = self._torch.cat([seen, new.to(seen.device)], dim=1)
         try:
-            with self._torch.inference_mode():
+            with self._busy, self._torch.inference_mode():
                 out = self._model.generate(
                     input_ids=ids,
                     attention_mask=self._torch.ones_like(ids),
@@ -156,7 +165,24 @@ class TransformersReasoner:
             self._free()
             return ""
         text: str = self._processor.batch_decode(out[:, ids.shape[1] :], skip_special_tokens=True)[0]
-        return text.strip()
+        return whole_sentences(text)
+
+    def matches(self, question: str, texts: Sequence[str]) -> list[float]:
+        """For each description, the model's probability that it is what `question` looks for."""
+        out: list[float] = []
+        for i in range(0, len(texts), BATCH):
+            asked = [MATCH.format(text=t, question=question) for t in texts[i : i + BATCH]]
+            turns = [[{"role": "user", "content": [{"type": "text", "text": a}]}] for a in asked]
+            inputs = self._processor.tokenizer(
+                [self._render(t) for t in turns], padding=True, padding_side="left", return_tensors="pt"
+            ).to("cuda:0")
+            with self._busy, self._torch.inference_mode():
+                logits = self._model(**inputs, use_cache=False, logits_to_keep=1).logits[:, -1]
+            time.sleep(0.005)  # whoever waits for the model goes first
+            probs = logits.float().softmax(-1)
+            yes, no = probs[:, self._yes].sum(-1), probs[:, self._no].sum(-1)
+            out += (yes / (yes + no)).tolist()
+        return out
 
     def _free(self) -> None:
         self._context = None
@@ -164,5 +190,13 @@ class TransformersReasoner:
         self._torch.cuda.empty_cache()
 
     def close(self) -> None:
-        self._model = None
+        with self._busy:
+            self._model = None
         self._free()  # the model holds reference cycles, which keep its GPU memory
+
+
+def whole_sentences(text: str) -> str:
+    """Without the sentence that the length limit cut off, if there is a whole one before it."""
+    text = text.strip()
+    end = max(text.rfind(mark) for mark in ".!?")
+    return text[: end + 1] or text

@@ -30,7 +30,6 @@ from oculyx.perceive.source import CameraSource, FileSource, SourceError
 
 log = logging.getLogger(__name__)
 
-PRE_S, POST_S = 1.5, 0.5  # clip around a candidate; the same window the benchmark measured
 BUFFER_S = 8.0
 HEARTBEAT_S = 5.0
 QUEUE_SIZE = 4
@@ -241,9 +240,8 @@ def monitor(
         notify(f"{o.ts:8.1f}s  {o.text}")
 
     def send(inc: Incident) -> None:
-        c = inc.candidate
-        clip = pipeline.recent_frames(c.ts_start - PRE_S, c.ts_detect + POST_S)
-        worker.submit(_Job(inc.incident_id, c, clip), wait=not source.live)
+        clip = pipeline.recent_frames(*inc.candidate.clip_span)
+        worker.submit(_Job(inc.incident_id, inc.candidate, clip), wait=not source.live)
 
     try:
         for frame in chain([first], frames):
@@ -272,7 +270,7 @@ def monitor(
             for inc in update.changed:
                 store.set_outcome(inc.incident_id, inc.outcome, inc.outcome_ts, inc.last_seen_ts)
             # Let the clip run slightly past the trigger before cutting it from the buffer.
-            for inc in [i for i in waiting if frame.ts >= i.candidate.ts_detect + POST_S]:
+            for inc in [i for i in waiting if frame.ts >= i.candidate.clip_span[1]]:
                 waiting.remove(inc)
                 send(inc)
             if frame.ts - beat >= HEARTBEAT_S:

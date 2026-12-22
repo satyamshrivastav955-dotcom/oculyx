@@ -14,6 +14,7 @@ import enum
 import re
 import sqlite3
 import threading
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -147,6 +148,7 @@ class EventStore:
 
     def __init__(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
+        self._path = path
         self._lock = threading.RLock()
         self._db = sqlite3.connect(path, check_same_thread=False, timeout=10)
         self._db.row_factory = sqlite3.Row
@@ -328,10 +330,12 @@ class EventStore:
 
     def purge(self, before: float, evidence_root: Path) -> int:
         """Retention: forget everything older than `before`, also from a session that is still running.
-        Returns how many incidents were deleted."""
-        old = self.incidents(wall=(0.0, before), limit=-1)
-        for r in old:
-            self.delete_incident(r.id, evidence_root)
+        A file that another program has open is left for the next time. Returns how many incidents were
+        deleted."""
+        deleted = 0
+        for r in self.incidents(wall=(0.0, before), limit=-1):
+            with suppress(OSError):
+                deleted += self.delete_incident(r.id, evidence_root)
         with self._lock, self._db:
             self._db.execute(
                 "DELETE FROM observations WHERE ts <"
@@ -339,14 +343,18 @@ class EventStore:
                 (before,),
             )
             self._db.execute(
-                "DELETE FROM sessions WHERE status!='running' AND started + watched_s < ?", (before,)
+                "DELETE FROM sessions WHERE status!='running' AND started + watched_s < ?"
+                " AND id NOT IN (SELECT session_id FROM incidents)",
+                (before,),
             )
             self._db.execute("DELETE FROM alerts WHERE incident_id IS NULL AND created < ?", (before,))
-        # A crash can leave a picture that no row mentions.
-        for path in evidence_root.glob("*") if evidence_root.is_dir() else ():
-            if _EVIDENCE_NAME.fullmatch(path.name) and path.stat().st_mtime < before:
-                path.unlink(missing_ok=True)
-        return len(old)
+        # A crash can leave a picture that no row mentions, and an upgrade leaves a copy of the old store.
+        leftovers = [p for p in evidence_root.glob("*") if _EVIDENCE_NAME.fullmatch(p.name)]
+        for path in [*leftovers, *self._path.parent.glob(f"{self._path.name}.v*.bak")]:
+            with suppress(OSError):
+                if path.stat().st_mtime < before:
+                    path.unlink()
+        return deleted
 
     # ---- reading
 
@@ -387,13 +395,14 @@ class EventStore:
         ts: tuple[float, float] | None = None,
         limit: int = 200,
     ) -> list[IncidentRow]:
-        """Incidents whose description contains any of the words (stemmed), newest first."""
+        """Incidents whose description contains any of the words (stemmed), best match first."""
         words = re.findall(r"\w+", text.lower())
         if not words:
             return []
         query = " OR ".join(f'"{w}"' for w in words)  # quoted: user text is never FTS syntax
-        cond = "id IN (SELECT incident_id FROM incident_text WHERE incident_text MATCH ?)"
-        return self._incidents(cond, [query], session_id, wall, ts, limit)
+        hits = "(SELECT incident_id AS hit, rank FROM incident_text WHERE incident_text MATCH ?)"
+        joined = f"incidents JOIN {hits} ON hit = id"
+        return self._incidents("1=1", [query], session_id, wall, ts, limit, joined, "rank, wall DESC")
 
     def _incidents(
         self,
@@ -403,6 +412,8 @@ class EventStore:
         wall: tuple[float, float] | None,
         ts: tuple[float, float] | None,
         limit: int,
+        table: str = "incidents",
+        order: str = "wall DESC",
     ) -> list[IncidentRow]:
         conds, args = [cond], list(args)
         if session_id is not None:
@@ -412,7 +423,8 @@ class EventStore:
             if span is not None:
                 conds.append(f"{column} BETWEEN ? AND ?")
                 args += span
-        sql = f"SELECT * FROM incidents WHERE {' AND '.join(conds)} ORDER BY wall DESC, id LIMIT ?"  # noqa: S608
+        where = " AND ".join(conds)
+        sql = f"SELECT incidents.* FROM {table} WHERE {where} ORDER BY {order}, id LIMIT ?"  # noqa: S608
         with self._lock:
             rows = self._db.execute(sql, [*args, limit]).fetchall()
         return [IncidentRow(**dict(r)) for r in rows]

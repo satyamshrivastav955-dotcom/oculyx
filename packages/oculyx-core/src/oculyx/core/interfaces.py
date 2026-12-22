@@ -46,7 +46,12 @@ class Reasoner(Protocol):
     def assess(self, candidate: EventCandidate, clip: Sequence[Frame]) -> Assessment: ...
 
     def describe(self, clip: Sequence[Frame]) -> str:
-        """One sentence about the clip that was just assessed, or nothing."""
+        """What happened in the clip that was just assessed, in a sentence, or nothing."""
+        ...
+
+    def matches(self, question: str, texts: Sequence[str]) -> list[float]:
+        """For each saved description, the probability that it is what `question` looks for. May be called
+        while a clip is assessed on another thread, and must not make that wait long."""
         ...
 
     def close(self) -> None: ...

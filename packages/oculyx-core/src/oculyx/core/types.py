@@ -83,6 +83,11 @@ class EventCandidate:
     evidence: Mapping[str, Any] = field(default_factory=dict)
     track_ids: tuple[int, ...] = ()
 
+    @property
+    def clip_span(self) -> tuple[float, float]:
+        """The part of the video that belongs to it: what the vision model sees, and what is saved."""
+        return self.ts_start - 1.5, self.ts_detect + 0.5
+
 
 @dataclass(frozen=True)
 class Assessment:

@@ -1,5 +1,5 @@
-# docker compose up                  processor only: falls are found, but stay unconfirmed
-# docker compose --profile gpu up oculyx-gpu     NVIDIA GPU: adds the vision model
+# docker compose --profile gpu up oculyx-gpu     with an NVIDIA graphics card
+# docker compose up oculyx                       without one: recorded videos only, too slow for a live camera
 #
 # Put OCULYX_API_ACCESS_TOKEN (24 random characters or more) and OCULYX_CAMERA_SOURCE in .env.
 

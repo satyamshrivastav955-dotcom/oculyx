@@ -39,8 +39,9 @@ jobs:
           --ignore GHSA-p9cj-vqc4-6qf6 --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
       - name: Unit tests
         run: uv run pytest
-      - name: Hardware report
-        run: uv run oculyx doctor
+      - name: Says what is missing on a computer without the AI software and models
+        shell: bash
+        run: "! uv run oculyx doctor"
       - name: Benchmark gate (synthetic smoke suite)
         run: uv run oculyx-bench run --baseline bench/baselines/synthetic__toy-bgsub.json
       - uses: actions/upload-artifact@v7
@@ -87,7 +88,7 @@ jobs:
           test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8780/api/status)" = 401
           curl --fail --silent http://127.0.0.1:8780/ | grep --quiet '<div id="root">'
           test "$(docker exec oculyx id -u)" = 1000
-          docker exec oculyx oculyx doctor
+          docker exec oculyx oculyx doctor | tee /dev/stderr | grep --quiet "AI software: installed"
           docker exec oculyx python -c "import cv2, rfdetr"
       - name: Log
         if: failure()

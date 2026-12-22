@@ -1,12 +1,12 @@
 [project]
 name = "oculyx-reason"
 version = "0.0.1"
-description = "Oculyx reasoning layer: a small VLM looks at short clips around event candidates."
+description = "Oculyx's vision model: judges and describes the few seconds around a possible fall."
 requires-python = ">=3.11"
 license = "Apache-2.0"
-# The research reasoner needs torch and transformers (workspace `ml` group). The shipped runtime
-# will talk to llama.cpp over HTTP instead (D-014), so these stay out of the base dependencies.
-dependencies = ["oculyx-core", "numpy>=1.26"]
+# PyTorch and Transformers are imported only when the model is loaded. They come with the workspace's `ml`
+# group, so everything else works and can be tested without them.
+dependencies = ["oculyx-core", "numpy>=1.26", "opencv-python-headless>=4.9"]
 
 [build-system]
 requires = ["hatchling"]

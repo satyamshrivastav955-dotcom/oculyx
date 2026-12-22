@@ -97,7 +97,7 @@ The few seconds around the fall.
 
 ### POST /api/ask
 
-Answer a question from saved incidents. No language model is involved.
+Answer a question from saved incidents: "Did anyone fall near the bed last night?" The answer lists what was recorded and is not written by a language model. The vision model, while it is loaded, only decides which descriptions fit the question.
 
 - Body: [AskRequest](#askrequest)
 - Answer: [Answer](#answer)

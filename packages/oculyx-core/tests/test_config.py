@@ -1,3 +1,7 @@
+import re
+import tomllib
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -95,3 +99,13 @@ def test_load_from_toml(tmp_path):
     path = tmp_path / "oculyx.toml"
     path.write_text("[storage]\nretention_days = 7\n")
     assert load_config(path).storage.retention_days == 7
+
+
+def test_the_user_guide_shows_every_setting_with_its_default():
+    guide = (Path(__file__).parents[3] / "docs" / "USER_GUIDE.md").read_text(encoding="utf-8")
+    example = re.search(r"<!-- settings: .*?-->\n```toml\n(.*?)```", guide, re.DOTALL)[1]
+    assert OculyxConfig.model_validate(tomllib.loads(example)) == OculyxConfig()
+    for name, section in OculyxConfig.model_fields.items():
+        part = example.split(f"[{name}]\n")[1].split("\n[")[0]
+        for setting in section.annotation.model_fields:
+            assert re.search(rf"^(# )?{setting} = ", part, re.MULTILINE), f"{name}.{setting} is not explained"

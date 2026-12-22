@@ -1,47 +1,62 @@
-"""Answers questions about stored incidents.
+"""Answers questions about saved incidents.
 
-No language model is involved. A question is matched to one of a few intents plus a time filter, and
-the answer is assembled from database rows, each cited by time and incident id. That limits the
-phrasings it understands, but it cannot state an event that was not recorded. When nothing is found
-it says nothing was *recorded*, which is not the same as nothing happened.
+The answer is put together from database rows and never written by a language model, so it cannot state
+an event that was not recorded. A question is read in three steps:
+
+1. When: "last night" or "at 14:05" becomes a time filter in the database (oculyx.memory.when).
+2. What is asked: how long, before, after, whether they got up, the latest one, or simply which.
+3. Which ones: whatever else the question says ("near the bed") is compared with the description of each
+   incident in that time, by meaning if the vision model is loaded, otherwise by words.
+
+An answer never lets a gap pass for good news. It says that nothing was *recorded*, for how long nobody
+watched, and how many incidents a search left out.
 """
 
 from __future__ import annotations
 
-import datetime as dt
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
-from typing import Any
 
 from oculyx.memory.store import EventStore, IncidentRow, SessionRow, Verification
+from oculyx.memory.when import Scope, parse_when, span, stamp
 
 CONTEXT_S = 60.0  # how far before and after an incident counts as its context
-NEAR_S = 60.0  # "around 14:05" means within a minute; video positions use NEAR_VIDEO_S
-NEAR_VIDEO_S = 10.0
-DAY_S = 86400.0
+LISTED = 20
+SEARCHED = 200  # descriptions per question, about three seconds for the vision model
+MATCH_FROM = 0.5
+SMALL_GAP, SMALL_GAP_S = 0.05, 10.0  # a stop this short is not worth a sentence
 
-_UNITS = {"s": 1, "sec": 1, "second": 1, "m": 60, "min": 60, "minute": 60, "h": 3600, "hour": 3600}
-_UNITS |= {"day": 86400, "week": 604800}
-_LAST = re.compile(r"\b(?:last|past)\s+(\d+)?\s*(second|sec|minute|min|hour|day|week)s?\b")
-_CLOCK = re.compile(r"\b(\d{1,3}):(\d{2})(?::(\d{2}))?(?:\s*([ap])\.?m\b\.?)?|\b(\d{1,2})\s*([ap])\.?m\b\.?")
-_SECONDS = re.compile(r"\b(?:at|around|near)\s+(\d+(?:\.\d+)?)\s*(?:s|sec|seconds?)\b")
-_STOP = set(
-    "a an the did do does was were is are any anyone anybody someone somebody person people there in on at "
-    "of to for me show find search incident incidents event events what when where who which happened "
-    "happen fall falls fell fallen falling recently around near today yesterday last past with and or his "
-    "her their it that this please list all have has had been be".split()
+# For each description, the probability that it fits what is searched for; None if that cannot be judged.
+Judge = Callable[[str, Sequence[str]], Sequence[float] | None]
+
+_FELL = r"(?:f[ae]ll\w*|slip\w*|trip\w*|collaps\w*|incident|event|that|this|it|happened)"
+_BEFORE = rf"\bl(?:ed|eading) up\b|\bbefore\b(?=(?:\W+\w+){{0,3}}\W+{_FELL}\b|\W*$)"
+_AFTER = rf"\b(?:afterwards?|next(?! to)|then)\b|\bafter\b(?=(?:\W+\w+){{0,3}}\W+{_FELL}\b|\W*$)"
+_GOT_UP = r"\b(?:g[eo]t|gets|stand|stood|back)(?: back)? up\b|\brecover|\bstill (?:down|on)\b|\bok(?:ay)?\b"
+_REJECTED = r"\b(?:reject\w*|dismiss\w*|false alarms?|not a fall)\b"
+_PEOPLE = (
+    r"\b(?:mum|mom|mother|dad|father|gran|granny|grandma|grandmother|grandpa|grandfather|wife|husband|son|"
+    r"daughter)\b"
 )
-
-
-@dataclass(frozen=True)
-class Scope:
-    """Which incidents a question is about."""
-
-    label: str = "all recordings"
-    wall: tuple[float, float] | None = None
-    ts: tuple[float, float] | None = None
-    session_id: int | None = None
+_NAME = r"(?<=[a-z,] )[A-Z][a-z]+\b"
+# Words of a question that do not say what to look for.
+_FILLER = set(
+    """
+    what when where who whom whose which why how much many long often number
+    did do does done was were is are am be been being has have had can could will would should may might must
+    didn wasn isn hasn weren any anyone anybody someone somebody one everyone everybody nobody person people
+    i me my we us our you your he him his she her they them their it its this that these those there here
+    show find search look see list tell give get let know check happen happens happened happening occur
+    occurred record recorded save saved detect detected notice noticed incident incidents event events moment
+    moments accident accidents emergency problem time times recording recordings camera video clip
+    anything something nothing thing else other another fall falls fell fallen falling
+    a an the of to in on at for from by with near around about during while and or but if so as than
+    all every each some no not yes please again ever still also just only really very more most
+    early late now since until before after first last latest newest
+    """.split()
+)
+_SMALL = _FILLER | set("up down out off over into onto onto away back".split())
 
 
 @dataclass(frozen=True)
@@ -50,61 +65,123 @@ class Answer:
     incidents: list[IncidentRow] = field(default_factory=list)
 
 
-def stamp(session: SessionRow, ts: float) -> str:
-    """Clock time for a camera, position in the video for a file."""
-    if session.live:
-        return dt.datetime.fromtimestamp(session.started + ts).strftime("%Y-%m-%d %H:%M:%S")
-    minutes, seconds = divmod(max(ts, 0.0), 60)
-    return f"{int(minutes):02d}:{seconds:04.1f} in {session.source}"
+def ask(store: EventStore, question: str, now: float, judge: Judge | None = None) -> Answer:
+    sessions = store.sessions()
+    if not sessions:
+        return Answer("Nothing has been monitored yet, so there is nothing to search.")
+    scope, rest = parse_when(question, sessions, now)
+    found = store.incidents(wall=scope.wall, ts=scope.ts, session_id=scope.session_id, limit=-1)
+    rejected = [r for r in found if r.dismissed]
+    if wants_rejected := bool(re.search(_REJECTED, rest, re.IGNORECASE)):
+        rest = re.sub(_REJECTED, " ", rest, flags=re.IGNORECASE)
+    kept = rejected if wants_rejected else [r for r in found if not r.dismissed]
+    if not kept:
+        return _nothing(scope, sessions, rejected, wants_rejected)
+
+    for pattern, say in (
+        (r"\bhow long\b(?! ago)", lambda r: f"The person was {outcome(r)}."),
+        (_BEFORE, lambda r: _context(store, r, before=True)),
+        (_GOT_UP, _recovered),
+        (_AFTER, lambda r: _context(store, r, before=False)),
+        (r"\b(?:last|latest|newest|most recent)\b", lambda _: "The latest possible fall:"),
+    ):
+        if re.search(pattern, rest, re.IGNORECASE):
+            r, count = kept[0], len(kept)
+            note = f"(The most recent of {count} possible falls, {scope.label}.)\n" if count > 1 else ""
+            return Answer(f"{note}{say(r)}\n- {summary(store, r)}", [r])
+
+    phrase, notes = search_phrase(re.sub(f"{_PEOPLE}|{_NAME}", " ", rest)), []
+    if re.search(f"{_PEOPLE}|{_NAME}", rest):
+        notes.append("Oculyx does not recognise who a person is, so this is about anyone it saw.")
+    rows, head = kept, _count(len(kept))
+    if phrase:
+        rows, how = _search(store, kept, phrase, judge)
+        head = f'{_count(len(rows))} that fit{"s" if len(rows) == 1 else ""} "{phrase}"'
+        if not rows:
+            rows, head = kept, f'No description fits "{phrase}". Every possible fall'
+        elif others := len(kept) - len(rows):
+            notes.append(f"{_count(others, 'other ')} did not fit, and a search can miss some.")
+        notes += how
+    if rejected and not wants_rejected:
+        notes.append(f"{len(rejected)} more {_was(len(rejected))} dismissed as a false alarm.")
+    if len(rows) > LISTED:
+        notes.insert(0, f"(Showing {LISTED} of {len(rows)}.)")
+    notes += _unwatched(scope, sessions)
+    lines = [f"{head} ({scope.label}):", *(f"- {summary(store, r)}" for r in rows[:LISTED]), *notes]
+    return Answer("\n".join(lines), rows[:LISTED])
 
 
-def span(seconds: float) -> str:
-    if seconds < 60:
-        return f"{seconds:.1f} seconds"
-    minutes, rest = divmod(round(seconds), 60)
-    return f"{minutes} min {rest} s"
+def search_phrase(text: str) -> str:
+    """What a question looks for: "did anyone fall near the bed?" is about "bed"."""
+    words, last = re.findall(r"\w+", text.lower()), ""
+    while words and (words[0] in _FILLER or len(words[0]) == 1):
+        last = words.pop(0)
+    while words and (words[-1] in _FILLER or len(words[-1]) == 1):
+        words.pop()
+    # "Backward" alone says nothing, and the vision model would find it everywhere.
+    return " ".join([last, *words] if words and re.match("f[ae]ll", last) else words)
 
 
-def parse_scope(question: str, sessions: list[SessionRow], now: float) -> Scope:
-    q = question.lower()
-    if m := _LAST.search(q):
-        n = int(m[1] or 1)
-        return Scope(f"the last {n} {m[2]}{'s' if n > 1 else ''}", (now - n * _UNITS[m[2]], now))
-    today = dt.datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0)
-    day = today
-    if "yesterday" in q:
-        day = (today - dt.timedelta(days=1)).replace(hour=0)
-    latest = sessions[0] if sessions else None
-
-    if m := _SECONDS.search(q):
-        if latest and not latest.live:
-            return _video_scope(latest, float(m[1]))
-    if m := _CLOCK.search(q):
-        ampm = m[4] or m[6]
-        a, b, c = int(m[1] or m[5]), int(m[2] or 0), int(m[3] or 0)
-        on_a_day = ampm or "yesterday" in q or "today" in q
-        if latest and not latest.live and not on_a_day:
-            return _video_scope(latest, a * 3600 + b * 60 + c if m[3] else a * 60 + b)
-        if ampm:
-            a = a % 12 + (12 if ampm == "p" else 0)
-        if a < 24 and b < 60 and c < 60:
-            at = day.replace(hour=a, minute=b, second=c)
-            if at.timestamp() > now:
-                at -= dt.timedelta(days=1)
-            t = at.timestamp()
-            return Scope(f"the minutes around {at:%Y-%m-%d %H:%M}", (t - NEAR_S, t + NEAR_S))
-    if "yesterday" in q:
-        return Scope("yesterday", (day.timestamp(), today.timestamp()))
-    if "today" in q:
-        return Scope("today", (today.timestamp(), now))
-    if "recent" in q:
-        return Scope("the last 24 hours", (now - DAY_S, now))
-    return Scope()
+def search_words(phrase: str) -> list[str]:
+    """The words of a phrase that are worth searching for by themselves."""
+    return [w for w in phrase.split() if w not in _SMALL and len(w) > 1]
 
 
-def _video_scope(session: SessionRow, at: float) -> Scope:
-    label = f"the moments around {stamp(session, at)}"
-    return Scope(label, None, (max(0.0, at - NEAR_VIDEO_S), at + NEAR_VIDEO_S), session.id)
+def _search(
+    store: EventStore, rows: list[IncidentRow], phrase: str, judge: Judge | None
+) -> tuple[list[IncidentRow], list[str]]:
+    """The incidents whose description fits, best first, and what the reader should know about it."""
+    described = [r for r in rows if r.description]
+    newest, notes = described[:SEARCHED], []
+    if missing := len(rows) - len(described):
+        notes.append(f"{_count(missing)} without a description could not be searched.")
+    chances = judge(phrase, [r.description for r in newest]) if judge and newest else None
+    if chances is None:
+        rank = {r.id: n for n, r in enumerate(store.search(" ".join(search_words(phrase)), limit=-1))}
+        if newest:
+            notes.append(
+                "Only these very words were searched for. Other wordings are found as well while the vision "
+                "model is loaded."
+            )
+        return sorted((r for r in described if r.id in rank), key=lambda r: rank[r.id]), notes
+    if len(described) > SEARCHED:
+        notes.append(f"Only the {SEARCHED} newest were searched.")
+    fits = [(p, r) for p, r in zip(chances, newest, strict=True) if p >= MATCH_FROM]
+    return [r for _, r in sorted(fits, key=lambda x: -x[0])], notes
+
+
+def _nothing(
+    scope: Scope, sessions: Iterable[SessionRow], rejected: list[IncidentRow], wants_rejected: bool
+) -> Answer:
+    if scope.wall and not any(
+        s.started <= scope.wall[1] and s.started + s.watched_s >= scope.wall[0] for s in sessions
+    ):
+        return Answer(f"Nothing was being watched in that time ({scope.label}), so I cannot say.")
+    what = "false alarms" if wants_rejected else "falls"
+    lines = [f"No {what} were recorded ({scope.label}). A fall that was missed would not appear here."]
+    if rejected:
+        n = len(rejected)
+        lines.append(f"{_count(n)} {_was(n)} dismissed as a false alarm. Ask for false alarms to see them.")
+    return Answer("\n".join(lines + _unwatched(scope, sessions)))
+
+
+def _unwatched(scope: Scope, sessions: Iterable[SessionRow]) -> list[str]:
+    """How much of the time was watched, unless it was nearly all of it."""
+    if scope.wall is None:
+        return []
+    lo, hi = scope.wall
+    watched = sum(max(0.0, min(s.started + s.watched_s, hi) - max(s.started, lo)) for s in sessions if s.live)
+    if hi - lo - watched <= max(SMALL_GAP * (hi - lo), SMALL_GAP_S):
+        return []
+    return [f"A camera was watched for only {span(watched)} of these {span(hi - lo)}."]
+
+
+def _count(n: int, which: str = "") -> str:
+    return f"{n} {which}possible fall{'' if n == 1 else 's'}"
+
+
+def _was(n: int) -> str:
+    return "was" if n == 1 else "were"
 
 
 def verdict(r: IncidentRow) -> str:
@@ -127,81 +204,9 @@ def outcome(r: IncidentRow) -> str:
 
 
 def summary(store: EventStore, r: IncidentRow) -> str:
-    session = store.session(r.session_id)
-    said = f' Model description: "{r.description}"' if r.description else ""
-    return (
-        f"[{r.id}] {stamp(session, r.ts_start)}: person {r.person} appeared to fall; "
-        f"{verdict(r)}; {outcome(r)}.{said}"
-    )
-
-
-def ask(store: EventStore, question: str, now: float) -> Answer:
-    q = question.lower()
-    sessions = store.sessions()
-    if not sessions:
-        return Answer("Nothing has been monitored yet, so there is nothing to search.")
-    scope = parse_scope(question, sessions, now)
-    where: dict[str, Any] = {"wall": scope.wall, "ts": scope.ts, "session_id": scope.session_id}
-    found = store.incidents(**where)
-    wants_rejected = bool(re.search(r"\b(reject\w*|dismiss\w*|false alarms?|not a fall)\b", q))
-    rejected = [r for r in found if r.dismissed]
-    kept = rejected if wants_rejected else [r for r in found if not r.dismissed]
-    if not kept:
-        return _nothing(scope, sessions, rejected, wants_rejected)
-
-    if re.search(r"\bhow long\b", q):
-        return _about_one(store, kept, lambda r: f"The person was {outcome(r)}.")
-    if re.search(r"\b(before|led up|leading up)\b", q):
-        return _about_one(store, kept, lambda r: _context(store, r, before=True))
-    if re.search(
-        r"\b(g[eo]t|gets|stand|stood|back) (back )?up\b|\brecover|\bstill (down|on)\b|\bok(ay)?\b", q
-    ):
-        return _about_one(store, kept, _recovered)
-    if re.search(r"\b(after|afterwards|next|then)\b", q):
-        return _about_one(store, kept, lambda r: _context(store, r, before=False))
-
-    words = [w for w in re.findall(r"[a-z]+", q) if w not in _STOP and len(w) > 2 and w not in _UNITS]
-    if words and not re.search(r"\b(did|any|how many|list|when)\b", q) and not wants_rejected:
-        ids = {r.id for r in kept}
-        hits = [r for r in store.search(" ".join(words), **where) if r.id in ids]
-        if hits:
-            return _listing(store, hits, f"matching {', '.join(words)} ({scope.label})")
-        if scope == Scope():
-            return Answer(f"No recorded incident description mentions {', '.join(words)}.")
-    return _listing(store, kept, f"({scope.label})", len(rejected) if not wants_rejected else 0)
-
-
-def _nothing(
-    scope: Scope, sessions: list[SessionRow], rejected: list[IncidentRow], wants_rejected: bool
-) -> Answer:
-    if scope.wall and not any(
-        s.started <= scope.wall[1] and s.started + s.watched_s >= scope.wall[0] for s in sessions
-    ):
-        return Answer(f"Nothing was being monitored during {scope.label}, so I cannot say.")
-    what = "false alarms" if wants_rejected else "falls"
-    text = f"No {what} were recorded ({scope.label}). A fall the detector missed would not appear here."
-    if rejected:
-        text += (
-            f" {len(rejected)} possible fall(s) were dismissed as false alarms."
-            " Ask for false alarms to see them."
-        )
-    return Answer(text)
-
-
-def _listing(store: EventStore, rows: list[IncidentRow], where: str, rejected: int = 0) -> Answer:
-    head = f"{len(rows)} possible fall{'s' if len(rows) != 1 else ''} {where}:"
-    lines = [head, *(f"- {summary(store, r)}" for r in rows[:20])]
-    if len(rows) > 20:
-        lines.append(f"(showing the 20 newest of {len(rows)})")
-    if rejected:
-        lines.append(f"{rejected} more were dismissed as false alarms.")
-    return Answer("\n".join(lines), rows[:20])
-
-
-def _about_one(store: EventStore, rows: list[IncidentRow], say: Callable[[IncidentRow], str]) -> Answer:
-    r = rows[0]
-    note = f"(Most recent of {len(rows)} matching incidents.)\n" if len(rows) > 1 else ""
-    return Answer(f"{note}{say(r)}\n- {summary(store, r)}", [r])
+    said = f' Description: "{r.description}"' if r.description else ""
+    when = stamp(store.session(r.session_id), r.ts_start)
+    return f"{when}: person {r.person} appeared to fall; {verdict(r)}; {outcome(r)}.{said}"
 
 
 def _recovered(r: IncidentRow) -> str:

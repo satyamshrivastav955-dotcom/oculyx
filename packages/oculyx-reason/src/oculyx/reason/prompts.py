@@ -1,7 +1,8 @@
 """Prompts, kept free of model code.
 
-`PROMPT_VERSION` goes into every cache key and result record: changing a prompt changes results,
-so it must be visible in the numbers.
+`PROMPT_VERSION` names the question that decides whether it was a fall. It goes into every cache key and
+result record, because another question gives other results. The other prompts come after that answer and
+cannot change it.
 """
 
 from __future__ import annotations
@@ -21,7 +22,16 @@ CONFIRM = {
 
 CLOSE_UP = "The first clip shows the whole room. The second shows the same moments close up."
 
+# Without the second sentence, the model finds every second person when asked for a name such as "anna".
+# Descriptions never say who somebody is, and an answer must not look as if they did.
+MATCH = (
+    'A home camera saved a moment described as: "{text}" Does this moment match the search "{question}"? '
+    "If the description does not say so, the answer is no. Answer with one word, yes or no."
+)
+
+# "First" and "next" matter: asked only what the person is doing, the model leaves out one fall in five,
+# and what the description leaves out cannot be found (experiments/search.py).
 DESCRIBE = (
-    "In one short sentence, describe what the person in these frames is doing. "
-    "Do not guess who the person is."
+    "In one sentence, say what the person was doing first and what happened next, and name the furniture "
+    "and objects involved. Do not guess who the person is."
 )

@@ -124,6 +124,17 @@ class MonitorService:
             **_gpu(),
         }
 
+    def matches(self, question: str, texts: Sequence[str]) -> list[float] | None:
+        """How well each description fits, or None if the vision model is not there to say. It is not loaded
+        for a question: that takes much longer than anyone waits for an answer."""
+        if self._reasoner is None or self._reasoner.state != "ready":
+            return None
+        try:
+            return self._reasoner.get().matches(question, texts)
+        except Exception:
+            log.exception("the vision model could not search")
+            return None
+
     def live_jpeg(self) -> bytes | None:
         latest = self._latest
         # Drawn and encoded only when someone is looking. Live frames are never written to disk.

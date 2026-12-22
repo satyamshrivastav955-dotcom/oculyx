@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
-# Oculyx in a container. The default build runs on the processor and leaves falls unconfirmed;
-# `--build-arg ML_GROUP=ml` adds CUDA and the vision model. See docs/USER_GUIDE.md.
+# Oculyx in a container. The default build uses only the processor: enough for the dashboard and for recorded
+# videos, too slow for a live camera. `--build-arg ML_GROUP=ml` adds CUDA and the vision model for an NVIDIA
+# graphics card. See docs/USER_GUIDE.md.
 
 FROM node:24-slim AS dashboard
 WORKDIR /src/apps/dashboard

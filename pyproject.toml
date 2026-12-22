@@ -42,21 +42,11 @@ explicit = true
 conflicts = [[{ group = "ml" }, { group = "ml-cpu" }]]
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.18", "onnxruntime>=1.20", "httpx>=0.27"]
-# Heavy model stack, installed with `uv sync --group ml`. Not needed for unit tests or CI.
-ml = [
-    "torch",
-    "torchvision",
-    "transformers>=5.1",
-    "accelerate",
-    "bitsandbytes",
-    "rfdetr>=1.11",
-    "supervision>=0.29",
-    "pycocotools",
-    "scipy",
-]
-# The person detector on the processor, for computers without an NVIDIA GPU and for the default container.
-ml-cpu = ["torch", "torchvision", "rfdetr>=1.11", "supervision>=0.29"]
+dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.18", "httpx>=0.27"]
+# Both models, for an NVIDIA graphics card: `uv sync --group ml`. Tests and CI do without.
+ml = ["torch", "torchvision", "transformers>=5.1", "accelerate", "bitsandbytes", "rfdetr>=1.11"]
+# Only the person detector, on the processor: for recorded videos, and for the default container.
+ml-cpu = ["torch", "torchvision", "rfdetr>=1.11"]
 
 [tool.pytest.ini_options]
 testpaths = ["packages"]
@@ -89,7 +79,7 @@ warn_unused_ignores = true
 
 # Without type information, or not installed for tests. Their results are typed where they enter our code.
 [[tool.mypy.overrides]]
-module = ["torch.*", "transformers.*", "rfdetr.*", "scipy.*", "onnxruntime.*", "psutil.*"]
+module = ["torch.*", "transformers.*", "rfdetr.*", "scipy.*", "psutil.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
 

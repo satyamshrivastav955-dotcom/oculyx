@@ -1,11 +1,11 @@
 [project]
 name = "oculyx-perceive"
 version = "0.0.1"
-description = "Oculyx perception: frame sources, detectors, trackers and cheap event rules."
+description = "Oculyx perception: video sources, person detector, tracker and fall rule."
 requires-python = ">=3.11"
 license = "Apache-2.0"
-# Detector and tracker backends (torch, rfdetr, supervision) are imported lazily and installed with
-# the workspace `ml` dependency group, so rules and the pipeline stay testable without a GPU stack.
+# The detector (torch, rfdetr) is imported only when it is used and comes with the workspace's `ml` groups, so
+# the rest works and can be tested without them.
 dependencies = ["oculyx-core", "numpy>=1.26", "opencv-python-headless>=4.9", "scipy>=1.13"]
 
 [build-system]

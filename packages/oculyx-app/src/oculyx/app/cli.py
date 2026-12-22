@@ -14,9 +14,10 @@ from pydantic import ValidationError
 
 from oculyx.alerts.manager import AlertManager
 from oculyx.alerts.push import DeliveryError, HttpSender
+from oculyx.app.doctor import doctor
+from oculyx.app.retention import retention
 from oculyx.app.run import BUFFER_S, load_vision, monitor
 from oculyx.core.config import OculyxConfig, load_config
-from oculyx.core.doctor import doctor
 from oculyx.core.interfaces import Detector, Reasoner
 from oculyx.core.logs import setup_logging
 from oculyx.core.shared import Shared
@@ -24,6 +25,7 @@ from oculyx.memory.ask import ask, summary
 from oculyx.memory.lock import AlreadyMonitoring, monitor_lock
 from oculyx.memory.migrate import upgrade
 from oculyx.memory.store import EventStore, SchemaError
+from oculyx.memory.when import stamp
 from oculyx.perceive.source import SourceError, open_source
 
 
@@ -73,15 +75,14 @@ def _monitoring(cfg: OculyxConfig) -> Iterator[tuple[EventStore, AlertManager]]:
         store = EventStore(paths.db)
         try:
             store.recover()
-            if deleted := store.purge(time.time() - cfg.storage.retention_days * 86400, paths.evidence):
-                print(f"Deleted {deleted} incident(s) older than {cfg.storage.retention_days} days.")
             sender = HttpSender(cfg.alerts) if cfg.alerts.push != "off" else None
             alerts = AlertManager(store, cfg.alerts, paths.evidence, sender)
-            alerts.start()
-            try:
-                yield store, alerts
-            finally:
-                alerts.close()
+            with retention(store, paths.evidence, cfg.storage.retention_days):
+                alerts.start()
+                try:
+                    yield store, alerts
+                finally:
+                    alerts.close()
         finally:
             store.close()
 
@@ -170,7 +171,7 @@ def _ask(args: argparse.Namespace, cfg: OculyxConfig) -> int:
         for r in answer.incidents:
             for name in (r.keyframe, r.clip):
                 if name:
-                    print(f"  evidence [{r.id}]: {paths.evidence / name}")
+                    print(f"  {stamp(store.session(r.session_id), r.ts_start)}: {paths.evidence / name}")
         return 0
     finally:
         store.close()
@@ -204,6 +205,10 @@ def _alerts(args: argparse.Namespace, cfg: OculyxConfig) -> int:
     return 0
 
 
+def _doctor(args: argparse.Namespace, cfg: OculyxConfig) -> int:
+    return doctor(cfg, args.json)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="oculyx", description="Private, local fall monitoring.")
     parser.add_argument("--config", type=Path, help="settings file (default: oculyx.toml here, if any)")
@@ -222,12 +227,12 @@ def main(argv: list[str] | None = None) -> int:
     db.add_argument("action", choices=["upgrade"], help="upgrade: back it up and update its format")
     al = sub.add_parser("alerts", help="check alert delivery")
     al.add_argument("action", choices=["test"], help="test: send one test alert to your phone")
-    doc = sub.add_parser("doctor", help="detect hardware and report the tier")
+    doc = sub.add_parser("doctor", help="check that this computer can run Oculyx and nothing is missing")
     doc.add_argument("--json", action="store_true", help="machine-readable output")
     args = parser.parse_args(argv)
-    if args.command == "doctor":
-        return doctor(args.json)
-    commands = {"run": _run, "serve": _serve, "ask": _ask, "db": _db, "alerts": _alerts}
+    commands = {
+        "run": _run, "serve": _serve, "ask": _ask, "db": _db, "alerts": _alerts, "doctor": _doctor
+    }  # fmt: skip
     try:
         return commands[args.command](args, load_config(args.config))
     except ValidationError as exc:
