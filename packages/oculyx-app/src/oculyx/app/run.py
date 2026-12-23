@@ -106,7 +106,7 @@ class EvidenceWorker:
             try:
                 self._judge(job)
             except Exception:
-                log.exception("could not store a verdict for incident %s", job.incident_id)
+                log.exception("the check of incident %s ended early", job.incident_id)
 
     def _evidence(self, job: _Job) -> None:
         if not job.clip:
@@ -229,7 +229,12 @@ def monitor(
         raise SourceError(f"no pictures from {source.name}")
     # A session begins with its first picture: connecting can take seconds, and can fail.
     session = store.start_session(source.name, source.live, now() - first.ts)
-    scene = SceneMonitor()
+
+    def dismissed(incident_id: str) -> bool:
+        incident = store.incident(incident_id)
+        return incident is None or incident.dismissed  # by the vision model or by a person, or deleted
+
+    scene = SceneMonitor(dismissed=dismissed)
     worker = EvidenceWorker(store, events_dir, reasoner, vision or VisionConfig(), notify)
     annotator = Annotator(annotate, source.target_fps) if annotate else None
     waiting: list[Incident] = []

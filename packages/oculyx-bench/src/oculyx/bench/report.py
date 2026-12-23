@@ -238,6 +238,7 @@ def render_speed(doc: dict[str, Any]) -> str:
     situations = {
         "as_fast_as_possible": "Recorded video, as fast as possible",
         "watching": "Camera, vision model idle",
+        "watching_slowed_down": "The same, if Windows were allowed to slow down a hidden program",
         "watching_while_checking": "Camera, vision model checking falls without a pause",
         "watching_while_loading": "Camera, vision model loading (the product waits instead)",
         "watching_on_processor": "Camera, detector on the processor",

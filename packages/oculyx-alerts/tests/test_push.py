@@ -1,5 +1,6 @@
 import base64
 import json
+import socket
 import threading
 from email.header import decode_header
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -89,6 +90,23 @@ def test_a_redirect_does_not_carry_the_token_away(server):
     with pytest.raises(DeliveryError) as e:
         sender(base).send(ALERT, None)
     assert not e.value.retry and [p for p, _, _ in got] == ["/hook"]
+
+
+def test_something_that_is_not_a_web_server_is_an_ordinary_failure():
+    with socket.create_server(("127.0.0.1", 0)) as listening:
+
+        def answer():
+            connection, _ = listening.accept()
+            with connection:
+                connection.recv(65536)
+                connection.sendall(b"SSH-2.0-OpenSSH_9.9\r\n")
+
+        thread = threading.Thread(target=answer)
+        thread.start()
+        with pytest.raises(DeliveryError, match="BadStatusLine") as e:
+            sender(f"http://127.0.0.1:{listening.getsockname()[1]}").send(ALERT, None)
+        thread.join()
+    assert e.value.retry
 
 
 def test_an_unreachable_server_is_retried_and_its_address_stays_out_of_the_error():

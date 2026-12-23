@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import signal
+import socket
 import sys
 import time
+import tomllib
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,9 +20,10 @@ from oculyx.alerts.push import DeliveryError, HttpSender
 from oculyx.app.doctor import doctor
 from oculyx.app.retention import retention
 from oculyx.app.run import BUFFER_S, load_vision, monitor
-from oculyx.core.config import OculyxConfig, load_config
+from oculyx.core.config import ApiConfig, OculyxConfig, load_config
 from oculyx.core.interfaces import Detector, Reasoner
 from oculyx.core.logs import setup_logging
+from oculyx.core.power import awake, full_speed
 from oculyx.core.shared import Shared
 from oculyx.memory.ask import ask, summary
 from oculyx.memory.lock import AlreadyMonitoring, monitor_lock
@@ -67,11 +71,24 @@ def _reasoner(cfg: OculyxConfig) -> Shared[Reasoner] | None:
 
 
 @contextmanager
+def _stop_signals() -> Iterator[None]:
+    """`kill`, a service manager and Ctrl+Break work like Ctrl+C: an incident in progress is finished."""
+    numbers = [getattr(signal, name) for name in ("SIGTERM", "SIGBREAK") if hasattr(signal, name)]
+    before = {n: signal.signal(n, signal.default_int_handler) for n in numbers}
+    try:
+        yield
+    finally:
+        for number, handler in before.items():
+            signal.signal(number, handler)
+
+
+@contextmanager
 def _monitoring(cfg: OculyxConfig) -> Iterator[tuple[EventStore, AlertManager]]:
     """The store and running alerts, for the one process that may monitor."""
     paths = Paths.of(cfg)
     setup_logging(paths.logs)
-    with monitor_lock(paths.events):
+    full_speed()
+    with _stop_signals(), monitor_lock(paths.events):
         store = EventStore(paths.db)
         try:
             store.recover()
@@ -87,6 +104,22 @@ def _monitoring(cfg: OculyxConfig) -> Iterator[tuple[EventStore, AlertManager]]:
             store.close()
 
 
+class PortTaken(RuntimeError):
+    pass
+
+
+def _listen(api: ApiConfig) -> socket.socket:
+    """Taken before anything starts: the browser would otherwise be sent to whatever else answers there."""
+    try:
+        family = socket.AF_INET6 if ":" in api.host else socket.AF_INET
+        return socket.create_server((api.host, api.port), family=family)
+    except OSError as exc:
+        raise PortTaken(
+            f"the dashboard cannot use {api.host}:{api.port}, probably because another program does. Set "
+            f"another number as `port` under [api] in oculyx.toml. The system says: {exc.strerror}"
+        ) from exc
+
+
 def _serve(args: argparse.Namespace, cfg: OculyxConfig) -> int:
     import uvicorn
 
@@ -99,20 +132,16 @@ def _serve(args: argparse.Namespace, cfg: OculyxConfig) -> int:
         )
         return 1
     evidence = Paths.of(cfg).evidence
-    with _monitoring(cfg) as (store, alerts):
+    with _monitoring(cfg) as (store, alerts), _listen(cfg.api) as listening:
         service = MonitorService(store, evidence, _detector(cfg), _reasoner(cfg), cfg, alerts.raise_alert)
+        app = create_app(store, service, evidence, cfg.api, send_test_alert=alerts.test)
+        server = uvicorn.Config(app, log_config=None, access_log=False, timeout_graceful_shutdown=3)
         try:
             if source := args.source or cfg.camera.source:
                 service.start(source, cfg.vision.enabled)
             print(f"Oculyx dashboard: http://{cfg.api.host}:{cfg.api.port}  (Ctrl+C stops it)")
-            uvicorn.run(
-                create_app(store, service, evidence, cfg.api, send_test_alert=alerts.test),
-                host=cfg.api.host,
-                port=cfg.api.port,
-                log_config=None,
-                access_log=False,
-                timeout_graceful_shutdown=3,
-            )
+            with suppress(KeyboardInterrupt):
+                uvicorn.Server(server).run(sockets=[listening])
             return 0
         except BadSource as exc:
             raise SourceError(str(exc)) from exc
@@ -135,16 +164,17 @@ def _run(args: argparse.Namespace, cfg: OculyxConfig) -> int:
             if why:
                 print(f"Falls will stay unconfirmed: {why}.")
             print(f"Watching {source.name}. Press Ctrl+C to stop.")
-            report = monitor(
-                source,
-                pipeline,
-                store,
-                Paths.of(cfg).evidence,
-                reasoner,
-                vision=cfg.vision,
-                max_seconds=args.seconds,
-                annotate=args.annotate,
-            )
+            with awake(source.live):
+                report = monitor(
+                    source,
+                    pipeline,
+                    store,
+                    Paths.of(cfg).evidence,
+                    reasoner,
+                    vision=cfg.vision,
+                    max_seconds=args.seconds,
+                    annotate=args.annotate,
+                )
         finally:
             detector.close()
             if reasoner is not None:
@@ -240,8 +270,11 @@ def main(argv: list[str] | None = None) -> int:
         for e in exc.errors(include_input=False, include_url=False):
             where = ".".join(str(x) for x in e["loc"])
             print(f"settings error: {where + ': ' if where else ''}{e['msg']}", file=sys.stderr)
+    except tomllib.TOMLDecodeError as exc:
+        print(f"settings error: the file cannot be read as TOML: {exc}", file=sys.stderr)
     except (
         AlreadyMonitoring,
+        PortTaken,
         SchemaError,
         SourceError,
         DeliveryError,

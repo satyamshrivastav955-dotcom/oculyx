@@ -13,6 +13,7 @@ import json
 import urllib.error
 import urllib.request
 from email.header import Header
+from http.client import HTTPException
 from typing import Protocol
 
 from oculyx.core.config import AlertsConfig
@@ -63,7 +64,8 @@ class HttpSender:
             exc.close()
             retry = exc.code == 429 or exc.code >= 500
             raise DeliveryError(f"the server answered {exc.code}", retry) from None
-        except OSError as exc:  # no network, timeout, TLS failure; the message could contain the address
+        except (OSError, HTTPException) as exc:
+            # No network, a timeout, a TLS failure, not a web server. The message could show the address.
             raise DeliveryError(f"could not reach the server ({type(exc).__name__})", True) from None
 
     def _link(self, alert: AlertRow) -> str | None:

@@ -1,13 +1,19 @@
 """The whole loop with a scripted detector and reasoner: real rule, tracker, timeline and database."""
 
+import signal
+import socket
 import sqlite3
 import threading
+import time
 
 import numpy as np
 import pytest
+import uvicorn
 
+from oculyx.api import server
 from oculyx.app.cli import main
 from oculyx.app.run import load_vision, monitor
+from oculyx.app.service import MonitorService
 from oculyx.core.config import VisionConfig
 from oculyx.core.shared import Shared
 from oculyx.core.types import Assessment, Detection, Frame
@@ -30,11 +36,12 @@ def script(recovers=True):
 class Source:
     live, name, target_fps, reconnects, ended = False, "test.mp4", 10.0, 0, "complete"
 
-    def __init__(self, boxes, fail=None):
-        self.boxes, self.fail = boxes, fail
+    def __init__(self, boxes, fail=None, before=None):
+        self.boxes, self.fail, self.before = boxes, fail, before or {}
 
     def frames(self):
         for i, _ in enumerate(self.boxes):
+            self.before.get(i, lambda: None)()
             yield Frame("t", i, i / 10, np.full((360, 640, 3), 90, np.uint8))
         if self.fail:
             raise self.fail
@@ -86,9 +93,9 @@ def store(tmp_path):
 VISION = VisionConfig(confirm_from=0.8, reject_below=0.3)
 
 
-def go(store, tmp_path, make, boxes=None, fail=None, live=False, on_finishing=None):
+def go(store, tmp_path, make, boxes=None, fail=None, live=False, on_finishing=None, before=None):
     boxes = boxes or script()
-    source = Source(boxes, fail)
+    source = Source(boxes, fail, before)
     source.live = live
     pipe = PerceivePipeline(Scripted(boxes), IoUTracker(), [FallRule()], buffer_s=8)
     vlm = Shared(make) if make else None
@@ -140,6 +147,23 @@ def test_more_falls_than_the_vision_model_can_check_are_all_kept(store, tmp_path
 def test_the_vision_model_can_reject(store, tmp_path):
     go(store, tmp_path, lambda: Reasoner(probability=0.1))
     assert store.incidents()[0].verification == "rejected" and store.incidents()[0].dismissed
+
+
+def test_someone_can_fall_out_of_the_bed_that_they_lay_down_on(store, tmp_path):
+    lie_down = [(300, 200 - 4 * k, 60 + 18 * k, 180 - 20 * k) for k in range(1, 7)]
+    roll_off = [(300, 176 + 20 * k, 170, 60) for k in range(6)]
+    boxes = [STAND] * 30 + lie_down + [roll_off[0]] * 90 + roll_off + [roll_off[-1]] * 30
+    answers = iter([0.1, 0.95])
+    vlm = Reasoner(on_assess=lambda: setattr(vlm, "probability", next(answers)))
+
+    def judged():
+        while store.incidents()[0].verification == "pending":
+            time.sleep(0.01)
+
+    go(store, tmp_path, lambda: vlm, boxes, before={100: judged})
+    floor, bed = store.incidents()  # the newest first
+    assert (bed.verification, floor.verification) == ("rejected", "confirmed") and bed.person == floor.person
+    assert 12.0 <= floor.ts_start <= 13.0
 
 
 def test_a_vision_model_that_fails_to_load_is_tried_again(store, tmp_path):
@@ -223,6 +247,44 @@ def test_cli_never_prints_a_token_from_a_bad_settings_file(tmp_path, capsys):
     assert main(["--config", str(cfg), "ask", "x"]) == 1
     err = capsys.readouterr().err
     assert "at least 24 characters" in err and "short-secret" not in err
+
+
+def test_cli_explains_a_settings_file_with_a_typing_mistake(tmp_path, capsys):
+    cfg = tmp_path / "c.toml"
+    cfg.write_text("[api]\nport 8780\n", encoding="utf-8")
+    assert main(["--config", str(cfg), "ask", "x"]) == 1
+    assert "line 2" in capsys.readouterr().err
+
+
+@pytest.fixture
+def serving(tmp_path, monkeypatch):
+    """Settings for `serve` with a port that is taken as long as the returned socket is open."""
+    (tmp_path / "index.html").touch()
+    monkeypatch.setattr(server, "STATIC", tmp_path)
+    with socket.create_server(("127.0.0.1", 0)) as other:
+        cfg = tmp_path / "c.toml"
+        text = f"[api]\nport = {other.getsockname()[1]}\n[storage]\ndata_dir = '{tmp_path.as_posix()}'\n"
+        cfg.write_text(text, encoding="utf-8")
+        yield ["--config", str(cfg), "serve"], other
+
+
+def test_cli_does_not_send_anyone_to_another_program_on_the_same_port(serving, capsys):
+    command, other = serving
+    assert main(command) == 1
+    shown = capsys.readouterr()
+    assert f"127.0.0.1:{other.getsockname()[1]}" in shown.err and "http://" not in shown.out
+
+
+def test_cli_finishes_its_work_when_a_service_manager_stops_it(serving, monkeypatch):
+    command, other = serving
+    other.close()
+    closed, close = [], MonitorService.close
+    monkeypatch.setattr(MonitorService, "close", lambda self: (closed.append(1), close(self)))
+    # The web server ends by itself, and then repeats the signal that ended it.
+    monkeypatch.setattr(uvicorn.Server, "run", lambda *_, **__: signal.raise_signal(signal.SIGTERM))
+    before = signal.getsignal(signal.SIGTERM)
+    assert main(command) == 0 and closed == [1]
+    assert signal.getsignal(signal.SIGTERM) is before
 
 
 def test_cli_upgrades_an_old_store(tmp_path, capsys):

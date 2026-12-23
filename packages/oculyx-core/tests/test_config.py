@@ -31,6 +31,17 @@ def test_network_bind_with_long_token_is_allowed():
     assert "x" * 32 not in repr(cfg)  # the token must not leak through repr/logging
 
 
+@pytest.mark.parametrize("token", ["tk_x\r\ny", "tk x", "clé", "tk\0x"])
+def test_a_token_that_cannot_be_sent_is_refused(token):
+    with pytest.raises(ValidationError, match="plain letters") as e:
+        OculyxConfig(alerts={"token": token})
+    assert token not in str(e.value.errors(include_input=False))
+
+
+def test_a_copied_line_break_after_a_token_does_no_harm():
+    assert OculyxConfig(alerts={"token": "tk_x\r\n"}).alerts.token.get_secret_value() == "tk_x"
+
+
 @pytest.mark.parametrize("host", ["127.0.0.1", "127.5.5.5", "::1", "localhost"])
 def test_loopback_hosts(host):
     assert is_loopback(host)

@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from oculyx.bench.rule_system import AnalysisSettings, DetectionCache, Seen, _load, _save
 from oculyx.core.types import Detection
 
@@ -41,7 +43,7 @@ def _tiny_video(path: Path, frames=12, fps=10):
 
     writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"), fps, (32, 24))
     for i in range(frames):
-        writer.write(np.full((24, 32, 3), i * 10, dtype=np.uint8))
+        writer.write(np.full((24, 32, 3), i * 5, dtype=np.uint8))
     writer.release()
 
 
@@ -58,6 +60,15 @@ def test_cache_computes_once_then_reuses(tmp_path):
     assert det.calls == calls  # served from cache
     assert second.shape == first.shape
     assert [len(d) for _, d in second.rows] == [len(d) for _, d in first.rows]
+
+
+def test_half_a_video_is_never_saved(tmp_path):
+    clip = tmp_path / "clip.avi"
+    _tiny_video(clip, frames=40)
+    clip.write_bytes(clip.read_bytes()[: clip.stat().st_size // 2])
+    with pytest.raises(OSError, match="ends after"):
+        DetectionCache(tmp_path / "cache").get_or_compute(clip, "x", AnalysisSettings(), CountingDetector)
+    assert not list(tmp_path.rglob("*.npz"))
 
 
 def test_cache_key_changes_with_settings(tmp_path):

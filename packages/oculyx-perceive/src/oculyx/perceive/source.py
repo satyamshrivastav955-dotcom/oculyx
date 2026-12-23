@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Callable, Generator, Iterator
 from pathlib import Path
@@ -26,6 +27,11 @@ def _shrink(image: np.ndarray, max_side: int) -> np.ndarray:
     return cv2.resize(image, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA)
 
 
+class Truncated(OSError):
+    """A video ended well before the end that it announces: the file is damaged, or reading it took too
+    long. Without this it would look exactly like a shorter video."""
+
+
 def video_frames(
     path: Path, camera_id: str, *, target_fps: float | None = None, max_side: int | None = None
 ) -> Iterator[Frame]:
@@ -38,6 +44,7 @@ def video_frames(
         native = cap.get(cv2.CAP_PROP_FPS) or 0.0
         if native <= 0:
             raise OSError(f"{path} reports no frame rate")
+        announced = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         step = max(1, round(native / target_fps)) if target_fps else 1
         i = 0
         while True:
@@ -52,6 +59,8 @@ def video_frames(
                     image = _shrink(image, max_side)
                 yield Frame(camera_id=camera_id, index=i, ts=i / native, image=image)
             i += 1
+        if announced - i > native / 2:  # the announced number is an estimate
+            raise Truncated(f"{path} ends after {i / native:.1f} of {announced / native:.1f} seconds")
     finally:
         cap.release()
 
@@ -62,16 +71,16 @@ class SourceError(RuntimeError):
 
 def redact(spec: str) -> str:
     """Camera URLs often embed a password. Only the redacted form may be stored, printed or logged."""
-    parts = urlsplit(spec)
-    if not parts.scheme or not parts.netloc:
+    scheme, separator, rest = spec.partition("://")
+    if not separator:
         return spec
-    # Query strings can carry tokens too, so only scheme, host and path survive.
-    return f"{parts.scheme}://{parts.netloc.rpartition('@')[2]}{parts.path}"
+    # A password may contain anything, also "@", "/" and "?", so all before the last "@" goes. Query
+    # strings can carry tokens too.
+    return f"{scheme}://{re.split(r'[?#]', rest.rpartition('@')[2])[0]}"
 
 
 class FileSource:
-    """A recorded video. `ended` says whether the whole file was decoded: a damaged file otherwise
-    looks exactly like a short one."""
+    """A recorded video. `ended` says whether the whole file was decoded."""
 
     live = False
 
@@ -84,23 +93,20 @@ class FileSource:
         self.ended = "not started"
 
     def frames(self) -> Generator[Frame]:
-        cap = cv2.VideoCapture(str(self.path))
-        native, expected = cap.get(cv2.CAP_PROP_FPS) or 0.0, int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
-        cap.release()
-        self.ended, last = "stopped early", -1
+        self.ended, ended, empty = "stopped early", "complete", True
         try:
             for frame in video_frames(
                 self.path, self.path.stem, target_fps=self.target_fps, max_side=self.max_side
             ):
-                last = frame.index
+                empty = False
                 yield frame
+        except Truncated:
+            ended = "truncated"
         except OSError as exc:
             raise SourceError(str(exc)) from exc
-        if last < 0:
+        if empty:
             raise SourceError(f"no readable frames in {self.path.name}")
-        # The container's frame count is an estimate, so allow half a second of slack.
-        step = max(1, round(native / self.target_fps))
-        self.ended = "truncated" if expected - last > step + native / 2 else "complete"
+        self.ended = ended
 
 
 class ReplaySource(FileSource):

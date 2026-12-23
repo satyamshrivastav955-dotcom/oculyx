@@ -2,8 +2,11 @@
 
 A development clip is played in a loop as if it came from a camera, through the product's own detector,
 tracker and rule, at the product's rate of 10 pictures per second. Takes about three minutes; use the
-computer as little as possible meanwhile. A laptop's graphics card runs at a low clock while it has little to
-do, so the same work takes a different time in different situations; the clock is noted for that reason.
+computer as little as possible meanwhile.
+
+Two things change the speed without any change in the code. A laptop's graphics card runs at a low clock while
+it has little to do, so the clock is noted. And Windows 11 keeps programs without a visible window on the
+slowest cores: Oculyx refuses that, and one part measures what it would cost.
 
     python experiments/speed.py
 """
@@ -22,6 +25,7 @@ import psutil
 
 from oculyx.bench.runner import environment
 from oculyx.core.config import OculyxConfig
+from oculyx.core.power import full_speed
 from oculyx.core.types import EventCandidate, EventKind, Frame
 from oculyx.perceive.detectors import RFDetrDetector
 from oculyx.perceive.pipeline import PerceivePipeline
@@ -160,6 +164,11 @@ def main() -> None:
         watching = camera.watch(pipeline, for_seconds(15))
     note("watching", {**watching, **meter.load})
     note("memory_detector", memory())
+    full_speed(False)
+    with Meter() as meter:
+        watching = camera.watch(pipeline, for_seconds(15))
+    note("watching_slowed_down", {**watching, **meter.load})
+    full_speed()
 
     loaded: dict = {}
 

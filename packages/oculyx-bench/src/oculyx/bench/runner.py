@@ -19,6 +19,7 @@ from oculyx.bench.metrics import ClipOutcome, compute_metrics
 from oculyx.bench.schema import ClipRecord
 from oculyx.bench.systems import System
 from oculyx.core.hardware import detect_hardware
+from oculyx.core.power import full_speed
 
 RESULTS_SCHEMA = "oculyx.results/1"
 
@@ -40,7 +41,8 @@ def _git_describe() -> str | None:
 
 
 def environment() -> dict:
-    """To be called when a measurement starts: the code may have changed when it ends."""
+    """To be called when a measurement starts, because the code may have changed when it ends. From here on
+    the program runs at full speed, as the product does."""
     return {
         "oculyx_core": core.__version__,
         "oculyx_bench": __version__,
@@ -49,6 +51,7 @@ def environment() -> dict:
         "numpy": np.__version__,
         "opencv": cv2.__version__,
         "hardware": detect_hardware().to_dict(),
+        "full_speed": full_speed(),
         "timestamp_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
     }
 

@@ -15,7 +15,9 @@ def candidate(ts, track=1):
 
 class Run:
     def __init__(self):
-        self.m, self.t, self.obs, self.opened = SceneMonitor(), 0.0, [], []
+        self.dismissed = set()
+        self.m = SceneMonitor(dismissed=self.dismissed.__contains__)
+        self.t, self.obs, self.opened = 0.0, [], []
 
     def step(self, seconds, *tracks, fall=None):
         for i in range(round(seconds * 10)):
@@ -51,6 +53,35 @@ def test_sitting_up_on_the_floor_or_a_brief_flicker_is_not_a_recovery():
 def test_repeated_triggers_while_down_are_one_incident():
     r = Run().step(2, person(STAND)).step(3, person(LIE), fall=1).step(3, person(LIE), fall=1)
     assert len(r.opened) == 1
+
+
+def test_a_false_alarm_does_not_hide_a_later_fall():
+    """Someone lies down on a bed, which is judged harmless, and falls out of it later."""
+    r = Run().step(2, person(STAND)).step(9, person(LIE), fall=1)
+    r.dismissed.add(r.opened[0].incident_id)
+    r.step(9, person(LIE), fall=1).step(9, person(LIE), fall=1)
+    bed, floor = r.opened  # the third trigger belongs to the fall
+    assert r.m.open_incidents() == [bed, floor] and r.m.tracks_down() == {1}
+    r.step(7).step(1, person(LIE)).step(2, person(STAND))
+    assert bed.outcome is floor.outcome is Outcome.RECOVERED and bed.outcome_ts == floor.outcome_ts
+    assert r.kinds()[-3:] == [Kind.LOST, Kind.SEEN_AGAIN, Kind.RECOVERED]  # each is said once
+    assert {o.incident_id for o in r.obs[-3:]} == {floor.incident_id} and r.m.open_incidents() == []
+
+
+def test_a_trigger_much_later_is_another_fall_even_if_nobody_judged_the_first():
+    r = Run().step(2, person(STAND)).step(299, person(LIE), fall=1).step(3, person(LIE), fall=1)
+    assert len(r.opened) == 1
+    r.step(3, person(LIE), fall=1)
+    assert len(r.opened) == 2 and r.opened[0].last_seen_ts == r.opened[1].last_seen_ts
+
+
+def test_sitting_up_after_a_second_fall_is_still_compared_with_standing():
+    low = EventCandidate("cam", EventKind.FALL, 9, 10, 0.8, {"upright_height_px": 60}, (1,))
+    r = Run().step(2, person(STAND)).step(8, person(LIE), fall=1)
+    r.dismissed.add(r.opened[0].incident_id)
+    r.opened += r.m.update(r.t, [person(LIE)], [low]).opened
+    r.step(5, person(SIT))
+    assert [i.outcome for i in r.opened] == [Outcome.DOWN, Outcome.DOWN]
 
 
 def test_a_second_fall_after_recovery_is_a_new_incident():

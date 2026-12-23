@@ -14,7 +14,8 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 MAX_BYTES, BACKUPS = 1_000_000, 3
-_ADDRESS = re.compile(r"\b([a-z][a-z0-9+.-]*://)(?:[^\s/@'\"]*@)?([^\s?'\"]*)(\?[^\s'\"]*)?", re.IGNORECASE)
+# A password may contain anything, also "@", "/" and quotes, so all before the last "@" of a word goes.
+_ADDRESS = re.compile(r"\b([a-z][a-z0-9+.-]*://)(?:\S*@)?([^\s?'\"]*)(\?[^\s'\"]*)?", re.IGNORECASE)
 
 
 def scrub(text: str) -> str:

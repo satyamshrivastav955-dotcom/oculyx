@@ -1,5 +1,6 @@
 import threading
 import time
+from contextlib import contextmanager
 
 import cv2
 import numpy as np
@@ -170,6 +171,25 @@ def test_a_replay_counts_as_a_camera_but_plays_once(make, store, tmp_path):
     assert wait_idle(s, 10)
     (session,) = store.sessions()
     assert (session.live, session.source, session.status) == (True, "replay of short.mp4", "complete")
+
+
+def test_the_computer_stays_awake_only_while_a_camera_is_watched(make, tmp_path, monkeypatch):
+    kept = []
+
+    @contextmanager
+    def awake(wanted):
+        kept.append(wanted)
+        yield
+        kept.append("over")
+
+    monkeypatch.setattr(service_module, "awake", awake)
+    s = make()
+    for source in ("replay:" + clip(tmp_path / "a.mp4", 9), clip(tmp_path / "b.mp4", 9)):
+        s.start(source, vlm=False)
+        assert wait_idle(s, 10)
+    s.stop()
+    assert s.status()["state"] == "idle"
+    assert until(lambda: kept == [True, "over", False, "over"])
 
 
 def test_a_wrong_source_is_refused_at_once(make, tmp_path):

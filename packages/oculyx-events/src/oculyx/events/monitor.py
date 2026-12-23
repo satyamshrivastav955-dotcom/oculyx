@@ -13,6 +13,10 @@ reasoner and stored as the incident's verification.
 A "person" is a continuity number, not an identity: when a track breaks, a new track that appears in
 the same place within seconds continues it. Someone else stepping into that exact spot would be
 mistaken for the same person.
+
+A person can have several open incidents. Someone on the floor often triggers again while trying to get up,
+which is the same fall. But someone who lay down on a bed, which was judged harmless, can still fall out of
+it, so a false alarm never stands in the way of a later fall.
 """
 
 from __future__ import annotations
@@ -20,7 +24,7 @@ from __future__ import annotations
 import enum
 import math
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from oculyx.core.types import EventCandidate, Track
@@ -80,6 +84,7 @@ class MonitorConfig:
     handover_s: float = 5.0  # how long a lost person can be continued by a new track nearby
     incident_handover_s: float = 60.0  # longer after a fall: detectors often miss people on the floor
     lost_after_s: float = 5.0
+    same_fall_s: float = 300.0  # a trigger this soon after an open incident began belongs to it
 
 
 @dataclass
@@ -91,7 +96,7 @@ class _Person:
     posture: Posture = Posture.UNKNOWN
     shape: Posture = Posture.UNKNOWN  # what the box looks like right now, before the hold time
     shape_since: float = 0.0
-    incident: Incident | None = field(default=None)
+    incidents: list[Incident] = field(default_factory=list)  # open: not seen upright since
 
 
 @dataclass(frozen=True)
@@ -102,10 +107,14 @@ class Update:
 
 
 class SceneMonitor:
-    """One camera's timeline. Feed it every analysed frame, including those without people."""
+    """One camera's timeline. Feed it every analysed frame, including those without people. `dismissed`
+    says whether an incident has been judged a false alarm by now."""
 
-    def __init__(self, config: MonitorConfig | None = None) -> None:
+    def __init__(
+        self, config: MonitorConfig | None = None, dismissed: Callable[[str], bool] = lambda _: False
+    ) -> None:
         self.cfg = config or MonitorConfig()
+        self._dismissed = dismissed
         self._people: dict[int, _Person] = {}
         self._next = 1
 
@@ -126,11 +135,11 @@ class SceneMonitor:
 
     def open_incidents(self) -> list[Incident]:
         """Incidents still open, so their last sighting can be saved."""
-        return [p.incident for p in self._people.values() if p.incident is not None]
+        return [i for p in self._people.values() for i in p.incidents]
 
     def tracks_down(self) -> set[int]:
         """Track ids of people currently down, for drawing."""
-        return {p.track_id for p in self._people.values() if p.incident is not None}
+        return {p.track_id for p in self._people.values() if p.incidents}
 
     # ---- people
 
@@ -148,29 +157,26 @@ class SceneMonitor:
         return person
 
     def _seen(self, ts: float, p: _Person, out: Update) -> None:
-        inc = p.incident
-        if inc is None:
-            return
-        inc.last_seen_ts = ts
-        if inc.outcome is Outcome.LOST:
-            inc.outcome, inc.outcome_ts = Outcome.DOWN, None
+        for inc in p.incidents:
+            inc.last_seen_ts = ts
+        if any(i.outcome is Outcome.LOST for i in p.incidents):
             p.shape, p.shape_since = Posture.UNKNOWN, ts  # judge posture afresh after the gap
-            text = f"Person {p.number} is visible again"
-            out.observations.append(Observation(ts, Kind.SEEN_AGAIN, p.number, text, inc.incident_id))
-            out.changed.append(inc)
+            self._now(p, Outcome.DOWN, ts, Kind.SEEN_AGAIN, f"Person {p.number} is visible again", out)
+
+    def _now(self, p: _Person, outcome: Outcome, ts: float, kind: Kind, text: str, out: Update) -> None:
+        """What is true of a person is true of all their open incidents. The timeline says it once."""
+        for inc in p.incidents:
+            inc.outcome, inc.outcome_ts = outcome, None if outcome is Outcome.DOWN else ts
+        out.changed.extend(p.incidents)
+        out.observations.append(Observation(ts, kind, p.number, text, p.incidents[-1].incident_id))
 
     def _expire(self, ts: float, out: Update) -> None:
         for p in list(self._people.values()):
             gone = ts - p.last_ts
-            inc = p.incident
-            if inc is not None:
-                if inc.outcome is Outcome.DOWN and gone > self.cfg.lost_after_s:
-                    inc.outcome, inc.outcome_ts = Outcome.LOST, p.last_ts
+            if p.incidents:
+                if gone > self.cfg.lost_after_s and any(i.outcome is Outcome.DOWN for i in p.incidents):
                     text = f"Lost sight of person {p.number} while they were down"
-                    out.observations.append(
-                        Observation(p.last_ts, Kind.LOST, p.number, text, inc.incident_id)
-                    )
-                    out.changed.append(inc)
+                    self._now(p, Outcome.LOST, p.last_ts, Kind.LOST, text, out)
                 if gone > self.cfg.incident_handover_s:
                     del self._people[p.number]
             elif gone > self.cfg.handover_s:
@@ -194,15 +200,10 @@ class SceneMonitor:
         hold = cfg.upright_hold_s if shape is Posture.UPRIGHT else cfg.low_hold_s
         if shape is Posture.UNKNOWN or ts - p.shape_since < hold:
             return
-        inc = p.incident
-        if shape is Posture.UPRIGHT and inc is not None:
-            inc.outcome, inc.outcome_ts = Outcome.RECOVERED, p.shape_since
-            p.incident, p.posture = None, shape
+        if shape is Posture.UPRIGHT and p.incidents:
             text = f"Person {p.number} was upright again"
-            out.observations.append(
-                Observation(p.shape_since, Kind.RECOVERED, p.number, text, inc.incident_id)
-            )
-            out.changed.append(inc)
+            self._now(p, Outcome.RECOVERED, p.shape_since, Kind.RECOVERED, text, out)
+            p.incidents, p.posture = [], shape
         elif shape is not p.posture:
             first, p.posture = p.posture is Posture.UNKNOWN, shape
             if shape is Posture.LOW:
@@ -213,21 +214,25 @@ class SceneMonitor:
                 out.observations.append(Observation(p.shape_since, Kind.UPRIGHT, p.number, text))
 
     def _required_height(self, p: _Person) -> float:
-        if p.incident is None:
-            return 0.0
-        return self.cfg.recovered_height * float(p.incident.candidate.evidence.get("upright_height_px", 0.0))
+        before = (float(i.candidate.evidence.get("upright_height_px", 0.0)) for i in p.incidents)
+        return self.cfg.recovered_height * max(before, default=0.0)
 
     # ---- incidents
 
     def _open_incident(self, cand: EventCandidate, by_track: dict[int, _Person], out: Update) -> None:
         person = next((by_track[t] for t in cand.track_ids if t in by_track), None)
-        if person is None or person.incident is not None:
-            return  # already down: a second trigger for the same person is not a second incident
+        if person is None or any(self._same_fall(i, cand) for i in person.incidents):
+            return
         inc = Incident(uuid.uuid4().hex[:12], person.number, cand, last_seen_ts=person.last_ts)
-        person.incident, person.posture = inc, Posture.LOW
+        person.incidents.append(inc)
+        person.posture = Posture.LOW
         text = f"Person {person.number} appeared to fall"
         out.observations.append(Observation(cand.ts_start, Kind.FALL, person.number, text, inc.incident_id))
         out.opened.append(inc)
+
+    def _same_fall(self, inc: Incident, cand: EventCandidate) -> bool:
+        soon = cand.ts_detect - inc.candidate.ts_detect < self.cfg.same_fall_s
+        return soon and not self._dismissed(inc.incident_id)
 
 
 def _gap(a: Box, b: Box) -> float:

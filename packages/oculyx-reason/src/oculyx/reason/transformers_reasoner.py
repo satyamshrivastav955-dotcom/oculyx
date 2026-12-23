@@ -1,4 +1,4 @@
-"""Qwen3-VL through Transformers, under a hard VRAM cap (D-012).
+"""Qwen3-VL through Transformers, under a hard memory limit (D-024).
 
 A check has two steps. `assess` asks one yes/no question and reads the model's probability of "yes" from
 its first output token, so the verdict costs a single forward pass. `describe` continues the same

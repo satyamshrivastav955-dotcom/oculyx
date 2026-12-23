@@ -6,6 +6,7 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -45,7 +46,7 @@ def detect_hardware() -> HardwareReport:
 
 
 def _cpu_name() -> str:
-    if platform.system() == "Windows":
+    if sys.platform == "win32":
         try:
             import winreg
 
@@ -54,7 +55,7 @@ def _cpu_name() -> str:
                 return str(winreg.QueryValueEx(key, "ProcessorNameString")[0]).strip()
         except OSError:
             pass
-    elif platform.system() == "Linux":
+    elif sys.platform == "linux":
         try:
             with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as fh:
                 for line in fh:

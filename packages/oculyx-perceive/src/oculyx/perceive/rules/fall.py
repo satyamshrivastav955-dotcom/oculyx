@@ -10,8 +10,8 @@ A fall candidate needs all three:
   2. LOW     afterwards the box is wide (width/height >= `lying_aspect`);
   3. STILL   it then barely moves for `still_s` seconds.
 Someone who drops and then disappears inside the picture is also a candidate, because detectors often
-fail on people lying down. `ts_start` is the moment the drop began,
-so alert delay is measured from the start of the fall.
+fail on people lying down. `ts_start` is the moment the drop began, so alert delay is measured from the
+start of the fall.
 """
 
 from __future__ import annotations

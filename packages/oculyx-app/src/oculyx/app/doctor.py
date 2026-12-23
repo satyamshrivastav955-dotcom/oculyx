@@ -82,7 +82,7 @@ def conclusion(checks: dict[str, bool]) -> tuple[bool, str]:
     if not (checks["AI software"] and checks["Person detector"]):
         return False, "Not ready yet: see what is missing above."
     if not checks["Graphics card"]:
-        return True, "Ready for recorded videos. Without an NVIDIA graphics card a live camera is too fast."
+        return True, "Ready for recorded videos. A live camera is usually too fast without an NVIDIA card."
     if not checks["Vision model"]:
         return True, "Ready to watch a live camera. Without the vision model every fall stays unconfirmed."
     return True, "Ready to watch a live camera and to check falls with the vision model."

@@ -15,9 +15,9 @@ import os
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, SecretStr, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, HttpUrl, SecretStr, model_validator
 
 MIN_TOKEN_LENGTH = 24
 MIN_OPEN_TOPIC = 16  # an ntfy topic without a token is protected only by being hard to guess
@@ -42,6 +42,18 @@ def is_home_network(host: str) -> bool:
         return "." not in host or host.endswith((".local", ".lan", ".internal", ".home.arpa"))
 
 
+def _sendable(token: SecretStr) -> SecretStr:
+    """Copying often adds a space or a line break at the end. Anything else unusual could not be sent, and
+    the error about that would show the token in the log."""
+    text = token.get_secret_value().strip()
+    if not text.isascii() or not text.isprintable() or " " in text:
+        raise ValueError("a token may contain only plain letters, digits and symbols")
+    return SecretStr(text)
+
+
+Token = Annotated[SecretStr, AfterValidator(_sendable)]
+
+
 class _Section(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -49,7 +61,7 @@ class _Section(BaseModel):
 class ApiConfig(_Section):
     host: str = "127.0.0.1"
     port: int = Field(8780, ge=1, le=65535)
-    access_token: SecretStr | None = None
+    access_token: Token | None = None
 
     @model_validator(mode="after")
     def _require_token_when_exposed(self) -> Self:
@@ -118,7 +130,7 @@ class AlertsConfig(_Section):
 
     push: Literal["off", "ntfy", "webhook"] = "off"
     url: HttpUrl | None = None
-    token: SecretStr | None = None
+    token: Token | None = None
     send_picture: bool = False  # a picture of someone's home leaves this computer only if this is set
     dashboard_url: HttpUrl | None = None  # adds a link to the incident
     wait_for_verdict_s: float = Field(15.0, ge=0, le=300)

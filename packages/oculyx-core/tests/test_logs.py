@@ -10,7 +10,9 @@ from oculyx.core.logs import scrub, setup_logging
     ("text", "clean"),
     [
         ("lost rtsp://admin:p%40ss@10.0.0.5/live now", "lost rtsp://10.0.0.5/live now"),
+        ("lost 'rtsp://admin:p@/s?'s@10.0.0.5/live' now", "lost 'rtsp://10.0.0.5/live' now"),
         ("GET https://cam.lan/x?token=abc failed", "GET https://cam.lan/x?... failed"),
+        ("rtsp://a:b@one/x and rtsp://c:d@two/y", "rtsp://one/x and rtsp://two/y"),
         ("user@example.com is not an address with a scheme", None),
         ("camera 0 did not respond", None),
     ],

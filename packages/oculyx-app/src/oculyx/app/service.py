@@ -19,6 +19,7 @@ from oculyx.app.health import Health
 from oculyx.app.run import BUFFER_S, draw, encode_jpeg, load_vision, monitor
 from oculyx.core.config import OculyxConfig
 from oculyx.core.interfaces import Detector, Reasoner
+from oculyx.core.power import awake
 from oculyx.core.shared import Shared
 from oculyx.core.types import Frame, Track
 from oculyx.memory.store import EventStore
@@ -77,7 +78,9 @@ class MonitorService:
     def start(self, source: str, vlm: bool) -> None:
         with self._lock:
             if self._thread is not None and self._thread.is_alive():
-                raise MonitorBusy("already watching; stop it first")
+                if self._state["state"] != "idle":
+                    raise MonitorBusy("already watching; stop it first")
+                self._thread.join()  # it has finished, and is only a moment from its end
             try:
                 opened = self._open(source)
             except SourceError as exc:
@@ -87,13 +90,13 @@ class MonitorService:
             self._last_frame = time.monotonic()
             vlm = vlm and self._reasoner is not None
             self._state = {"state": "loading", "source": opened.name, "vlm": vlm, "error": ""}
-            self._thread = threading.Thread(target=self._keep_watching, args=(source, vlm), name="oculyx-run")
+            self._thread = threading.Thread(target=self._run, args=(source, vlm), name="oculyx-run")
             self._thread.start()
 
     def stop(self) -> None:
         self._stop.set()
         with self._lock:
-            if self._thread is not None and self._thread.is_alive():
+            if self._state["state"] != "idle":
                 self._state = {**self._state, "state": "stopping"}
 
     def close(self) -> None:
@@ -145,6 +148,10 @@ class MonitorService:
     def _open(self, spec: str) -> FileSource | CameraSource:
         return open_source(spec, target_fps=self._cfg.camera.fps, max_side=self._cfg.camera.max_side)
 
+    def _run(self, spec: str, vlm: bool) -> None:
+        with awake(self._live):  # also while a lost camera is waited for
+            self._keep_watching(spec, vlm)
+
     def _keep_watching(self, spec: str, vlm: bool) -> None:
         wait, error = FIRST_WAIT_S, ""
         try:
@@ -162,7 +169,8 @@ class MonitorService:
         finally:
             self._latest = None
             self._health.clear()
-            self._state = {**self._state, "state": "idle", "error": "" if self._stop.is_set() else error}
+            with self._lock:  # a stop at this very moment must not overwrite it
+                self._state = {**self._state, "state": "idle", "error": "" if self._stop.is_set() else error}
 
     def _watch(self, spec: str, vlm: bool) -> str:
         """One run. Returns what went wrong, or an empty string."""

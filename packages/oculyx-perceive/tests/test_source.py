@@ -8,6 +8,7 @@ from oculyx.perceive.source import (
     FileSource,
     ReplaySource,
     SourceError,
+    Truncated,
     open_source,
     redact,
     video_frames,
@@ -89,15 +90,19 @@ def test_a_lost_camera_is_tried_again_with_growing_pauses():
     assert waits == [1.0, 2.0]
 
 
-def test_camera_password_is_never_kept_in_the_name():
-    url = "rtsp://admin:secret@10.0.0.5:554/live?token=abc"
-    assert redact(url) == "rtsp://10.0.0.5:554/live"
-    assert "secret" not in open_source(url).name
+@pytest.mark.parametrize("password", ["secret", "se@cret", "se/cret", "se?cret", "se#cret", "se:cr'et"])
+def test_camera_password_is_never_kept_in_the_name(password):
+    url = f"rtsp://admin:{password}@10.0.0.5:554/live?token=abc"
+    assert redact(url) == open_source(url).name == "rtsp://10.0.0.5:554/live"
+
+
+def test_an_address_without_a_password_and_a_file_keep_their_name():
+    assert redact("rtsp://10.0.0.5/live") == "rtsp://10.0.0.5/live"
     assert redact("clips/a.mp4") == "clips/a.mp4"
 
 
-def write_clip(path, n=30):
-    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 30, (64, 48))
+def write_clip(path, n=30, codec="mp4v"):
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*codec), 30, (64, 48))
     for _ in range(n):
         out.write(IMG)
     out.release()
@@ -108,6 +113,18 @@ def test_file_source_reports_completion(tmp_path):
     src = open_source(str(tmp_path / "a.mp4"))
     assert isinstance(src, FileSource)
     assert len(list(src.frames())) == 10 and src.ended == "complete"
+
+
+def test_a_video_that_stops_halfway_is_not_taken_for_a_short_one(tmp_path):
+    path = tmp_path / "a.avi"
+    write_clip(path, n=90, codec="MJPG")
+    assert len(list(video_frames(path, "x"))) == 90
+    path.write_bytes(path.read_bytes()[: path.stat().st_size // 2])
+    src = open_source(str(path))
+    assert 10 <= len(list(src.frames())) <= 20 and src.ended == "truncated"
+    # A measurement must not go on with half a video.
+    with pytest.raises(Truncated, match=r"ends after 1\.\d of 3\.0 seconds"):
+        list(video_frames(path, "x"))
 
 
 def test_missing_and_unreadable_files_are_errors(tmp_path):

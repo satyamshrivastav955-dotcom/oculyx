@@ -2,8 +2,8 @@
 
 These types are the contract between packages. Perception, reasoning, events and memory depend on
 this module and on the Protocols in `oculyx.core.interfaces`, never on each other, so any stage can be
-swapped (a different detector, a different VLM runtime) without touching the
-rest. Keep them small, immutable and free of heavy imports.
+swapped (a different detector, a different VLM runtime) without touching the rest. Keep them small,
+immutable and free of heavy imports.
 """
 
 from __future__ import annotations
