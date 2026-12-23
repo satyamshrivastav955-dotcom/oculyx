@@ -21,8 +21,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Install
         run: uv sync --locked
-      - name: Repository hygiene (no data, media, weights, NUL bytes or secrets)
-        run: python tools/check_repo.py
+      - name: Repository hygiene (no media, weights, NUL bytes, secrets or undeclared imports)
+        run: uv run python tools/check_repo.py
       - name: Lint and types
         run: |
           uv run ruff check .

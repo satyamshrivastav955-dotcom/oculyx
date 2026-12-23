@@ -5,14 +5,14 @@ import cv2
 import numpy as np
 import pytest
 
+from oculyx.bench.full_system import FullSystem
 from oculyx.core.config import VisionConfig
 from oculyx.core.types import Assessment, EventCandidate, EventKind
-from oculyx.reason.bench_system import ConfirmedFallSystem
 
 CANDIDATE = EventCandidate("cam", EventKind.FALL, 2.0, 3.0, 0.9, {"region": (0.1, 0.1, 0.5, 0.9)})
 
 
-class Perceive:
+class Rule:
     name = "rule"
     settings = SimpleNamespace(target_fps=10.0, max_side=320)
 
@@ -36,7 +36,7 @@ def system(tmp_path, probability, seen, **limits):
             seen.append(frames)
             return Assessment(probability, latency_s=0.5, visual_tokens=100)
 
-    return ConfirmedFallSystem(Perceive(), Reasoner, "fake", VisionConfig(**limits), tmp_path / "cache")
+    return FullSystem(Rule(), Reasoner, "fake", VisionConfig(**limits), tmp_path / "cache")
 
 
 @pytest.mark.parametrize(

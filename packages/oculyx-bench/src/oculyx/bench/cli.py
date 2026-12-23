@@ -8,18 +8,18 @@ import sys
 from argparse import Namespace
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from oculyx.bench import fetch as fetch_mod
 from oculyx.bench import gate, pin_hf, report, synthetic
 from oculyx.bench import prepare as prepare_mod
+from oculyx.bench.full_system import FullSystem
+from oculyx.bench.rule_system import AnalysisSettings, RuleSystem
 from oculyx.bench.runner import run_suite, write_results
 from oculyx.bench.schema import ClipRecord, LabelError, load_suite
 from oculyx.bench.systems import NullSystem, System, ToyFallBaseline
 from oculyx.core.config import OculyxConfig
-
-if TYPE_CHECKING:
-    from oculyx.perceive.bench_system import PerceiveFallSystem
+from oculyx.reason.transformers_reasoner import TransformersReasoner, reasoner_name
+from oculyx.reason.views import ViewConfig
 
 SYSTEMS: dict[str, Callable[[], System]] = {"null": NullSystem, "toy-bgsub": ToyFallBaseline}
 
@@ -34,13 +34,11 @@ def settings_from(overrides: list[str]) -> OculyxConfig:
     return OculyxConfig.model_validate(values)
 
 
-def rule_system(cfg: OculyxConfig | None = None) -> PerceiveFallSystem:
+def rule_system(cfg: OculyxConfig | None = None) -> RuleSystem:
     """The product's person detector, tracker and fall rule, without the vision model."""
-    from oculyx.perceive.bench_system import AnalysisSettings, PerceiveFallSystem
-
     cfg = cfg or OculyxConfig()
     analysis = AnalysisSettings(cfg.camera.fps, cfg.camera.max_side)
-    return PerceiveFallSystem(cfg.detector.size, cfg.detector.threshold, analysis)
+    return RuleSystem(cfg.detector.size, cfg.detector.threshold, analysis)
 
 
 def make_system(spec: str, overrides: list[str] | None = None) -> System:
@@ -54,13 +52,9 @@ def make_system(spec: str, overrides: list[str] | None = None) -> System:
     rule = rule_system(cfg)
     if spec == "rule":
         return rule
-    from oculyx.reason.bench_system import ConfirmedFallSystem
-    from oculyx.reason.transformers_reasoner import TransformersReasoner, reasoner_name
-    from oculyx.reason.views import ViewConfig
-
     v = cfg.vision
     view = ViewConfig(frames=v.frames)
-    return ConfirmedFallSystem(
+    return FullSystem(
         rule,
         lambda: TransformersReasoner(precision=v.precision, view=view),
         reasoner_name(v.precision, view),
@@ -199,7 +193,7 @@ def cmd_report(args: Namespace) -> int:
     new, changed = report.update(text, records)
     if args.check:
         for name in changed:
-            print(f"out of date: block {name!r} differs from bench/records/{name}.json", file=sys.stderr)
+            print(f"out of date: block {name!r} differs from what is in {args.records}", file=sys.stderr)
         print(
             "report: "
             + ("up to date" if not changed else f"{len(changed)} block(s) stale; run oculyx-bench report")

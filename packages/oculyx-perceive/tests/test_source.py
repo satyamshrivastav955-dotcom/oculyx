@@ -2,6 +2,7 @@ import cv2
 import numpy as np
 import pytest
 
+from oculyx.perceive import source as source_module
 from oculyx.perceive.source import (
     CameraSource,
     FileSource,
@@ -9,6 +10,7 @@ from oculyx.perceive.source import (
     SourceError,
     open_source,
     redact,
+    video_frames,
 )
 
 IMG = np.zeros((48, 64, 3), dtype=np.uint8)
@@ -130,6 +132,19 @@ def test_a_replay_keeps_real_time_and_skips_frames_when_analysis_is_slow(tmp_pat
         seen += 1
         now[0] += 0.25  # each frame takes two and a half times as long as it lasts
     assert 7 <= seen <= 10 and src.live and src.name == "replay of a.mp4"
+
+
+def test_a_replay_loses_nothing_while_its_file_is_opened_slowly(tmp_path, monkeypatch):
+    write_clip(tmp_path / "a.mp4", n=9)
+    now = [0.0]
+
+    def slow(*args, **kw):
+        now[0] += 5.0  # a busy computer
+        yield from video_frames(*args, **kw)
+
+    monkeypatch.setattr(source_module, "video_frames", slow)
+    src = ReplaySource(tmp_path / "a.mp4", clock=lambda: now[0], sleep=lambda s: None)
+    assert len(list(src.frames())) == 3
 
 
 @pytest.mark.parametrize("spec", ["file:///C:/secret.mp4", "concat://a|b", "lavfi://testsrc"])

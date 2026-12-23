@@ -1859,7 +1859,7 @@ wheels = [
 
 [[package]]
 name = "oculyx-alerts"
-version = "0.0.1"
+version = "0.1.0"
 source = { editable = "packages/oculyx-alerts" }
 dependencies = [
     { name = "oculyx-core" },
@@ -1874,7 +1874,7 @@ requires-dist = [
 
 [[package]]
 name = "oculyx-api"
-version = "0.0.1"
+version = "0.1.0"
 source = { editable = "packages/oculyx-api" }
 dependencies = [
     { name = "fastapi" },
@@ -1893,7 +1893,7 @@ requires-dist = [
 
 [[package]]
 name = "oculyx-app"
-version = "0.0.1"
+version = "0.1.0"
 source = { editable = "packages/oculyx-app" }
 dependencies = [
     { name = "oculyx-alerts" },
@@ -1922,12 +1922,15 @@ requires-dist = [
 
 [[package]]
 name = "oculyx-bench"
-version = "0.0.1"
+version = "0.1.0"
 source = { editable = "packages/oculyx-bench" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or (extra == 'group-16-oculyx-workspace-ml' and extra == 'group-16-oculyx-workspace-ml-cpu')" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' or (extra == 'group-16-oculyx-workspace-ml' and extra == 'group-16-oculyx-workspace-ml-cpu')" },
     { name = "oculyx-core" },
+    { name = "oculyx-events" },
+    { name = "oculyx-perceive" },
+    { name = "oculyx-reason" },
     { name = "opencv-python-headless" },
 ]
 
@@ -1935,12 +1938,15 @@ dependencies = [
 requires-dist = [
     { name = "numpy", specifier = ">=1.26" },
     { name = "oculyx-core", editable = "packages/oculyx-core" },
+    { name = "oculyx-events", editable = "packages/oculyx-events" },
+    { name = "oculyx-perceive", editable = "packages/oculyx-perceive" },
+    { name = "oculyx-reason", editable = "packages/oculyx-reason" },
     { name = "opencv-python-headless", specifier = ">=4.9" },
 ]
 
 [[package]]
 name = "oculyx-core"
-version = "0.0.1"
+version = "0.1.0"
 source = { editable = "packages/oculyx-core" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or (extra == 'group-16-oculyx-workspace-ml' and extra == 'group-16-oculyx-workspace-ml-cpu')" },
@@ -1958,7 +1964,7 @@ requires-dist = [
 
 [[package]]
 name = "oculyx-events"
-version = "0.0.1"
+version = "0.1.0"
 source = { editable = "packages/oculyx-events" }
 dependencies = [
     { name = "oculyx-core" },
@@ -1969,18 +1975,12 @@ requires-dist = [{ name = "oculyx-core", editable = "packages/oculyx-core" }]
 
 [[package]]
 name = "oculyx-memory"
-version = "0.0.1"
+version = "0.1.0"
 source = { editable = "packages/oculyx-memory" }
-dependencies = [
-    { name = "oculyx-core" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "oculyx-core", editable = "packages/oculyx-core" }]
 
 [[package]]
 name = "oculyx-perceive"
-version = "0.0.1"
+version = "0.1.0"
 source = { editable = "packages/oculyx-perceive" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or (extra == 'group-16-oculyx-workspace-ml' and extra == 'group-16-oculyx-workspace-ml-cpu')" },
@@ -2001,7 +2001,7 @@ requires-dist = [
 
 [[package]]
 name = "oculyx-reason"
-version = "0.0.1"
+version = "0.1.0"
 source = { editable = "packages/oculyx-reason" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or (extra == 'group-16-oculyx-workspace-ml' and extra == 'group-16-oculyx-workspace-ml-cpu')" },

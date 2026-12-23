@@ -3,6 +3,8 @@ from pathlib import Path
 import pytest
 
 from oculyx.bench import report
+from oculyx.bench.metrics import ClipOutcome, compute_metrics
+from oculyx.bench.schema import ClipRecord, LabelledEvent, Prediction
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -47,8 +49,44 @@ def test_missing_record_is_an_error():
 
 def test_every_measurement_is_published():
     text = (REPO / "BENCHMARKS.md").read_text(encoding="utf-8")
-    shown = {m["name"] for m in report.BLOCK.finditer(text)}
-    assert shown == set(report.load_records(REPO / "bench" / "records"))
+    assert report.shown(text) == set(report.load_records(REPO / "bench" / "records"))
+
+
+def test_runs_are_compared_in_one_table():
+    clips = [
+        ClipRecord(n, Path(n), 30, 60, "c", e) for n, e in [("a", (LabelledEvent("fall", 5, 6),)), ("b", ())]
+    ]
+    outcomes = [
+        ClipOutcome(clips[0], (Prediction("fall", 6.5), Prediction("fall", 20.8))),
+        ClipOutcome(clips[1], (Prediction("fall", 3.0),)),
+    ]
+    run = {
+        "metrics": compute_metrics(outcomes),
+        "env": {"git": "abc123"},
+        "per_clip": [
+            {
+                "clip": o.clip.clip_id,
+                "events": [[e.label, e.start_s, e.end_s] for e in o.clip.events],
+                "predictions": [[p.label, p.alert_time_s] for p in o.predictions],
+            }
+            for o in outcomes
+        ],
+        "system_stats": {
+            "assessments": [
+                {"clip": "a", "ts": 5.7, "latency_s": 0.8, "verdict": "unconfirmed"},  # unsure, but right
+                {"clip": "a", "ts": 20.0, "latency_s": 0.8, "verdict": "unconfirmed"},
+                {"clip": "b", "ts": 2.2, "latency_s": 0.8, "verdict": "confirmed"},
+            ]
+        },
+    }
+    text = "<!-- compare:falls\n**Now** | run-2\nAlso now | run-2\n-->\n<!-- /compare:falls -->\n"
+    out, changed = report.update(text, {"run-2": run})
+    assert changed == ["falls"] and report.shown(out) == {"run-2"}
+    assert (
+        out.count('| 1 of 1 | 2, 1 of them only "possible" | 1.00 [0.21-1.00] | 0.33 [0.06-0.79] | 1.50 |')
+        == 2
+    )
+    assert "| **Now** |" in out and "`abc123`" in out and report.update(out, {"run-2": run})[1] == []
 
 
 def test_unknown_schema_is_an_error():

@@ -1,9 +1,8 @@
-"""Perception as a benchmark system, with a detection cache.
+"""The product's detector, tracker and fall rule as a system under test, with saved detections.
 
-The detector is by far the most expensive stage, and rule tuning needs many runs, so detections are
-cached per (clip, detector, analysis settings). Rules and tracking then replay from the cache in
-seconds. The cache key covers everything that changes detector output; delete `data/cache/` to
-force a recompute.
+The detector takes by far the most time and trying a rule needs many runs, so detections are saved for each
+clip, detector and analysis setting. Tracker and rule then replay them in seconds, without opening the videos.
+The key covers everything that changes the detector's output; delete `data/cache/` to compute them again.
 """
 
 from __future__ import annotations
@@ -12,22 +11,16 @@ import hashlib
 import json
 from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
-from functools import cache
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-import cv2
 import numpy as np
 
+from oculyx.bench.schema import ClipRecord, Prediction
 from oculyx.core.interfaces import Detector
 from oculyx.core.types import Detection, EventCandidate, Frame, Track, as_box
 from oculyx.perceive.rules.fall import FallConfig, FallRule
 from oculyx.perceive.source import video_frames
 from oculyx.perceive.tracking import IoUTracker
-
-if TYPE_CHECKING:  # the benchmark package is not installed with the product
-    from oculyx.bench.schema import ClipRecord, Prediction
-
 
 Rows = list[tuple[float, list[Detection]]]  # time in seconds, and who was seen
 
@@ -38,16 +31,15 @@ class AnalysisSettings:
     max_side: int = 640
 
 
-@cache  # opening a video takes far longer than replaying its detections
-def blank_image(clip_path: Path, settings: AnalysisSettings) -> np.ndarray:
-    """A black picture of the analysed size: cached replays have no pixels, but rules use the size."""
-    cap = cv2.VideoCapture(str(clip_path))
-    w, h = cap.get(cv2.CAP_PROP_FRAME_WIDTH), cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
-    cap.release()
-    if not w or not h:
-        raise OSError(f"cannot read the picture size of {clip_path}")
-    scale = min(1.0, settings.max_side / max(w, h))
-    return np.zeros((round(h * scale), round(w * scale), 3), dtype=np.uint8)
+@dataclass(frozen=True)
+class Seen:
+    rows: Rows
+    shape: tuple[int, int]  # height and width of the analysed pictures
+
+    @property
+    def blank(self) -> np.ndarray:
+        """A black picture: a replay has no pixels, but the rule uses their number."""
+        return np.zeros((*self.shape, 3), dtype=np.uint8)
 
 
 class DetectionCache:
@@ -68,44 +60,50 @@ class DetectionCache:
         detector_key: str,
         settings: AnalysisSettings,
         make_detector: Callable[[], Detector],
-    ) -> Rows:
+    ) -> Seen:
         path = self._path(clip_path, detector_key, settings)
         if path.exists():
             return _load(path)
         detector = make_detector()
-        out = []
+        rows, shape = [], (0, 0)
         for frame in video_frames(
             clip_path, "cache", target_fps=settings.target_fps, max_side=settings.max_side
         ):
-            out.append((frame.ts, detector.detect(frame)))
-        _save(path, out)
-        return out
+            rows.append((frame.ts, detector.detect(frame)))
+            shape = frame.image.shape[:2]
+        if not rows:
+            raise OSError(f"no readable pictures in {clip_path}")
+        seen = Seen(rows, shape)
+        _save(path, seen)
+        return seen
 
 
-def _save(path: Path, rows: Rows) -> None:
+def _save(path: Path, seen: Seen) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    rows = seen.rows
     ts = np.array([t for t, _ in rows], dtype=np.float64)
     counts = np.array([len(d) for _, d in rows], dtype=np.int32)
     boxes = np.array([d.box for _, ds in rows for d in ds], dtype=np.float32).reshape(-1, 4)
     scores = np.array([d.score for _, ds in rows for d in ds], dtype=np.float32)
     tmp = path.with_suffix(".tmp.npz")
-    np.savez(tmp, ts=ts, counts=counts, boxes=boxes, scores=scores)
+    np.savez(tmp, ts=ts, counts=counts, boxes=boxes, scores=scores, shape=seen.shape)
     tmp.replace(path)
 
 
-def _load(path: Path) -> Rows:
+def _load(path: Path) -> Seen:
     with np.load(path) as z:
         ts, counts, boxes, scores = z["ts"], z["counts"], z["boxes"], z["scores"]
+        height, width = z["shape"]
     rows, i = [], 0
     for t, n in zip(ts, counts, strict=True):
         dets = [Detection("person", float(scores[j]), as_box(boxes[j])) for j in range(i, i + n)]
         rows.append((float(t), dets))
         i += n
-    return rows
+    return Seen(rows, (int(height), int(width)))
 
 
-class PerceiveFallSystem:
-    """Detector -> ByteTrack -> FallRule, scored as alerts. `alert_time_s` is when the rule fires."""
+class RuleSystem:
+    """Every moment that the fall rule reports is an alert, at the time at which it is reported."""
 
     def __init__(
         self,
@@ -130,16 +128,16 @@ class PerceiveFallSystem:
             self._detector = RFDetrDetector(self.detector_size, self.threshold)
         return self._detector
 
-    def detections(self, clip: ClipRecord) -> Rows:
+    def seen(self, clip: ClipRecord) -> Seen:
         return self.cache.get_or_compute(clip.path, self.detector_key, self.settings, self._make_detector)
 
     def replay(
         self, clip: ClipRecord, rows: Rows | None = None
     ) -> Iterator[tuple[Frame, list[Track], list[EventCandidate]]]:
         """Track people and apply the rule to saved detections, or to changed ones. Pictures are blank."""
-        tracker, rule = IoUTracker(), FallRule(self.rule_config)
-        blank = blank_image(clip.path, self.settings)
-        for i, (ts, found) in enumerate(self.detections(clip) if rows is None else rows):
+        tracker, rule, seen = IoUTracker(), FallRule(self.rule_config), self.seen(clip)
+        blank = seen.blank
+        for i, (ts, found) in enumerate(seen.rows if rows is None else rows):
             frame, tracks = Frame(clip.camera_id, i, ts, blank), tracker.update(found, ts)
             yield frame, tracks, rule.update(frame, tracks)
 
@@ -147,6 +145,4 @@ class PerceiveFallSystem:
         return [c for _, _, found in self.replay(clip) for c in found]
 
     def process_clip(self, clip: ClipRecord) -> list[Prediction]:
-        from oculyx.bench.schema import Prediction
-
         return [Prediction("fall", c.ts_detect, c.confidence) for c in self.candidates(clip)]

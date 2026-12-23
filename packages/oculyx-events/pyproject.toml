@@ -1,6 +1,6 @@
 [project]
 name = "oculyx-events"
-version = "0.0.1"
+version = "0.1.0"
 description = "Oculyx events: people, posture and fall incidents over time."
 requires-python = ">=3.11"
 license = "Apache-2.0"

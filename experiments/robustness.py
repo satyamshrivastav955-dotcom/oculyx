@@ -83,7 +83,7 @@ TIMING: dict[str, list[Callable]] = {
 def score(clips, system, change) -> dict:
     outcomes = []
     for clip in clips:
-        found = [c for _, _, cs in system.replay(clip, change(system.detections(clip), clip)) for c in cs]
+        found = [c for _, _, cs in system.replay(clip, change(system.seen(clip).rows, clip)) for c in cs]
         outcomes.append(ClipOutcome(clip, tuple(Prediction("fall", c.ts_detect) for c in found)))
     return compute_metrics(outcomes)["overall"]
 
@@ -114,7 +114,7 @@ def getting_up(clips, system) -> dict:
     for clip in clips:
         if not clip.events:
             continue
-        rows = system.detections(clip)
+        rows = system.seen(clip).rows
         end, turn = rows[-1][0], 2 * rows[-1][0] + 2.0
         wait = [(end + 0.1 * (i + 1), rows[-1][1]) for i in range(19)]
         scene, opened = SceneMonitor(), []
@@ -213,6 +213,7 @@ def pictures(clips, system, only: list[str]) -> dict:
             file.write_text(json.dumps(loaded["reasoner"].assess(cand, frames).probability), encoding="utf-8")
         return json.loads(file.read_text(encoding="utf-8"))
 
+    firsts = [next(video_frames(c.path, "x", max_side=system.settings.max_side)).image for c in clips]
     rows = []
     for name, change in PICTURES.items():
         if only and name not in only:
@@ -225,7 +226,7 @@ def pictures(clips, system, only: list[str]) -> dict:
             def make(change=change):
                 return Changed(detector(), change)
 
-            found_rows = system.cache.get_or_compute(clip.path, key, system.settings, make)
+            found_rows = system.cache.get_or_compute(clip.path, key, system.settings, make).rows
             seen += sum(any(d.score >= 0.5 for d in ds) for _, ds in found_rows)
             total += len(found_rows)
             cands = [c for _, _, cs in system.replay(clip, found_rows) for c in cs]
@@ -238,8 +239,7 @@ def pictures(clips, system, only: list[str]) -> dict:
             rule.append(ClipOutcome(clip, tuple(Prediction("fall", c.ts_detect) for c in cands)))
             model.append(ClipOutcome(clip, tuple(Prediction("fall", c.ts_detect) for c in kept)))
         a, b = compute_metrics(rule)["overall"], compute_metrics(model)["overall"]
-        firsts = (next(video_frames(c.path, "x", max_side=system.settings.max_side)) for c in clips)
-        levels = [light(change(f.image)) for f in firsts]
+        levels = [light(change(image)) for image in firsts]
         rows.append(
             {
                 "name": name,

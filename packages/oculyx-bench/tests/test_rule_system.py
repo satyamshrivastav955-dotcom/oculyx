@@ -1,7 +1,7 @@
 from pathlib import Path
 
+from oculyx.bench.rule_system import AnalysisSettings, DetectionCache, Seen, _load, _save
 from oculyx.core.types import Detection
-from oculyx.perceive.bench_system import AnalysisSettings, DetectionCache, _load, _save
 
 
 class CountingDetector:
@@ -25,8 +25,10 @@ def test_save_load_round_trip(tmp_path):
         (0.2, [Detection("person", 0.9, (1, 2, 3, 4))]),
     ]
     path = tmp_path / "c.npz"
-    _save(path, rows)
-    back = _load(path)
+    _save(path, Seen(rows, (48, 64)))
+    seen = _load(path)
+    back = seen.rows
+    assert seen.shape == (48, 64) and seen.blank.shape == (48, 64, 3)
     assert [t for t, _ in back] == [0.0, 0.1, 0.2]
     assert [len(d) for _, d in back] == [2, 0, 1]
     assert back[0][1][1].box == (5.0, 5.0, 9.0, 9.0)
@@ -51,10 +53,11 @@ def test_cache_computes_once_then_reuses(tmp_path):
     settings = AnalysisSettings(target_fps=10, max_side=32)
     first = cache.get_or_compute(clip, "counting", settings, lambda: det)
     calls = det.calls
-    assert calls == len(first) > 0
+    assert calls == len(first.rows) > 0 and first.shape == (24, 32)
     second = cache.get_or_compute(clip, "counting", settings, lambda: det)
     assert det.calls == calls  # served from cache
-    assert [len(d) for _, d in second] == [len(d) for _, d in first]
+    assert second.shape == first.shape
+    assert [len(d) for _, d in second.rows] == [len(d) for _, d in first.rows]
 
 
 def test_cache_key_changes_with_settings(tmp_path):

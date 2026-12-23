@@ -1,4 +1,4 @@
-"""The product's fall pipeline as a benchmark system: perception, then the vision model's judgement.
+"""The whole product as a system under test: detector, tracker and rule, then the vision model's judgement.
 
 Settings come from the same `OculyxConfig` the product uses, and the model sees the same pictures it would
 see live. Its answers are cached per (candidate, model, view, prompt), so changing only the thresholds
@@ -11,39 +11,37 @@ import json
 import statistics
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
+from oculyx.bench.rule_system import RuleSystem
+from oculyx.bench.schema import ClipRecord, Prediction
 from oculyx.core.config import VisionConfig
 from oculyx.core.interfaces import Reasoner
 from oculyx.core.types import EventCandidate, Frame
-
-if TYPE_CHECKING:  # the benchmark package is not installed with the product
-    from oculyx.bench.schema import ClipRecord, Prediction
+from oculyx.perceive.source import video_frames
 
 
-class ConfirmedFallSystem:
+class FullSystem:
     def __init__(
         self,
-        perceive: Any,
+        rule: RuleSystem,
         make_reasoner: Callable[[], Reasoner],
         reasoner_name: str,
         vision: VisionConfig,
         cache_root: Path = Path("data/cache/vlm"),
     ) -> None:
-        self.perceive, self.vision = perceive, vision
+        self.rule, self.vision = rule, vision
         self._make = make_reasoner
         self._reasoner: Reasoner | None = None
-        s = perceive.settings
+        s = rule.settings
         self.cache_root = cache_root / f"{reasoner_name}@{s.target_fps:g}fps-{s.max_side}px"
         limits = f"{vision.reject_below:g}-{vision.confirm_from:g}"
-        self.name = f"{perceive.name}+confirm:{reasoner_name}[{limits}]"
+        self.name = f"{rule.name}+confirm:{reasoner_name}[{limits}]"
         self._log: list[dict] = []
 
     def _clip_frames(self, clip: ClipRecord, cand: EventCandidate) -> list[Frame]:
-        from oculyx.perceive.source import video_frames
-
         lo, hi = cand.clip_span
-        s = self.perceive.settings
+        s = self.rule.settings
         out = []
         for f in video_frames(clip.path, clip.camera_id, target_fps=s.target_fps, max_side=s.max_side):
             if f.ts > hi:
@@ -71,10 +69,8 @@ class ConfirmedFallSystem:
         return row
 
     def process_clip(self, clip: ClipRecord) -> list[Prediction]:
-        from oculyx.bench.schema import Prediction
-
         preds = []
-        for cand in self.perceive.candidates(clip):
+        for cand in self.rule.candidates(clip):
             row = self._assess(clip, cand)
             verdict = self.vision.judge(row["probability"])
             self._log.append({"clip": clip.clip_id, "ts": cand.ts_detect, "verdict": verdict, **row})

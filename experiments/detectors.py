@@ -16,16 +16,16 @@ from speed import Camera, typical
 
 from oculyx.bench.cli import filter_clips
 from oculyx.bench.metrics import ClipOutcome, compute_metrics
+from oculyx.bench.rule_system import RuleSystem
 from oculyx.bench.runner import environment
 from oculyx.bench.schema import load_suite
 from oculyx.core.config import OculyxConfig
-from oculyx.perceive.bench_system import PerceiveFallSystem
 from oculyx.perceive.detectors import RFDetrDetector
 
 RECORD = Path("bench/records/detector-size-dev.json")
 
 
-def cost(system: PerceiveFallSystem, camera: Camera) -> dict:
+def cost(system: RuleSystem, camera: Camera) -> dict:
     import torch
 
     torch.cuda.empty_cache()
@@ -45,9 +45,9 @@ def main() -> None:
     env, clips = environment(), filter_clips(load_suite(Path("data/suites/gmdcsa24")), [], ["subject=4"])
     camera, threshold, rows = Camera(), OculyxConfig().detector.threshold, []
     for size in RFDetrDetector.SIZES:
-        system = PerceiveFallSystem(size, threshold)
+        system = RuleSystem(size, threshold)
         row = {"size": size, **cost(system, camera)}
-        seen = [any(d.score >= 0.5 for d in found) for c in clips for _, found in system.detections(c)]
+        seen = [any(d.score >= 0.5 for d in found) for c in clips for _, found in system.seen(c).rows]
         m = compute_metrics([ClipOutcome(c, tuple(system.process_clip(c))) for c in clips])["overall"]
         row |= {"person_seen": sum(seen) / len(seen), "found": m["tp"], "false": m["fp"]}
         rows.append(row)

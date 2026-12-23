@@ -15,11 +15,10 @@ from pathlib import Path
 
 from oculyx.bench.cli import filter_clips, rule_system
 from oculyx.bench.schema import load_suite
+from oculyx.events.monitor import SceneMonitor
 
 
 def main() -> None:
-    from oculyx.events.monitor import SceneMonitor
-
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--suite-dir", type=Path, required=True)
     parser.add_argument("--where", action="append", default=[])

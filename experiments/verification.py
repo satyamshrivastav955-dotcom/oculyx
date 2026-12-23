@@ -32,7 +32,6 @@ from oculyx.bench.cli import filter_clips, rule_system
 from oculyx.bench.runner import environment
 from oculyx.bench.schema import load_suite
 from oculyx.core.types import EventCandidate, EventKind, Frame
-from oculyx.perceive.bench_system import blank_image
 from oculyx.perceive.source import video_frames
 from oculyx.perceive.tracking import IoUTracker
 from oculyx.reason.prompts import PROMPT_VERSION
@@ -98,7 +97,8 @@ def most_fall_like(rows) -> tuple[float, float]:
 def moments(clips, system) -> list[dict]:
     out = []
     for clip in clips:
-        rows, blank = system.detections(clip), blank_image(clip.path, system.settings)
+        seen = system.seen(clip)
+        rows = seen.rows
         found = system.candidates(clip)
         fall = clip.events[0] if clip.events else None
         if fall:
@@ -124,7 +124,7 @@ def moments(clips, system) -> list[dict]:
                 "hi": hi,
                 "start": start,
                 "detect": detect,
-                "region": region_of(rows, lo, hi, blank.shape),
+                "region": region_of(rows, lo, hi, seen.shape),
             }
         )
     return out
@@ -160,18 +160,16 @@ def far_region(region):
     return region and tuple((1 - FAR) / 2 + FAR * v for v in region)
 
 
-def auc(pos: list[float], neg: list[float]) -> float:
+def auc(pos, neg) -> float:
     """Chance that a random fall scores above a random everyday moment; ties count half."""
-    return sum((p > n) + 0.5 * (p == n) for p in pos for n in neg) / (len(pos) * len(neg))
+    difference = np.subtract.outer(np.asarray(pos), np.asarray(neg))
+    return float(np.mean((difference > 0) + 0.5 * (difference == 0)))
 
 
 def auc_interval(pos, neg, n=2000) -> tuple[float, float]:
     rng = np.random.default_rng(0)
     p, q = np.array(pos), np.array(neg)
-    draws = [
-        auc(list(p[rng.integers(0, len(p), len(p))]), list(q[rng.integers(0, len(q), len(q))]))
-        for _ in range(n // 10)
-    ]
+    draws = [auc(rng.choice(p, len(p)), rng.choice(q, len(q))) for _ in range(n)]
     return float(np.percentile(draws, 2.5)), float(np.percentile(draws, 97.5))
 
 

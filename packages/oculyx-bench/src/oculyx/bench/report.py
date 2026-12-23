@@ -7,10 +7,18 @@ is not. BENCHMARKS.md contains blocks like
     ...table...
     <!-- /generated:b0_token_budget -->
 
-and `oculyx-bench report` rewrites each block from the record of the same name. CI runs
-`oculyx-bench report --check`, which fails if any block differs from what its record produces.
-So every number in a generated table traces to a record, and prose around the tables must not
-restate numbers it cannot point to.
+written from the record of the same name, and blocks that compare several runs of the fall benchmark,
+
+    <!-- compare:falls
+    Final version | gmdcsa24-dev__shipped-v3
+    The rule alone | gmdcsa24-dev__rule-v3
+    -->
+    ...table with a row for each...
+    <!-- /compare:falls -->
+
+`oculyx-bench report` rewrites all of them. CI runs `oculyx-bench report --check`, which fails if any block
+differs from what its records produce. So every number in a table traces to a record, and prose around the
+tables must not restate numbers it cannot point to.
 """
 
 from __future__ import annotations
@@ -21,8 +29,17 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from oculyx.bench.metrics import match_clip
+from oculyx.bench.schema import LabelledEvent, Prediction
+
 BLOCK = re.compile(
-    r"(<!-- generated:(?P<name>[A-Za-z0-9_.+-]+) -->\n)(?P<body>.*?)(<!-- /generated:(?P=name) -->)",
+    r"(?P<head><!-- generated:(?P<name>[A-Za-z0-9_.+-]+) -->\n)(?P<body>.*?)"
+    r"(?P<tail><!-- /generated:(?P=name) -->)",
+    re.DOTALL,
+)
+COMPARE = re.compile(
+    r"(?P<head><!-- compare:(?P<name>[a-z-]+)\n(?P<rows>.*?)-->\n)(?P<body>.*?)"
+    r"(?P<tail><!-- /compare:(?P=name) -->)",
     re.DOTALL,
 )
 
@@ -71,6 +88,40 @@ def render_event_results(doc: dict) -> str:
         ]
     # Wall-clock throughput is deliberately not reported here: evaluation runs replay cached detections,
     # so their speed says nothing about live FPS. Speed has its own benchmark (B6).
+    return "\n".join(lines) + "\n"
+
+
+def _only_possible(doc: dict[str, Any]) -> int:
+    """How many of the false alerts said no more than that a fall is possible."""
+    unsure = {
+        (a["clip"], round(a["ts"] + a["latency_s"], 3))
+        for a in doc.get("system_stats", {}).get("assessments", [])
+        if a.get("verdict") == "unconfirmed"
+    }
+    count = 0
+    for clip in doc["per_clip"]:
+        events = [LabelledEvent(*e) for e in clip["events"]]
+        alerts = [Prediction(*p) for p in clip["predictions"]]
+        _, false, _ = match_clip(events, alerts, doc["metrics"]["tolerance_s"])
+        count += sum((clip["clip"], p.alert_time_s) in unsure for p in false)
+    return count
+
+
+def render_comparison(rows: list[tuple[str, dict[str, Any]]]) -> str:
+    lines = [
+        "| | Falls found | False alerts | Recall [95% CI] | Precision [95% CI] | Median delay (s) | Code |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for name, doc in rows:
+        s = doc["metrics"]["overall"]
+        possible = _only_possible(doc)
+        (r0, r1), (p0, p1) = s["recall_ci95"], s["precision_ci95"]
+        lines.append(
+            f"| {name} | {s['tp']} of {s['tp'] + s['fn']} | {s['fp']}"
+            + (f', {possible} of them only "possible"' if possible else "")
+            + f" | {_fmt(s['recall'])} [{r0:.2f}-{r1:.2f}] | {_fmt(s['precision'])} [{p0:.2f}-{p1:.2f}] | "
+            f"{_fmt(s['alert_delay_median_s'])} | `{doc['env']['git']}` |"
+        )
     return "\n".join(lines) + "\n"
 
 
@@ -334,22 +385,35 @@ def load_records(directory: Path) -> dict[str, dict]:
     return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(directory.glob("*.json"))}
 
 
+def _compared(match: re.Match[str]) -> list[tuple[str, str]]:
+    """What a comparison names: a title and a record for each row."""
+    rows = [line.rpartition("|") for line in match["rows"].splitlines() if line.strip()]
+    return [(title.strip(), record.strip()) for title, _, record in rows]
+
+
+def shown(markdown: str) -> set[str]:
+    """Every record that the document shows."""
+    compared = {record for match in COMPARE.finditer(markdown) for _, record in _compared(match)}
+    return compared | {str(match["name"]) for match in BLOCK.finditer(markdown)}
+
+
 def update(markdown: str, records: dict[str, dict]) -> tuple[str, list[str]]:
     """Return the regenerated markdown and the names of blocks that changed."""
-    changed: list[str] = []
-    missing: list[str] = []
-
-    def replace(match: re.Match[str]) -> str:
-        name = str(match["name"])
-        if name not in records:
-            missing.append(name)
-            return str(match[0])
-        body = render(records[name])
-        if body != match.group("body"):
-            changed.append(name)
-        return f"{match.group(1)}{body}{match.group(4)}"
-
-    out = BLOCK.sub(replace, markdown)
+    missing = sorted(shown(markdown) - set(records))
     if missing:
         raise ReportError(f"BENCHMARKS.md refers to records that do not exist: {missing}")
+    changed: list[str] = []
+
+    def replace(match: re.Match[str], body: str) -> str:
+        if body != match["body"]:
+            changed.append(str(match["name"]))
+        return f"{match['head']}{body}{match['tail']}"
+
+    def single(match: re.Match[str]) -> str:
+        return replace(match, render(records[match["name"]]))
+
+    def comparison(match: re.Match[str]) -> str:
+        return replace(match, render_comparison([(t, records[r]) for t, r in _compared(match)]))
+
+    out = COMPARE.sub(comparison, BLOCK.sub(single, markdown))
     return out, changed

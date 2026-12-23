@@ -1,6 +1,6 @@
 [project]
 name = "oculyx-reason"
-version = "0.0.1"
+version = "0.1.0"
 description = "Oculyx's vision model: judges and describes the few seconds around a possible fall."
 requires-python = ">=3.11"
 license = "Apache-2.0"

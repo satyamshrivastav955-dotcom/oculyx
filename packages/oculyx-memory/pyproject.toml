@@ -1,10 +1,10 @@
 [project]
 name = "oculyx-memory"
-version = "0.0.1"
+version = "0.1.0"
 description = "Oculyx memory: SQLite event store and evidence-linked answers."
 requires-python = ">=3.11"
 license = "Apache-2.0"
-dependencies = ["oculyx-core"]
+dependencies = []
 
 [build-system]
 requires = ["hatchling"]

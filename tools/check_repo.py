@@ -2,10 +2,10 @@
 
 Catches the mistakes that have actually happened on this project or would hurt most if they did:
 a NUL byte written into source by a shell heredoc, a recording or model file committed, anything
-under data/, and secrets pasted into text.
+under data/, secrets pasted into text, and packages that use each other without saying so.
 
-    python tools/check_repo.py            # check every tracked file
-    python tools/check_repo.py --staged   # check only staged files (pre-commit hook)
+    uv run python tools/check_repo.py            # check every tracked file
+    uv run python tools/check_repo.py --staged   # check only staged files (pre-commit hook)
 
 Install as a hook (optional, local only):
     git config core.hooksPath tools/hooks
@@ -17,6 +17,8 @@ import argparse
 import re
 import subprocess
 import sys
+import tomllib
+from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 
 TEXT_SUFFIXES = {
@@ -70,6 +72,25 @@ def check(paths: list[str], root: Path) -> list[str]:
     return problems
 
 
+def check_packages(root: Path) -> list[str]:
+    """Every package declares the Oculyx packages that it imports, no others, and there is no circle."""
+    problems, needs = [], {}
+    for file in sorted(root.glob("packages/*/pyproject.toml")):
+        name = file.parent.name
+        dependencies = tomllib.loads(file.read_text(encoding="utf-8"))["project"].get("dependencies", [])
+        declared = {d for d in dependencies if d.startswith("oculyx-")}
+        code = "\n".join(p.read_text(encoding="utf-8") for p in (file.parent / "src").rglob("*.py"))
+        used = {f"oculyx-{n}" for n in re.findall(r"^\s*(?:from|import) oculyx\.(\w+)", code, re.MULTILINE)}
+        needs[name] = used - {name}
+        problems += [f"{name}: imports {n} without declaring it" for n in sorted(needs[name] - declared)]
+        problems += [f"{name}: declares {n} without importing it" for n in sorted(declared - needs[name])]
+    try:
+        TopologicalSorter(needs).prepare()
+    except CycleError as exc:
+        problems.append(f"packages depend on each other in a circle: {' -> '.join(exc.args[1])}")
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--staged", action="store_true")
@@ -82,7 +103,7 @@ def main() -> int:
             check=True,
         ).stdout.strip()
     )
-    problems = check(tracked_files(args.staged), root)
+    problems = check(tracked_files(args.staged), root) + check_packages(root)
     for p in problems:
         print(f"check_repo: {p}", file=sys.stderr)
     print(f"check_repo: {'FAILED' if problems else 'ok'} ({len(problems)} problem(s))")

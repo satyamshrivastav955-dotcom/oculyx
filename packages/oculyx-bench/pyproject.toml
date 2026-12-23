@@ -1,10 +1,11 @@
 [project]
 name = "oculyx-bench"
-version = "0.0.1"
+version = "0.1.0"
 description = "Oculyx evaluation harness: event metrics, datasets, regression gate."
 requires-python = ">=3.11"
 license = "Apache-2.0"
-dependencies = ["oculyx-core", "numpy>=1.26", "opencv-python-headless>=4.9"]
+# The benchmark uses the product, never the other way round.
+dependencies = ["oculyx-core", "oculyx-events", "oculyx-perceive", "oculyx-reason", "numpy>=1.26", "opencv-python-headless>=4.9"]
 
 [project.scripts]
 oculyx-bench = "oculyx.bench.cli:main"

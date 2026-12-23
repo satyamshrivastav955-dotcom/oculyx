@@ -1,3 +1,3 @@
-"""Oculyx core: hardware detection, tiering and configuration."""
+"""Oculyx core: settings, shared types and interfaces, hardware detection, logging."""
 
-__version__ = "0.0.1"
+__version__ = "0.1.0"

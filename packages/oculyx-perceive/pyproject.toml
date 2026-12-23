@@ -1,6 +1,6 @@
 [project]
 name = "oculyx-perceive"
-version = "0.0.1"
+version = "0.1.0"
 description = "Oculyx perception: video sources, person detector, tracker and fall rule."
 requires-python = ">=3.11"
 license = "Apache-2.0"

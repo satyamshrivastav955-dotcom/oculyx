@@ -105,7 +105,8 @@ class FileSource:
 
 class ReplaySource(FileSource):
     """A recorded video played at its real speed, as if it were a camera: for demonstrations and long
-    tests. Like a camera, it does not wait for slow analysis; late frames are skipped."""
+    tests. Like a camera, it does not wait for slow analysis; late frames are skipped. Its time begins
+    with the first picture, not while the file is still being opened."""
 
     live = True
 
@@ -123,8 +124,10 @@ class ReplaySource(FileSource):
         self._clock, self.sleep = clock, sleep
 
     def frames(self) -> Generator[Frame]:
-        start = self._clock()
+        start: float | None = None
         for frame in super().frames():
+            if start is None:
+                start = self._clock() - frame.ts
             early = start + frame.ts - self._clock()
             if early > 0:
                 self.sleep(early)
