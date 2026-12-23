@@ -196,8 +196,8 @@ def render_speed(doc: dict[str, Any]) -> str:
         f"{before['processor_percent']}% of the processor and {before['gpu_percent']}% of the graphics card.",
         "",
         "| Situation | Pictures per second | Time per picture: mean, median, slowest 5% (ms) "
-        "| Longest gap (s) | GPU load | GPU power (W) | Processor load |",
-        "|---|---|---|---|---|---|---|",
+        "| Longest gap (s) | GPU load | GPU clock (MHz) | GPU power (W) | Processor load |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for key, name in situations.items():
         r = doc[key]
@@ -207,6 +207,7 @@ def render_speed(doc: dict[str, Any]) -> str:
             f"{r['ms_mean']:.0f}, {r['ms_p50']:.0f}, {r['ms_p95']:.0f}",
             _fmt(r["longest_gap_s"]) if "longest_gap_s" in r else "",
             f"{gpu}%" if gpu is not None else "",
+            str(r["gpu_mhz"]) if gpu is not None else "",
             _short(r["gpu_watts"]) if gpu is not None else "",
             f"{processor}%" if processor is not None else "",
         ]
@@ -268,6 +269,21 @@ def render_detectors(doc: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_memory_full(doc: dict[str, Any]) -> str:
+    lines = [
+        f"{_origin(doc['env'])}.",
+        "",
+        "| Situation | Time for a check (s) | Score | Verdict |",
+        "|---|---|---|---|",
+    ]
+    for r in doc["rows"]:
+        taken = r["taken_by_others_mb"]
+        situation = r["situation"] + (f" ({taken} MB)" if taken else "")
+        verdict = r["verdict"] + (f": {r['note']}" if r["note"] else "")
+        lines.append(f"| {situation} | {r['seconds']:.2f} | {_fmt(r['score'])} | {verdict} |")
+    return "\n".join(lines) + "\n"
+
+
 def render_soak(doc: dict[str, Any]) -> str:
     lines = [
         f"{doc['minutes']:g} minutes of video without a pause. {_origin(doc['env'])}.",
@@ -302,6 +318,7 @@ RENDERERS: dict[str, Callable[[dict[str, Any]], str]] = {
     "oculyx.speed/1": render_speed,
     "oculyx.search/1": render_search,
     "oculyx.detectors/1": render_detectors,
+    "oculyx.memory-full/1": render_memory_full,
     "oculyx.soak/1": render_soak,
 }
 

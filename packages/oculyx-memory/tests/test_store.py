@@ -163,7 +163,7 @@ def test_only_one_monitor_per_store_even_after_a_crash(tmp_path):
         [sys.executable, "-c", hold, str(tmp_path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
     )
     assert other.stdout.readline().strip() == "held"
-    with pytest.raises(AlreadyMonitoring), monitor_lock(tmp_path):
+    with pytest.raises(AlreadyMonitoring), monitor_lock(tmp_path, wait_s=0.2):
         pass
     other.kill()
     other.wait()

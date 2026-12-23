@@ -133,16 +133,11 @@ class TransformersReasoner:
             with self._busy:
                 self._context = None
                 p, visual = self.yes_probability(clip, videos, CONFIRM[candidate.kind])
+            note = "" if p is not None else "the vision model gave no clear answer"
         except self._torch.cuda.OutOfMemoryError:
             self._free()
-            return Assessment(None, self.name, note="not enough GPU memory for the vision model")
-        return Assessment(
-            probability=p,
-            model=self.name,
-            latency_s=time.perf_counter() - start,
-            visual_tokens=visual,
-            note="" if p is not None else "the vision model gave no clear answer",
-        )
+            p, visual, note = None, 0, "not enough GPU memory for the vision model"
+        return Assessment(p, self.name, time.perf_counter() - start, visual, note)
 
     def describe(self, clip: Sequence[Frame], max_new_tokens: int = 60) -> str:
         """What happened in the clip that was just assessed. Empty if there is nothing to continue."""

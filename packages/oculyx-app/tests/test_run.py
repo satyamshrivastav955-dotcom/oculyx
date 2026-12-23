@@ -1,6 +1,7 @@
 """The whole loop with a scripted detector and reasoner: real rule, tracker, timeline and database."""
 
 import sqlite3
+import threading
 
 import numpy as np
 import pytest
@@ -56,12 +57,13 @@ class Scripted:
 class Reasoner:
     name = "fake-vlm"
 
-    def __init__(self, probability=0.95, error=None, on_describe=lambda: None):
+    def __init__(self, probability=0.95, error=None, on_assess=lambda: None, on_describe=lambda: None):
         self.probability, self.error, self.clips = probability, error, []
-        self.on_describe = on_describe
+        self.on_assess, self.on_describe = on_assess, on_describe
 
     def assess(self, candidate, clip):
         self.clips.append(clip)
+        self.on_assess()
         if self.error:
             raise self.error
         return Assessment(self.probability, self.name)
@@ -84,13 +86,15 @@ def store(tmp_path):
 VISION = VisionConfig(confirm_from=0.8, reject_below=0.3)
 
 
-def go(store, tmp_path, make, boxes=None, fail=None):
+def go(store, tmp_path, make, boxes=None, fail=None, live=False, on_finishing=None):
     boxes = boxes or script()
+    source = Source(boxes, fail)
+    source.live = live
     pipe = PerceivePipeline(Scripted(boxes), IoUTracker(), [FallRule()], buffer_s=8)
     vlm = Shared(make) if make else None
     load_vision(vlm)
-    quiet = {"notify": lambda _: None, "now": lambda: NOW}
-    return monitor(Source(boxes, fail), pipe, store, tmp_path / "ev", vlm, vision=VISION, **quiet)
+    quiet = {"notify": lambda _: None, "now": lambda: NOW, "on_finishing": on_finishing}
+    return monitor(source, pipe, store, tmp_path / "ev", vlm, vision=VISION, **quiet)
 
 
 def test_fall_recovery_evidence_and_answers(store, tmp_path):
@@ -122,6 +126,15 @@ def test_any_reasoner_problem_keeps_the_incident(store, tmp_path, make, note):
     go(store, tmp_path, make, script(recovers=False))
     (r,) = store.incidents()
     assert (r.verification, r.outcome) == ("unconfirmed", "down") and note in r.note and r.keyframe
+
+
+def test_more_falls_than_the_vision_model_can_check_are_all_kept(store, tmp_path):
+    may_answer = threading.Event()
+    vlm = Reasoner(on_assess=may_answer.wait)
+    go(store, tmp_path, lambda: vlm, script() * 8, live=True, on_finishing=may_answer.set)
+    late = [r for r in store.incidents() if r.note == "too many incidents at once"]
+    assert late and all(r.verification == "unconfirmed" for r in late)  # so they are alerted
+    assert len(late) + sum(r.verification == "confirmed" for r in store.incidents()) == 8
 
 
 def test_the_vision_model_can_reject(store, tmp_path):

@@ -2,7 +2,8 @@
 
 A development clip is played in a loop as if it came from a camera, through the product's own detector,
 tracker and rule, at the product's rate of 10 pictures per second. Takes about three minutes; use the
-computer as little as possible meanwhile.
+computer as little as possible meanwhile. A laptop's graphics card runs at a low clock while it has little to
+do, so the same work takes a different time in different situations; the clock is noted for that reason.
 
     python experiments/speed.py
 """
@@ -97,7 +98,7 @@ def for_seconds(s: float):
 
 
 class Meter:
-    """Average load of the graphics card and the processor while the `with` block runs."""
+    """Average load and clock of the graphics card, and load of the processor, during the `with` block."""
 
     def __enter__(self) -> Meter:
         self.gpu, self._stop = [], threading.Event()
@@ -107,7 +108,8 @@ class Meter:
         return self
 
     def _read(self) -> None:
-        query = ["nvidia-smi", "--query-gpu=power.draw,utilization.gpu", "--format=csv,noheader,nounits"]
+        values = "--query-gpu=power.draw,utilization.gpu,clocks.sm"
+        query = ["nvidia-smi", values, "--format=csv,noheader,nounits"]
         while not self._stop.wait(0.5):
             text = subprocess.run(query, capture_output=True, text=True, check=False).stdout  # noqa: S603
             self.gpu.append([float(v) for v in text.split(",")])
@@ -115,8 +117,8 @@ class Meter:
     def __exit__(self, *_) -> None:
         self._stop.set()
         self._thread.join()
-        watts, busy = (statistics.mean(v) for v in zip(*self.gpu, strict=True))
-        self.load = {"gpu_watts": round(watts, 1), "gpu_percent": round(busy)}
+        watts, busy, clock = (statistics.mean(v) for v in zip(*self.gpu, strict=True))
+        self.load = {"gpu_watts": round(watts, 1), "gpu_percent": round(busy), "gpu_mhz": round(clock)}
         self.load["processor_percent"] = round(psutil.cpu_percent())
 
 
@@ -145,11 +147,13 @@ def main() -> None:
     for i in range(20):
         pipeline.process(camera.frame(i, i / 10))
     took = []
-    for i in range(300):
-        t = time.perf_counter()
-        pipeline.process(camera.frame(i, 2 + i / 10))
-        took.append(1000 * (time.perf_counter() - t))
-    note("as_fast_as_possible", {"pictures_per_s": round(1000 / statistics.mean(took), 1), **typical(took)})
+    with Meter() as meter:
+        for i in range(300):
+            t = time.perf_counter()
+            pipeline.process(camera.frame(i, 2 + i / 10))
+            took.append(1000 * (time.perf_counter() - t))
+    rate = round(1000 / statistics.mean(took), 1)
+    note("as_fast_as_possible", {"pictures_per_s": rate, **typical(took), **meter.load})
 
     pipeline = PerceivePipeline(detector, IoUTracker(), [FallRule()], buffer_s=8.0)
     with Meter() as meter:
