@@ -14,7 +14,7 @@ legal advice; have it reviewed if recordings will ever be shared beyond your own
 
 I am recording short video clips in which participants walk, sit, stand and, for some clips,
 simulate a fall on a padded crash mat. The clips are used to test and measure software that detects
-falls, intrusions, and fire or smoke. The software runs only on the organiser's own computer.
+falls. The software runs only on the organiser's own computer.
 
 ### What I will do with the recordings
 

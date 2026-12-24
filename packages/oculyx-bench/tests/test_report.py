@@ -92,3 +92,22 @@ def test_runs_are_compared_in_one_table():
 def test_unknown_schema_is_an_error():
     with pytest.raises(report.ReportError, match="no renderer"):
         report.update(doc(), {"b0": {"schema": "other"}})
+
+
+def test_the_delay_table_names_the_falls_that_it_leaves_out():
+    record = {
+        "schema": "oculyx.alarm-delay/1",
+        "suite": "s",
+        "env": {"git": "abc123", "timestamp_utc": "now", "hardware": {}},
+        "rows": [{}, {}],
+        "without_alarm": ["quiet.mp4"],
+        "summary": {
+            "noticed_s": {"median": 2.0, "slowest": 3.0},
+            "raised_s": {"median": 3.25, "slowest": 4.5},
+            "received_s": {"median": 3.3, "slowest": 4.6},
+            "from_noticed_to_received_s": 1.3,
+        },
+    }
+    out = report.render(record)
+    assert "| The rule noticed the fall | 2.0 | 3.0 |" in out
+    assert "2 falls" in out and "not counted: `quiet.mp4`" in out

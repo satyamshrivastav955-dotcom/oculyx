@@ -1,0 +1,213 @@
+{
+ "schema": "oculyx.robustness-pictures/1",
+ "suite": "gmdcsa24[!subject=4]",
+ "env": {
+  "oculyx_core": "0.1.0",
+  "oculyx_bench": "0.1.0",
+  "git": "0b17861",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "opencv": "5.0.0",
+  "hardware": {
+   "os": "Windows",
+   "machine": "AMD64",
+   "cpu_name": "13th Gen Intel(R) Core(TM) i5-13450HX",
+   "cpu_threads": 16,
+   "ram_total_mb": 16091,
+   "gpus": [
+    {
+     "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+     "vram_total_mb": 6141,
+     "vram_free_mb": 5921,
+     "driver": "581.86"
+    }
+   ]
+  },
+  "full_speed": true,
+  "timestamp_utc": "2026-12-25T15:04:00+00:00"
+ },
+ "rows": [
+  {
+   "name": "as filmed",
+   "person_seen": 0.9769589930978482,
+   "rule": {
+    "found": 59,
+    "false": 9
+   },
+   "shipped": {
+    "found": 59,
+    "false": 5,
+    "unsure": 6
+   },
+   "brightness_median": 120.11979166666666,
+   "brightness_range": [
+    101.75032552083333,
+    133.22265625
+   ],
+   "spread_min": 37.39831338520116,
+   "warned": 0.0
+  },
+  {
+   "name": "half the light",
+   "person_seen": 0.9678237921234267,
+   "rule": {
+    "found": 56,
+    "false": 9
+   },
+   "shipped": {
+    "found": 56,
+    "false": 7,
+    "unsure": 6
+   },
+   "brightness_median": 59.595377604166664,
+   "brightness_range": [
+    50.42805989583333,
+    66.14583333333333
+   ],
+   "spread_min": 18.710960832376422,
+   "warned": 0.0
+  },
+  {
+   "name": "a quarter of the light",
+   "person_seen": 0.9380836378400325,
+   "rule": {
+    "found": 55,
+    "false": 12
+   },
+   "shipped": {
+    "found": 55,
+    "false": 8,
+    "unsure": 8
+   },
+   "brightness_median": 29.566080729166664,
+   "brightness_range": [
+    24.989583333333332,
+    32.81966145833333
+   ],
+   "spread_min": 9.350653874499363,
+   "warned": 0.0
+  },
+  {
+   "name": "an eighth of the light",
+   "person_seen": 0.822675598863175,
+   "rule": {
+    "found": 51,
+    "false": 9
+   },
+   "shipped": {
+    "found": 50,
+    "false": 6,
+    "unsure": 4
+   },
+   "brightness_median": 14.560221354166666,
+   "brightness_range": [
+    12.341796875,
+    16.172200520833332
+   ],
+   "spread_min": 4.661559443735826,
+   "warned": 1.0
+  },
+  {
+   "name": "a sixteenth of the light",
+   "person_seen": 0.45574502639058057,
+   "rule": {
+    "found": 44,
+    "false": 7
+   },
+   "shipped": {
+    "found": 40,
+    "false": 4,
+    "unsure": 18
+   },
+   "brightness_median": 7.1171875,
+   "brightness_range": [
+    6.111653645833333,
+    7.926106770833333
+   ],
+   "spread_min": 2.265025489968726,
+   "warned": 1.0
+  },
+  {
+   "name": "strong noise",
+   "person_seen": 0.8845919610231425,
+   "rule": {
+    "found": 52,
+    "false": 13
+   },
+   "shipped": {
+    "found": 52,
+    "false": 10,
+    "unsure": 13
+   },
+   "brightness_median": 119.63313802083333,
+   "brightness_range": [
+    101.62825520833333,
+    132.03776041666666
+   ],
+   "spread_min": 37.247780405889124,
+   "warned": 0.0
+  },
+  {
+   "name": "out of focus",
+   "person_seen": 0.9059074299634592,
+   "rule": {
+    "found": 54,
+    "false": 11
+   },
+   "shipped": {
+    "found": 53,
+    "false": 10,
+    "unsure": 7
+   },
+   "brightness_median": 120.19791666666666,
+   "brightness_range": [
+    101.8232421875,
+    133.29264322916666
+   ],
+   "spread_min": 36.33255698748262,
+   "warned": 0.0
+  },
+  {
+   "name": "320 pixels wide",
+   "person_seen": 0.9765529841656516,
+   "rule": {
+    "found": 59,
+    "false": 9
+   },
+   "shipped": {
+    "found": 59,
+    "false": 6,
+    "unsure": 6
+   },
+   "brightness_median": 120.27278645833333,
+   "brightness_range": [
+    101.9169921875,
+    133.37076822916666
+   ],
+   "spread_min": 37.31533312411719,
+   "warned": 0.0
+  },
+  {
+   "name": "160 pixels wide",
+   "person_seen": 0.9474218432805521,
+   "rule": {
+    "found": 55,
+    "false": 14
+   },
+   "shipped": {
+    "found": 55,
+    "false": 9,
+    "unsure": 9
+   },
+   "brightness_median": 120.08658854166666,
+   "brightness_range": [
+    101.71549479166666,
+    133.201171875
+   ],
+   "spread_min": 37.078721198970285,
+   "warned": 0.0
+  }
+ ],
+ "falls": 61,
+ "system": "fall-bbox-v2+rfdetr-nano-t0.15@10fps+confirm:qwen3vl-2b-nf4-f16-s640-fall-confirm-v1[0.3-0.7]"
+}

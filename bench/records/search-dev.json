@@ -1,0 +1,309 @@
+{
+ "schema": "oculyx.search/1",
+ "suite": "gmdcsa24[!subject=4]",
+ "env": {
+  "oculyx_core": "0.1.0",
+  "oculyx_bench": "0.1.0",
+  "git": "0b17861",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "opencv": "5.0.0",
+  "hardware": {
+   "os": "Windows",
+   "machine": "AMD64",
+   "cpu_name": "13th Gen Intel(R) Core(TM) i5-13450HX",
+   "cpu_threads": 16,
+   "ram_total_mb": 16091,
+   "gpus": [ { "name": "NVIDIA GeForce RTX 4050 Laptop GPU", "vram_total_mb": 6141, "vram_free_mb": 5416, "driver": "581.86" }
+   ]
+  },
+  "full_speed": true,
+  "timestamp_utc": "2026-12-25T15:15:24+00:00"
+ },
+ "moments": 123,
+ "questions": [
+  {
+   "topic": "chair",
+   "relevant": 13,
+   "plain": "chair",
+   "paraphrased": "someone on a seat"
+  },
+  {
+   "topic": "bed",
+   "relevant": 37,
+   "plain": "bed",
+   "paraphrased": "on the mattress"
+  },
+  {
+   "topic": "drinking",
+   "relevant": 9,
+   "plain": "drinking water",
+   "paraphrased": "sipping a beverage"
+  },
+  {
+   "topic": "reading",
+   "relevant": 16,
+   "plain": "reading a book",
+   "paraphrased": "looking through a magazine"
+  },
+  {
+   "topic": "phone",
+   "relevant": 6,
+   "plain": "mobile phone",
+   "paraphrased": "making a call"
+  },
+  {
+   "topic": "eating",
+   "relevant": 6,
+   "plain": "eating",
+   "paraphrased": "having a snack"
+  },
+  {
+   "topic": "exercise",
+   "relevant": 8,
+   "plain": "exercise",
+   "paraphrased": "doing a workout"
+  },
+  {
+   "topic": "writing",
+   "relevant": 5,
+   "plain": "writing in a notebook",
+   "paraphrased": "taking notes"
+  },
+  {
+   "topic": "window",
+   "relevant": 6,
+   "plain": "window or curtain",
+   "paraphrased": "drawing the drapes"
+  },
+  {
+   "topic": "picking up",
+   "relevant": 10,
+   "plain": "picking something up",
+   "paraphrased": "bending down to get an object"
+  },
+  {
+   "topic": "fall",
+   "relevant": 62,
+   "plain": "someone fell",
+   "paraphrased": "collapsed to the ground"
+  },
+  {
+   "topic": "backward fall",
+   "relevant": 21,
+   "plain": "fell backward",
+   "paraphrased": "landed on their back"
+  },
+  {
+   "topic": "forward fall",
+   "relevant": 14,
+   "plain": "fell forward",
+   "paraphrased": "landed on their face"
+  },
+  {
+   "topic": "clothes",
+   "relevant": 4,
+   "plain": "hanging a shirt",
+   "paraphrased": "putting clothes away"
+  },
+  {
+   "topic": "sleeping",
+   "relevant": 10,
+   "plain": "sleeping",
+   "paraphrased": "taking a nap"
+  },
+  {
+   "topic": "walking",
+   "relevant": 29,
+   "plain": "walking",
+   "paraphrased": "strolling through the room"
+  }
+ ],
+ "description_s": {
+  "one sentence": 0.81,
+  "with objects": 3.24,
+  "before and after": 1.37
+ },
+ "names": {
+  "meaning": {
+   "anna": 0,
+   "peter": 0,
+   "grandma": 0
+  },
+  "loosely": {
+   "anna": 64,
+   "peter": 3,
+   "grandma": 23
+  }
+ },
+ "runs": [
+  {
+   "description": "one sentence",
+   "method": "words",
+   "question": "plain",
+   "precision": 0.5762254901960784,
+   "recall": 0.22587157158816643,
+   "f1": 0.304047791019622,
+   "right_in_first_5": 0.3875,
+   "seconds_per_question": null,
+   "topics": [ { "topic": "chair", "found": 5, "precision": 1.0, "recall": 0.38, "f1": 0.56, "right_in_first_5": 1.0 }, { "topic": "bed", "found": 34, "precision": 0.85, "recall": 0.78, "f1": 0.82, "right_in_first_5": 1.0 }, { "topic": "drinking", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "reading", "found": 5, "precision": 1.0, "recall": 0.31, "f1": 0.48, "right_in_first_5": 1.0 }, { "topic": "phone", "found": 3, "precision": 0.67, "recall": 0.33, "f1": 0.44, "right_in_first_5": 0.4 }, { "topic": "eating", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "exercise", "found": 1, "precision": 1.0, "recall": 0.12, "f1": 0.22, "right_in_first_5": 0.2 }, { "topic": "writing", "found": 1, "precision": 1.0, "recall": 0.2, "f1": 0.33, "right_in_first_5": 0.2 }, { "topic": "window", "found": 4, "precision": 1.0, "recall": 0.67, "f1": 0.8, "right_in_first_5": 0.8 }, { "topic": "picking up", "found": 4, "precision": 1.0, "recall": 0.4, "f1": 0.57, "right_in_first_5": 0.8 }, { "topic": "fall", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "backward fall", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "forward fall", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "clothes", "found": 1, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "sleeping", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "walking", "found": 10, "precision": 0.7, "recall": 0.24, "f1": 0.36, "right_in_first_5": 0.6 }
+   ]
+  },
+  {
+   "description": "one sentence",
+   "method": "words",
+   "question": "paraphrased",
+   "precision": 0.10910087719298245,
+   "recall": 0.06706563013136288,
+   "f1": 0.0648763611615245,
+   "right_in_first_5": 0.0875,
+   "seconds_per_question": null,
+   "topics": [ { "topic": "chair", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "bed", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "drinking", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "reading", "found": 3, "precision": 0.33, "recall": 0.06, "f1": 0.11, "right_in_first_5": 0.2 }, { "topic": "phone", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "eating", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "exercise", "found": 2, "precision": 0.5, "recall": 0.12, "f1": 0.2, "right_in_first_5": 0.2 }, { "topic": "writing", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "window", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "picking up", "found": 19, "precision": 0.37, "recall": 0.7, "f1": 0.48, "right_in_first_5": 0.6 }, { "topic": "fall", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "backward fall", "found": 3, "precision": 0.33, "recall": 0.05, "f1": 0.08, "right_in_first_5": 0.2 }, { "topic": "forward fall", "found": 4, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "clothes", "found": 1, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "sleeping", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "walking", "found": 19, "precision": 0.21, "recall": 0.14, "f1": 0.17, "right_in_first_5": 0.2 }
+   ]
+  },
+  {
+   "description": "one sentence",
+   "method": "meaning",
+   "question": "plain",
+   "precision": 0.5717757936507937,
+   "recall": 0.3303401386575399,
+   "f1": 0.3701797230534025,
+   "right_in_first_5": 0.525,
+   "seconds_per_question": 1.52,
+   "topics": [ { "topic": "chair", "found": 5, "precision": 1.0, "recall": 0.38, "f1": 0.56, "right_in_first_5": 1.0 }, { "topic": "bed", "found": 42, "precision": 0.71, "recall": 0.81, "f1": 0.76, "right_in_first_5": 0.8 }, { "topic": "drinking", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "reading", "found": 5, "precision": 1.0, "recall": 0.31, "f1": 0.48, "right_in_first_5": 1.0 }, { "topic": "phone", "found": 24, "precision": 0.08, "recall": 0.33, "f1": 0.13, "right_in_first_5": 0.4 }, { "topic": "eating", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "exercise", "found": 5, "precision": 0.6, "recall": 0.38, "f1": 0.46, "right_in_first_5": 0.6 }, { "topic": "writing", "found": 1, "precision": 1.0, "recall": 0.2, "f1": 0.33, "right_in_first_5": 0.2 }, { "topic": "window", "found": 4, "precision": 1.0, "recall": 0.67, "f1": 0.8, "right_in_first_5": 0.8 }, { "topic": "picking up", "found": 9, "precision": 0.56, "recall": 0.5, "f1": 0.53, "right_in_first_5": 0.8 }, { "topic": "fall", "found": 28, "precision": 1.0, "recall": 0.45, "f1": 0.62, "right_in_first_5": 1.0 }, { "topic": "backward fall", "found": 28, "precision": 0.32, "recall": 0.43, "f1": 0.37, "right_in_first_5": 0.4 }, { "topic": "forward fall", "found": 28, "precision": 0.11, "recall": 0.21, "f1": 0.14, "right_in_first_5": 0.0 }, { "topic": "clothes", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "sleeping", "found": 30, "precision": 0.07, "recall": 0.2, "f1": 0.1, "right_in_first_5": 0.4 }, { "topic": "walking", "found": 10, "precision": 0.7, "recall": 0.24, "f1": 0.36, "right_in_first_5": 0.8 }
+   ]
+  },
+  {
+   "description": "one sentence",
+   "method": "meaning",
+   "question": "paraphrased",
+   "precision": 0.37850473722184247,
+   "recall": 0.2702118382561931,
+   "f1": 0.256682351316148,
+   "right_in_first_5": 0.3,
+   "seconds_per_question": 1.59,
+   "topics": [ { "topic": "chair", "found": 18, "precision": 0.28, "recall": 0.38, "f1": 0.32, "right_in_first_5": 0.6 }, { "topic": "bed", "found": 55, "precision": 0.36, "recall": 0.54, "f1": 0.43, "right_in_first_5": 0.6 }, { "topic": "drinking", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "reading", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "phone", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "eating", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "exercise", "found": 4, "precision": 0.5, "recall": 0.25, "f1": 0.33, "right_in_first_5": 0.4 }, { "topic": "writing", "found": 1, "precision": 1.0, "recall": 0.2, "f1": 0.33, "right_in_first_5": 0.2 }, { "topic": "window", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "picking up", "found": 12, "precision": 0.5, "recall": 0.6, "f1": 0.55, "right_in_first_5": 0.8 }, { "topic": "fall", "found": 57, "precision": 0.91, "recall": 0.84, "f1": 0.87, "right_in_first_5": 1.0 }, { "topic": "backward fall", "found": 56, "precision": 0.29, "recall": 0.76, "f1": 0.42, "right_in_first_5": 0.4 }, { "topic": "forward fall", "found": 20, "precision": 0.15, "recall": 0.21, "f1": 0.18, "right_in_first_5": 0.0 }, { "topic": "clothes", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "sleeping", "found": 30, "precision": 0.07, "recall": 0.2, "f1": 0.1, "right_in_first_5": 0.4 }, { "topic": "walking", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }
+   ]
+  },
+  {
+   "description": "with objects",
+   "method": "words",
+   "question": "plain",
+   "precision": 0.3982623776185115,
+   "recall": 0.3658589046250684,
+   "f1": 0.3215578482819862,
+   "right_in_first_5": 0.3375,
+   "seconds_per_question": null,
+   "topics": [ { "topic": "chair", "found": 16, "precision": 0.81, "recall": 1.0, "f1": 0.9, "right_in_first_5": 1.0 }, { "topic": "bed", "found": 95, "precision": 0.39, "recall": 1.0, "f1": 0.56, "right_in_first_5": 0.6 }, { "topic": "drinking", "found": 21, "precision": 0.05, "recall": 0.11, "f1": 0.07, "right_in_first_5": 0.0 }, { "topic": "reading", "found": 10, "precision": 0.9, "recall": 0.56, "f1": 0.69, "right_in_first_5": 1.0 }, { "topic": "phone", "found": 6, "precision": 0.5, "recall": 0.5, "f1": 0.5, "right_in_first_5": 0.6 }, { "topic": "eating", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "exercise", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "writing", "found": 1, "precision": 1.0, "recall": 0.2, "f1": 0.33, "right_in_first_5": 0.2 }, { "topic": "window", "found": 33, "precision": 0.12, "recall": 0.67, "f1": 0.21, "right_in_first_5": 0.4 }, { "topic": "picking up", "found": 8, "precision": 0.75, "recall": 0.6, "f1": 0.67, "right_in_first_5": 0.8 }, { "topic": "fall", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "backward fall", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "forward fall", "found": 19, "precision": 0.26, "recall": 0.36, "f1": 0.3, "right_in_first_5": 0.2 }, { "topic": "clothes", "found": 29, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "sleeping", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "walking", "found": 34, "precision": 0.59, "recall": 0.69, "f1": 0.63, "right_in_first_5": 0.4 }
+   ]
+  },
+  {
+   "description": "with objects",
+   "method": "words",
+   "question": "paraphrased",
+   "precision": 0.16385206228956228,
+   "recall": 0.1166151047460141,
+   "f1": 0.08642716134673663,
+   "right_in_first_5": 0.1375,
+   "seconds_per_question": null,
+   "topics": [ { "topic": "chair", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "bed", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "drinking", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "reading", "found": 9, "precision": 0.22, "recall": 0.12, "f1": 0.16, "right_in_first_5": 0.4 }, { "topic": "phone", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "eating", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "exercise", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "writing", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "window", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "picking up", "found": 72, "precision": 0.12, "recall": 0.9, "f1": 0.22, "right_in_first_5": 0.4 }, { "topic": "fall", "found": 1, "precision": 1.0, "recall": 0.02, "f1": 0.03, "right_in_first_5": 0.2 }, { "topic": "backward fall", "found": 8, "precision": 0.5, "recall": 0.19, "f1": 0.28, "right_in_first_5": 0.6 }, { "topic": "forward fall", "found": 11, "precision": 0.18, "recall": 0.14, "f1": 0.16, "right_in_first_5": 0.0 }, { "topic": "clothes", "found": 3, "precision": 0.33, "recall": 0.25, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "sleeping", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "walking", "found": 27, "precision": 0.26, "recall": 0.24, "f1": 0.25, "right_in_first_5": 0.4 }
+   ]
+  },
+  {
+   "description": "with objects",
+   "method": "meaning",
+   "question": "plain",
+   "precision": 0.5763680249672678,
+   "recall": 0.4920857141753624,
+   "f1": 0.41620934291202777,
+   "right_in_first_5": 0.425,
+   "seconds_per_question": 2.6,
+   "topics": [ { "topic": "chair", "found": 16, "precision": 0.81, "recall": 1.0, "f1": 0.9, "right_in_first_5": 0.4 }, { "topic": "bed", "found": 95, "precision": 0.39, "recall": 1.0, "f1": 0.56, "right_in_first_5": 0.8 }, { "topic": "drinking", "found": 1, "precision": 1.0, "recall": 0.11, "f1": 0.2, "right_in_first_5": 0.2 }, { "topic": "reading", "found": 10, "precision": 0.9, "recall": 0.56, "f1": 0.69, "right_in_first_5": 1.0 }, { "topic": "phone", "found": 6, "precision": 0.5, "recall": 0.5, "f1": 0.5, "right_in_first_5": 0.4 }, { "topic": "eating", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "exercise", "found": 1, "precision": 1.0, "recall": 0.12, "f1": 0.22, "right_in_first_5": 0.2 }, { "topic": "writing", "found": 1, "precision": 1.0, "recall": 0.2, "f1": 0.33, "right_in_first_5": 0.2 }, { "topic": "window", "found": 32, "precision": 0.12, "recall": 0.67, "f1": 0.21, "right_in_first_5": 0.0 }, { "topic": "picking up", "found": 17, "precision": 0.47, "recall": 0.8, "f1": 0.59, "right_in_first_5": 0.8 }, { "topic": "fall", "found": 52, "precision": 0.96, "recall": 0.81, "f1": 0.88, "right_in_first_5": 1.0 }, { "topic": "backward fall", "found": 48, "precision": 0.25, "recall": 0.57, "f1": 0.35, "right_in_first_5": 0.4 }, { "topic": "forward fall", "found": 56, "precision": 0.16, "recall": 0.64, "f1": 0.26, "right_in_first_5": 0.4 }, { "topic": "clothes", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "sleeping", "found": 14, "precision": 0.07, "recall": 0.1, "f1": 0.08, "right_in_first_5": 0.2 }, { "topic": "walking", "found": 31, "precision": 0.58, "recall": 0.62, "f1": 0.6, "right_in_first_5": 0.6 }
+   ]
+  },
+  {
+   "description": "with objects",
+   "method": "meaning",
+   "question": "paraphrased",
+   "precision": 0.47085402520185127,
+   "recall": 0.2858096572779554,
+   "f1": 0.2798870721705106,
+   "right_in_first_5": 0.2875,
+   "seconds_per_question": 2.67,
+   "topics": [ { "topic": "chair", "found": 24, "precision": 0.33, "recall": 0.62, "f1": 0.43, "right_in_first_5": 0.2 }, { "topic": "bed", "found": 33, "precision": 0.39, "recall": 0.35, "f1": 0.37, "right_in_first_5": 0.2 }, { "topic": "drinking", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "reading", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "phone", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "eating", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "exercise", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "writing", "found": 1, "precision": 1.0, "recall": 0.2, "f1": 0.33, "right_in_first_5": 0.2 }, { "topic": "window", "found": 3, "precision": 1.0, "recall": 0.5, "f1": 0.67, "right_in_first_5": 0.6 }, { "topic": "picking up", "found": 23, "precision": 0.35, "recall": 0.8, "f1": 0.48, "right_in_first_5": 1.0 }, { "topic": "fall", "found": 69, "precision": 0.83, "recall": 0.92, "f1": 0.87, "right_in_first_5": 1.0 }, { "topic": "backward fall", "found": 39, "precision": 0.26, "recall": 0.48, "f1": 0.33, "right_in_first_5": 0.4 }, { "topic": "forward fall", "found": 9, "precision": 0.22, "recall": 0.14, "f1": 0.17, "right_in_first_5": 0.2 }, { "topic": "clothes", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "sleeping", "found": 13, "precision": 0.15, "recall": 0.2, "f1": 0.17, "right_in_first_5": 0.2 }, { "topic": "walking", "found": 1, "precision": 1.0, "recall": 0.03, "f1": 0.07, "right_in_first_5": 0.2 }
+   ]
+  },
+  {
+   "description": "before and after",
+   "method": "words",
+   "question": "plain",
+   "precision": 0.520655266268626,
+   "recall": 0.3801182448090471,
+   "f1": 0.38128614812946565,
+   "right_in_first_5": 0.4,
+   "seconds_per_question": null,
+   "topics": [ { "topic": "chair", "found": 16, "precision": 0.81, "recall": 1.0, "f1": 0.9, "right_in_first_5": 1.0 }, { "topic": "bed", "found": 86, "precision": 0.43, "recall": 1.0, "f1": 0.6, "right_in_first_5": 0.8 }, { "topic": "drinking", "found": 9, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "reading", "found": 5, "precision": 1.0, "recall": 0.31, "f1": 0.48, "right_in_first_5": 1.0 }, { "topic": "phone", "found": 2, "precision": 1.0, "recall": 0.33, "f1": 0.5, "right_in_first_5": 0.4 }, { "topic": "eating", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "exercise", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "writing", "found": 1, "precision": 1.0, "recall": 0.2, "f1": 0.33, "right_in_first_5": 0.2 }, { "topic": "window", "found": 9, "precision": 0.44, "recall": 0.67, "f1": 0.53, "right_in_first_5": 0.4 }, { "topic": "picking up", "found": 12, "precision": 0.58, "recall": 0.7, "f1": 0.64, "right_in_first_5": 0.2 }, { "topic": "fall", "found": 59, "precision": 0.98, "recall": 0.94, "f1": 0.96, "right_in_first_5": 1.0 }, { "topic": "backward fall", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "forward fall", "found": 2, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "clothes", "found": 2, "precision": 0.5, "recall": 0.25, "f1": 0.33, "right_in_first_5": 0.2 }, { "topic": "sleeping", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "walking", "found": 26, "precision": 0.58, "recall": 0.52, "f1": 0.55, "right_in_first_5": 1.0 }
+   ]
+  },
+  {
+   "description": "before and after",
+   "method": "words",
+   "question": "paraphrased",
+   "precision": 0.10608258928571429,
+   "recall": 0.08072146962233169,
+   "f1": 0.06964827935222671,
+   "right_in_first_5": 0.125,
+   "seconds_per_question": null,
+   "topics": [ { "topic": "chair", "found": 1, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "bed", "found": 1, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "drinking", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "reading", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "phone", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "eating", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "exercise", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "writing", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "window", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "picking up", "found": 32, "precision": 0.22, "recall": 0.7, "f1": 0.33, "right_in_first_5": 0.4 }, { "topic": "fall", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "backward fall", "found": 5, "precision": 0.4, "recall": 0.1, "f1": 0.15, "right_in_first_5": 0.4 }, { "topic": "forward fall", "found": 5, "precision": 0.4, "recall": 0.14, "f1": 0.21, "right_in_first_5": 0.4 }, { "topic": "clothes", "found": 4, "precision": 0.25, "recall": 0.25, "f1": 0.25, "right_in_first_5": 0.2 }, { "topic": "sleeping", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "walking", "found": 7, "precision": 0.43, "recall": 0.1, "f1": 0.17, "right_in_first_5": 0.6 }
+   ]
+  },
+  {
+   "description": "before and after",
+   "method": "meaning",
+   "question": "plain",
+   "precision": 0.4784730208422069,
+   "recall": 0.48514416646803327,
+   "f1": 0.40221497194070055,
+   "right_in_first_5": 0.4,
+   "seconds_per_question": 2.36,
+   "topics": [ { "topic": "chair", "found": 16, "precision": 0.81, "recall": 1.0, "f1": 0.9, "right_in_first_5": 1.0 }, { "topic": "bed", "found": 86, "precision": 0.43, "recall": 1.0, "f1": 0.6, "right_in_first_5": 0.4 }, { "topic": "drinking", "found": 1, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "reading", "found": 5, "precision": 1.0, "recall": 0.31, "f1": 0.48, "right_in_first_5": 1.0 }, { "topic": "phone", "found": 9, "precision": 0.33, "recall": 0.5, "f1": 0.4, "right_in_first_5": 0.4 }, { "topic": "eating", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "exercise", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "writing", "found": 1, "precision": 1.0, "recall": 0.2, "f1": 0.33, "right_in_first_5": 0.2 }, { "topic": "window", "found": 9, "precision": 0.44, "recall": 0.67, "f1": 0.53, "right_in_first_5": 0.2 }, { "topic": "picking up", "found": 18, "precision": 0.44, "recall": 0.8, "f1": 0.57, "right_in_first_5": 0.4 }, { "topic": "fall", "found": 63, "precision": 0.94, "recall": 0.95, "f1": 0.94, "right_in_first_5": 1.0 }, { "topic": "backward fall", "found": 48, "precision": 0.27, "recall": 0.62, "f1": 0.38, "right_in_first_5": 0.2 }, { "topic": "forward fall", "found": 63, "precision": 0.21, "recall": 0.93, "f1": 0.34, "right_in_first_5": 0.4 }, { "topic": "clothes", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "sleeping", "found": 5, "precision": 0.2, "recall": 0.1, "f1": 0.13, "right_in_first_5": 0.2 }, { "topic": "walking", "found": 26, "precision": 0.58, "recall": 0.52, "f1": 0.55, "right_in_first_5": 0.8 }
+   ]
+  },
+  {
+   "description": "before and after",
+   "method": "meaning",
+   "question": "paraphrased",
+   "precision": 0.5058374334549738,
+   "recall": 0.34124468700386384,
+   "f1": 0.31357350533887796,
+   "right_in_first_5": 0.325,
+   "seconds_per_question": 2.43,
+   "topics": [ { "topic": "chair", "found": 30, "precision": 0.43, "recall": 1.0, "f1": 0.6, "right_in_first_5": 0.4 }, { "topic": "bed", "found": 41, "precision": 0.41, "recall": 0.46, "f1": 0.44, "right_in_first_5": 0.2 }, { "topic": "drinking", "found": 2, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "reading", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "phone", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "eating", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "exercise", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "writing", "found": 1, "precision": 1.0, "recall": 0.2, "f1": 0.33, "right_in_first_5": 0.2 }, { "topic": "window", "found": 2, "precision": 1.0, "recall": 0.33, "f1": 0.5, "right_in_first_5": 0.4 }, { "topic": "picking up", "found": 23, "precision": 0.35, "recall": 0.8, "f1": 0.48, "right_in_first_5": 0.8 }, { "topic": "fall", "found": 76, "precision": 0.8, "recall": 0.98, "f1": 0.88, "right_in_first_5": 1.0 }, { "topic": "backward fall", "found": 47, "precision": 0.3, "recall": 0.67, "f1": 0.41, "right_in_first_5": 0.6 }, { "topic": "forward fall", "found": 23, "precision": 0.13, "recall": 0.21, "f1": 0.16, "right_in_first_5": 0.0 }, { "topic": "clothes", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "sleeping", "found": 6, "precision": 0.67, "recall": 0.4, "f1": 0.5, "right_in_first_5": 0.8 }, { "topic": "walking", "found": 2, "precision": 1.0, "recall": 0.07, "f1": 0.13, "right_in_first_5": 0.4 }
+   ]
+  },
+  {
+   "description": "before and after",
+   "method": "loosely",
+   "question": "plain",
+   "precision": 0.4562944538144531,
+   "recall": 0.528529343119339,
+   "f1": 0.39323479539155043,
+   "right_in_first_5": 0.3875,
+   "seconds_per_question": 2.08,
+   "topics": [ { "topic": "chair", "found": 17, "precision": 0.76, "recall": 1.0, "f1": 0.87, "right_in_first_5": 1.0 }, { "topic": "bed", "found": 86, "precision": 0.43, "recall": 1.0, "f1": 0.6, "right_in_first_5": 0.4 }, { "topic": "drinking", "found": 2, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "reading", "found": 5, "precision": 1.0, "recall": 0.31, "f1": 0.48, "right_in_first_5": 1.0 }, { "topic": "phone", "found": 56, "precision": 0.07, "recall": 0.67, "f1": 0.13, "right_in_first_5": 0.6 }, { "topic": "eating", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "exercise", "found": 3, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "writing", "found": 1, "precision": 1.0, "recall": 0.2, "f1": 0.33, "right_in_first_5": 0.2 }, { "topic": "window", "found": 9, "precision": 0.44, "recall": 0.67, "f1": 0.53, "right_in_first_5": 0.0 }, { "topic": "picking up", "found": 21, "precision": 0.38, "recall": 0.8, "f1": 0.52, "right_in_first_5": 0.2 }, { "topic": "fall", "found": 68, "precision": 0.9, "recall": 0.98, "f1": 0.94, "right_in_first_5": 1.0 }, { "topic": "backward fall", "found": 54, "precision": 0.28, "recall": 0.71, "f1": 0.4, "right_in_first_5": 0.4 }, { "topic": "forward fall", "found": 67, "precision": 0.19, "recall": 0.93, "f1": 0.32, "right_in_first_5": 0.2 }, { "topic": "clothes", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "sleeping", "found": 19, "precision": 0.26, "recall": 0.5, "f1": 0.34, "right_in_first_5": 0.2 }, { "topic": "walking", "found": 26, "precision": 0.58, "recall": 0.52, "f1": 0.55, "right_in_first_5": 0.8 }
+   ]
+  },
+  {
+   "description": "before and after",
+   "method": "loosely",
+   "question": "paraphrased",
+   "precision": 0.42510243309661916,
+   "recall": 0.4107131762304176,
+   "f1": 0.3192157492479995,
+   "right_in_first_5": 0.3125,
+   "seconds_per_question": 2.14,
+   "topics": [ { "topic": "chair", "found": 45, "precision": 0.29, "recall": 1.0, "f1": 0.45, "right_in_first_5": 0.4 }, { "topic": "bed", "found": 52, "precision": 0.38, "recall": 0.54, "f1": 0.45, "right_in_first_5": 0.2 }, { "topic": "drinking", "found": 2, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "reading", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "phone", "found": 2, "precision": 1.0, "recall": 0.33, "f1": 0.5, "right_in_first_5": 0.4 }, { "topic": "eating", "found": 1, "precision": 1.0, "recall": 0.17, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "exercise", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "writing", "found": 2, "precision": 0.5, "recall": 0.2, "f1": 0.29, "right_in_first_5": 0.2 }, { "topic": "window", "found": 2, "precision": 1.0, "recall": 0.33, "f1": 0.5, "right_in_first_5": 0.4 }, { "topic": "picking up", "found": 43, "precision": 0.21, "recall": 0.9, "f1": 0.34, "right_in_first_5": 0.6 }, { "topic": "fall", "found": 86, "precision": 0.72, "recall": 1.0, "f1": 0.84, "right_in_first_5": 1.0 }, { "topic": "backward fall", "found": 55, "precision": 0.33, "recall": 0.86, "f1": 0.47, "right_in_first_5": 0.6 }, { "topic": "forward fall", "found": 33, "precision": 0.24, "recall": 0.57, "f1": 0.34, "right_in_first_5": 0.0 }, { "topic": "clothes", "found": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "right_in_first_5": 0.0 }, { "topic": "sleeping", "found": 13, "precision": 0.46, "recall": 0.6, "f1": 0.52, "right_in_first_5": 0.6 }, { "topic": "walking", "found": 3, "precision": 0.67, "recall": 0.07, "f1": 0.12, "right_in_first_5": 0.4 }
+   ]
+  }
+ ]
+}

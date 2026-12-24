@@ -144,6 +144,19 @@ def test_more_falls_than_the_vision_model_can_check_are_all_kept(store, tmp_path
     assert len(late) + sum(r.verification == "confirmed" for r in store.incidents()) == 8
 
 
+def test_the_verdict_does_not_wait_for_the_clip(store, tmp_path):
+    seen = []
+    vlm = Reasoner(on_assess=lambda: seen.append(store.incidents()[0]))
+    go(store, tmp_path, lambda: vlm)
+    assert seen[0].keyframe and seen[0].clip is None and store.incidents()[0].clip
+
+
+def test_deleting_an_incident_during_its_check_leaves_nothing_behind(store, tmp_path):
+    vlm = Reasoner(on_assess=lambda: store.delete_incident(store.incidents()[0].id, tmp_path / "ev"))
+    go(store, tmp_path, lambda: vlm)
+    assert store.incidents() == [] and list((tmp_path / "ev").iterdir()) == []
+
+
 def test_the_vision_model_can_reject(store, tmp_path):
     go(store, tmp_path, lambda: Reasoner(probability=0.1))
     assert store.incidents()[0].verification == "rejected" and store.incidents()[0].dismissed

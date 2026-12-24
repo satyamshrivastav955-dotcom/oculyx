@@ -1,221 +1,236 @@
 # Decisions
 
-Each entry: the decision, the evidence, and its status. "Pending" means a bake-off must confirm it
-before it is relied on. Sources were checked on 2026-11-03 and are linked.
+Why Oculyx is built the way it is. Each entry gives the decision, the evidence and what it costs. The numbers are in
+[BENCHMARKS.md](../BENCHMARKS.md); where one was chosen on the same clips it is scored on, the entry says so.
 
-## D-001 Licence: Apache-2.0 for code; Ultralytics optional
-**Decided (owner, 2026-11-03).** Apache-2.0 gives a patent grant and matches the default models
-(Apache-2.0). Ultralytics YOLO26 is AGPL-3.0 with a paid enterprise licence
-([docs](https://docs.ultralytics.com/models/yolo26)); bundling it would force the whole project to
-AGPL. It is supported as an optional extra, never in the default install.
+| | Decision | |
+|---|---|---|
+| **Product** | [D-001](#d-001-permissive-licences-only) Permissive licences only | in force |
+| | [D-003](#d-003-nobody-is-identified) Nobody is identified | in force |
+| | [D-005](#d-005-the-network-is-opt-in) The network is opt-in | in force |
+| | [D-020](#d-020-nothing-in-the-code-for-later) Nothing in the code "for later" | in force |
+| **Seeing** | [D-002](#d-002-rf-detr-nano-finds-people) RF-DETR Nano finds people | in force |
+| | [D-022](#d-022-repair-the-rule-before-adding-a-pose-model) Repair the rule before adding a pose model | in force |
+| | [D-019](#d-019-three-separate-questions-about-an-incident) Three separate questions about an incident | in force |
+| **Understanding** | [D-018](#d-018-a-vision-model-checks-but-doubt-raises-the-alarm) A vision model checks, but doubt raises the alarm | in force |
+| | [D-023](#d-023-more-pictures-no-foveation) More pictures, no foveation | in force |
+| | [D-024](#d-024-4-bit-weights-under-a-hard-memory-limit) 4-bit weights under a hard memory limit | in force |
+| | [D-025](#d-025-both-models-are-loaded-before-watching-begins) Both models are loaded before watching begins | in force |
+| **Remembering** | [D-026](#d-026-sqlite-is-the-only-shared-state) SQLite is the only shared state | in force |
+| | [D-027](#d-027-time-first-then-meaning-and-no-model-writes-the-answer) Time first, then meaning, and no model writes the answer | in force |
+| **Telling** | [D-028](#d-028-alerts-are-an-outbox) Alerts are an outbox | in force |
+| | [D-021](#d-021-the-dashboard-is-served-by-the-api-and-polls-it) The dashboard is served by the API and polls it | in force |
+| **Building** | [D-015](#d-015-one-process-several-threads) One process, several threads | in force |
+| | [D-014](#d-014-pytorch-is-part-of-the-product) PyTorch is part of the product | in force |
+| | [D-029](#d-029-full-speed-awake-and-no-busy-waiting) Full speed, awake, and no busy waiting | in force |
+| **Measuring** | [D-006](#d-006-the-benchmark-came-first) The benchmark came first | in force |
+| | [D-010](#d-010-datasets-are-for-measuring-only) Datasets are for measuring only | in force |
+| | [D-011](#d-011-every-download-is-pinned-and-checked) Every download is pinned and checked | in force |
+| **Given up** | [What turned out differently](#what-turned-out-differently) | |
 
-## D-002 Default detector must be permissively licensed
-**Decided.** Candidate: RF-DETR Nano/Small/Medium (Apache-2.0; XL/2XL use a different licence).
-Vendor-published numbers, T4 TensorRT FP16: 48.4 / 53.0 / 54.7 COCO mAP at 2.3 / 3.5 / 4.4 ms
-([repo](https://github.com/roboflow/rf-detr)). These come from Roboflow and are not independent.
-**Pending:** bake-off B3 on this laptop (person recall on our own clips, FPS on the RTX 4050).
+## Product
 
-## D-003 No identity features
-**Decided.** No face recognition or re-identification. Reasons: privacy,
-the owner's requirement, and model-licence risk (InsightFace weights; unverified).
+### D-001 Permissive licences only
+The code is Apache-2.0, and so are both models. Ultralytics YOLO, the usual choice for finding people, is AGPL-3.0 with a
+paid alternative; using it would put the whole project under the AGPL. It is therefore not used at all. RF-DETR's largest
+sizes and several pose models were ruled out for the same reason. [LICENSES.md](../LICENSES.md) lists everything.
 
-## D-004 In-process bus, MQTT as an output
-**Superseded by D-015 (2026-12-16).** Original text kept for the record.
-**Decided, revisit if multi-node.** On one machine an asyncio bus with a SQLite outbox is simpler
-and fails less. MQTT is an alert transport and Home Assistant discovery output. NATS dropped.
+### D-003 Nobody is identified
+No face recognition, no recognising somebody from one visit to the next. People are numbers for as long as they stay in
+view. A monitor for a home does not need to know who fell, and what it does not know it cannot leak. The search was
+changed for this reason: asked for "anna", the vision model first said yes to every second description, although none
+contains a name (D-027).
 
-## D-005 Network exposure is opt-in and authenticated
-**Decided and built.** Default bind `127.0.0.1`; any other host requires a token of at least 24
-characters, enforced by `OculyxConfig` at load time (tests: `test_config.py`). Motivation: an
-unauthenticated camera API on a home network hands the live view to every guest and IoT device.
+### D-005 The network is opt-in
+The API listens on `127.0.0.1`. Any other address is refused at start without an access token of 24 characters or more: a
+camera without a password in a home network shows the home to every guest and every cheap device. The loopback address is
+not trusted blindly either, because any website open in the same browser can send requests to it: the `Host` header is
+checked (DNS rebinding) and every change needs a custom header (cross-site requests).
 
-## D-006 Evaluation harness first
-**Built.** Event-level matching (same label, alert time inside the labelled window plus a
-tolerance, one-to-one, duplicate alerts count as false positives). Metrics: precision, recall, F1,
-false alerts per camera-day, alert delay. CI gates a synthetic smoke suite against a committed
-baseline. The synthetic suite proves harness plumbing, not accuracy: the toy baseline scores
-F1 = 1.00 on it by construction.
+### D-020 Nothing in the code "for later"
+Fire, smoke and intrusion, an MQTT bridge, an encryption switch that did nothing, interfaces without a second
+implementation: all were removed. A setting that has no effect is worse than none, because somebody relies on it.
 
-## D-007 Hardware probing must test providers, not list them
-**Built, evidence from the dev machine (2026-11-03).** `onnxruntime` listed `CUDAExecutionProvider`,
-but in a clean process it failed to load cuDNN 9 and the session ran on the CPU: 33.6 ms/frame vs
-7.49 ms/frame once `torch` had been imported first (YOLOv8n FP32, synthetic input, 100 runs, RTX
-4050 Laptop GPU). `oculyx doctor` therefore creates a real session and checks which provider ended up
-active. The venv's plain `onnxruntime` build has no CUDA provider at all, and the doctor says so.
+## Seeing
 
-## D-008 The pruning claim, restated honestly
-**Decided framing.** An earlier experiment by the author, not in this repository: 39.88% visual-token reduction (39,100 to 23,505 tokens),
-prefill 60.4 s to 33.1 s, on a Colab T4 with 15 GB, one 120 s mostly-static video, no accuracy
-measurement. That is a best case, not a 6 GB result. Similar training-free temporal pruning exists
-([TTF, arXiv 2605.07355](https://arxiv.org/html/2605.07355)), so Oculyx claims *applied and
-measured in a live event loop on a 6 GB GPU*, not novelty. **Pending:** B0 (can pruning run in a
-fast quantized runtime?) and B2 (does it help on event clips containing people?).
+### D-002 RF-DETR Nano finds people
+- **Licence:** Apache-2.0 up to the medium size (D-001).
+- **Design:** a transformer that outputs each person once. There is no separate step that removes duplicate boxes and has
+  to be tuned.
+- **Measured here:** 18 ms per picture at full speed. While watching it takes about 43 ms, because the graphics card slows
+  its clock down when it has time, which is still less than half of the 100 ms between two pictures. It finds a person in
+  98% of the pictures of the development clips.
+- **Not measured:** a comparison with YOLO on these clips. The published accuracy figures come from the vendor.
 
-## D-009 Frigate: standalone first, sidecar in v1.1
-**Decided (owner).** v1 publishes MQTT events and Home Assistant discovery. Frigate sidecar mode
-follows once the core is benchmarked. Frigate 0.18.2 (released 2026-10-15) is the benchmark
-baseline, run one system at a time on the same clips and settings with the hardware state recorded.
+The larger sizes were compared as well: [detector size](../BENCHMARKS.md#detector-size).
 
-## D-010 Datasets: licence limits how we use them
-**Recorded.** OmniFall's Hugging Face repo is CC-BY-NC-4.0 (checked via the HF API): evaluation
-use only, never redistributed or bundled. The repo holds labels and splits plus a 9.7 GB synthetic
-set; the staged datasets' videos must come from their original hosts. See
-`bench/downloads.toml`.
+The cutoff is low, 0.15. Weak boxes are not reported as people, but they keep a track alive while somebody falls and is
+hard to recognise.
 
-## D-011 Downloads are pinned by revision and verified by content hash
-**Built, used 2026-11-03.** `oculyx-bench pin-hf` reads size and checksum from the Hugging Face API
-(metadata only), pins each URL to the repo commit instead of `main`, and refuses to pin if the repo's
-declared licence differs from the one the caller expects. Large files are verified by sha256 (from LFS
-metadata); small files, which have no sha256 published, by their git blob sha1, which hashes the
-content. `oculyx-bench fetch --yes` discards any file whose size or hash differs. Tier A (102 files,
-13.88 GB) downloaded and re-verified: `oculyx-bench verify` reports 102 ok, 0 corrupt.
+### D-022 Repair the rule before adding a pose model
+The first rule missed 8 of 61 falls. Traced picture by picture, most were lost by a lack of memory and not by the shape of
+the box: the tracker lost the person in the middle of the fall, there had been no upright view, or the detector did not
+see somebody on the floor. Three small additions brought back 6 of the 8 at no cost in time. A pose model would not have
+helped where the detector lost the person, and the licences of the training data of the common ones are disputed
+([mmpose #3275](https://github.com/open-mmlab/mmpose/issues/3275)).
 
-## D-012 VLM calls must run under a hard VRAM cap
-**Built into the B0 script, to be built into P3; evidence 2026-11-03.** Uncapped, Qwen3-VL-2B bf16 at
-3584 visual tokens ran with a reported 7017 MB peak on a 6141 MB RTX 4050 and took 44 s to prefill,
-against 1.5 s at half the tokens, because the Windows driver spilled to system RAM instead of raising
-an out-of-memory error. The allocator is therefore capped (`set_per_process_memory_fraction(0.95)`) so
-an oversized request fails fast and the reasoner can fall back to fewer frames or an unconfirmed alert.
+*Cost:* the outline cannot tell a fall from lying down quickly. That is what the vision model is for.
 
-## D-013 B0 part 1 changes where pruning is expected to pay off
-**Finding, not yet a decision.** On the 6 GB card a 4-frame 640x360 clip costs 0.26 s to prefill, so for
-short event clips decoding the answer dominates latency. Token pruning is expected to matter for longer
-clips and higher resolution (about 1800 visual tokens is the bf16 ceiling here), where it lets the same
-card read more footage. This weakens the "pruning makes alerts faster" story and strengthens the
-"pruning lets a small GPU see more" story. **Pending:** B2 on real clips, which needs the owner's
-recordings, and B0 part 2 (llama.cpp), which needs the llama.cpp binary download approved.
+### D-019 Three separate questions about an incident
+Whether the person is still down, whether the vision model believes in a fall, and what a human says about it are
+different questions with different evidence. One list of states could not say "down, and not confirmed yet".
 
-## D-014 Research stack and runtime stack are separate
-**Decided (owner, 2026-12-16).** PyTorch and Transformers are for research and evaluation only (the
-`ml` dependency group): pruning hooks, ablations and measurement are easy there. The shipped runtime
-does not depend on PyTorch:
-- detector and pose models run as ONNX on onnxruntime-gpu (TensorRT as an option per tier);
-- the VLM is served by llama.cpp (`llama-server`, or Ollama's bundled copy) behind an
-  OpenAI-compatible API.
+- **Upright again** needs height as well as shape, 60% of the earlier height for a second, so that sitting up on the floor
+  does not count. The outline cannot tell standing from sitting on a chair, hence the careful wording.
+- **Lost from view** is an answer of its own. The detector often loses people on the floor; to call that "left the room"
+  would be a false all-clear.
+- **An incident is stored before anything checks it.** Whatever fails afterwards, it stays, as unconfirmed.
 
-Evidence: a CUDA PyTorch install is several GB and failed on the dev machine with an access error in
-the package cache; onnxruntime's CUDA provider only loaded after `import torch` (D-007), a coupling
-the product must not have. Consequence for pruning: it is built in two levels. (1) Runtime-agnostic
-*frame and region selection* before encoding, which works with any server unchanged. (2) Token-level
-temporal pruning inside the vision encoder, kept as a research result or contributed upstream to
-llama.cpp, never maintained as a private fork: a third-party llama.cpp pruning patch stopped applying
-after an upstream multimodal refactor in November 2026
-([repo](https://github.com/waleedabujaish/llama.cpp-visual-token-pruning)). Required baseline: Gemma 4's
-built-in per-image visual-token budget (70 to 1,120 tokens). **Pending:** ONNX export and parity test
-of the chosen detector; llama.cpp serving measured against the B0 Transformers numbers.
+## Understanding
 
-## D-015 Three processes, SQLite as the shared state (supersedes D-004)
-**Decided (owner, 2026-12-16).** One process for everything lets a VLM out-of-memory error or hang
-take down perception, and the VLM's CPU-side preprocessing competes with the camera loop for the GIL.
-- `perceive`: cameras, detector, tracker, rules; writes clips and keyframes to disk.
-- `reasoner`: one GPU process behind an OpenAI-compatible HTTP API; restartable on its own; runtime
-  swappable (llama-server, Ollama, or the research Transformers server).
-- `api`: FastAPI, event store, search, alert transports.
+### D-018 A vision model checks, but doubt raises the alarm
+Why two stages: the rule sees every picture, but cannot tell a fall from lying down. The vision model
+can, but takes most of a second, so it looks only at moments the rule has found.
 
-SQLite (WAL) is the durable source of truth. An event moves through
-`candidate -> assessing -> confirmed | rejected | unconfirmed -> alerted`, so a restart resumes where it
-stopped and an alert is never lost or sent twice. Frames never cross a process boundary; only IDs and
-file paths do. No message broker: MQTT remains an output (Home Assistant discovery and events).
-**Pending:** build in P4; failure tests (kill the reasoner mid-assessment, fill the disk).
+The model's answer is its own probability of the word "yes" as its first word. From 0.7 a fall is confirmed, below 0.3 it
+is dismissed, in between it is unconfirmed and still alerted. If the model fails, is unsure, too slow or missing, that is
+also "unconfirmed". **Only a clear no silences a fall.**
 
-## D-016 Fall detection uses pose; training data must be licensable for an Apache-2.0 product
-**Decided (owner, 2026-12-16); pose backend revised the same day after a licence check.** The
-box-geometry rule is the cheap first stage only; box shape cannot separate a fall from sitting down
-fast or bending.
+*Evidence, development clips:* at 0.3 no fall that was found is lost and 4 of 9 false alarms go. *Evidence against:*
+on eleven new people it was asked 59 times and dismissed nothing, not one of the false alarms among them, and each check costs
+about a second. What it still gives is a careful wording ("possible") and the description. The score is not calibrated.
 
-Pose backend: **RTMPose via `rtmlib` is not used.** The library is Apache-2.0, but its default
-weights are trained on "Body7", which includes MPII (no commercial use) and other sets whose terms
-are disputed; requests to the maintainers for a ruling are unanswered
-([mmpose #3275](https://github.com/open-mmlab/mmpose/issues/3275),
-[#3279](https://github.com/open-mmlab/mmpose/issues/3279), checked 2026-12-16). Candidates in order:
-1. RF-DETR keypoint model (listed as Apache-2.0, preview), same dependency as the detector;
-2. MediaPipe pose (Apache-2.0; single-person, which limits multi-person rooms);
-3. Ultralytics YOLO26-pose only as the optional AGPL extra, never the default.
+### D-023 More pictures, no foveation
+The plan was foveation: a small picture of the room plus a sharp one of the person. Tested on 123 identical moments
+against the plain picture, a crop, and different numbers and sizes of pictures:
 
-Training-data rule: OmniFall labels are CC-BY-NC-4.0, so they are used to *evaluate* only. Any model
-Oculyx ships is trained only on data whose licence allows it (GMDCSA24 is CC-BY-4.0; the owner's
-consented recordings). **Pending:** confirm the RF-DETR keypoint weights' terms, then the pose bake-off
-(B4) against the box rule on GMDCSA24, reported on the held-out subject.
+- **More pictures helped most.** 16 pictures at 640 pixels gave the best separation of falls from everything else.
+- **Foveation did not help.** With as many pictures and about as many visual tokens, the plain picture was as good or
+  better, twice.
+- **A crop** was as good as the whole picture when the person was far away, with less than half the tokens. That is the
+  setting to try first if a large room is ever the use.
 
-## D-017 Engineering process for the long term
-**Decided (owner, 2026-12-16), built where marked.**
-- Benchmark tables are generated from committed records (`bench/records/`); CI fails on drift. **Built.**
-- `tools/check_repo.py` in CI and as an optional pre-commit hook: no data, media, weights, NUL bytes or
-  secrets. **Built.** Code is written as files, never through shell heredocs (cause of an earlier NUL
-  byte and two broken string literals).
-- Downloads resume interrupted `.part` files with HTTP Range and still verify the whole-file checksum. **Built.**
-- Precision and recall carry 95% Wilson intervals, because event counts are small. **Built.**
-- Real-clip results use cross-subject splits fixed before looking at results (GMDCSA24: tune on
-  subjects 1-3, report on subject 4, matching OmniFall's split).
-- Evaluation caches detector and VLM outputs so rule changes do not re-run models.
-- One uv environment; on this Windows machine uv's cache lives at `C:\uvcache` because the default
-  cache path failed with an access error during the PyTorch install.
-- Planned: 24-hour soak test, camera-disconnect and reasoner-crash tests, a single model registry that
-  generates LICENSES.md and the download manifest, Dependabot for packages and Actions, and a short
-  monthly landscape review.
+So the product shows 16 whole pictures. The other two views stay in the code for the comparison only.
 
-## D-018 First real-video result: what VLM confirmation does and does not buy (yet)
-**Finding, 2026-12-16; see BENCHMARKS.md section 4.** On GMDCSA24 with a cross-subject split fixed in
-advance, the box-geometry rule with RF-DETR Nano found 14 of 17 held-out falls with 5 false alerts.
-Adding Qwen3-VL-2B confirmation (8 frames, prompt `fall-confirm-v1`) removed 1 of those 5, after
-removing 4 of 8 on the development subjects, at a median 0.56 s per check. It said "yes" to three of
-five deliberate lie-downs on a bed (corrected 2026-12-24 from "three of four"). With these counts the intervals overlap, so the project does **not**
-claim that VLM confirmation improves fall alerts. Consequences:
-1. The VLM's first job in the product is the *description* of an event, which it does well cheaply;
-   *gating* alerts on its yes/no stays an option that has to earn its place on more data.
-2. Next levers, in order of expected value: pose-based falls (D-016), more frames or a short temporal
-   question ("was the lie-down controlled?"), a larger model on bigger GPUs, then token pruning to make
-   longer clips affordable (D-013).
-3. More held-out data is needed before any claim: the owner's recordings, and a second public set.
-Also measured: cold-loading Qwen3-VL-2B (4.3 GB safetensors) through Transformers took about 10 minutes
-on this laptop, another reason the runtime uses llama.cpp's memory-mapped GGUF files (D-014); not yet timed.
+### D-024 4-bit weights under a hard memory limit
+NF4 takes less than half the graphics memory of 16-bit weights, judged the same moments no worse, and leaves room for the
+detector. The allocator is limited, because Windows does not report that graphics memory is full: it moves data to main
+memory, and a check that takes 1.5 s took 44 s. With the limit it fails at once, and the fall is alerted without a
+verdict.
 
-Correction (2026-12-24): the same load took 9.6 s with the file already in the disk cache, so the
-10-minute figure is a worst case, not typical.
+### D-025 Both models are loaded before watching begins
+Loading the vision model next to a running camera leaves 3 to 5 pictures a second for the detector, with gaps of up to two
+seconds, and a fall was missed that way. So watching starts later, but complete. For the same reason a computer that
+checks fewer than 3 pictures a second says so: at 2 a second, only 32 instead of 59 of 61 falls were found.
 
-## D-019 First end-to-end version: one process, SQLite only, answers without a language model
-**Built, 2026-12-24.** `oculyx run` and `oculyx ask`. Choices and their reasons:
-- **Posture, outcome and verification are separate.** One list of states cannot say "lying down, and the
-  fall is not confirmed yet". A person being down, getting up, and the event having been a real fall are
-  different questions with different evidence.
-- **Recovery needs height as well as shape:** upright for 1 s at 60% or more of the height before the fall,
-  so sitting up on the floor does not count. Box shape still cannot tell a chair from standing, so the
-  wording is "upright again".
-- **Losing sight of someone is its own outcome.** The detector often loses people on the floor. Reporting
-  that as "left" or "recovered" would be a false all-clear.
-- **Incidents are stored before the VLM sees them,** and every failure ends in `unconfirmed`, never in
-  silence. Rejected incidents are kept and disclosed in answers.
-- **`ask` uses rules and SQL, not an LLM.** It understands fewer phrasings but cannot report an event that
-  was never stored. It separates "no falls recorded" from "nothing was being watched".
-- **No ChromaDB.** A home produces few events; SQLite FTS5 searches descriptions by stemmed words. Revisit
-  if measured questions fail for lack of semantic matching.
-- **One process, VLM on a thread,** instead of D-015's three processes, which remain the V2 plan.
+*Cost:* about a minute at the start, most of it for loading the libraries. *Consequence:* a processor alone is for
+recordings. With nothing else to do, this one managed 7.6 pictures a second, but it needs all its cores for that, and in
+earlier runs beside other programs it stayed below 4.
 
-## D-020 One product, nothing kept "for later" in the code
-**Decided (owner, 2026-12-24).** Removed: alert, transport and generic event-store interfaces, fire, smoke
-and intrusion event kinds, and the `encrypt_at_rest` setting, which had no effect and so was misleading.
-None had an implementation. The day-by-day V1 plan and the download plan were superseded and are in Git
-history. The synthetic suite still draws fire and intrusion: it tests the harness, not the product.
+## Remembering
 
-## D-021 Dashboard: FastAPI plus a static React page, polled, in one process
-**Built, 2026-12-24.** `oculyx serve`. Choices and their reasons:
-- **The page is served by the API itself.** One address and one login, and no cross-origin rules to get
-  wrong. The page loads nothing from the internet, and the content security policy enforces that.
-- **Loopback is not trusted blindly.** Any website open in the same browser can send requests to
-  `127.0.0.1`. The API therefore checks the `Host` header (DNS rebinding) and requires a custom header on
-  every request that changes something (cross-site requests).
-- **Off loopback, a token is exchanged for a cookie** that scripts cannot read. Attempts are limited to 5 a
-  minute. There is no TLS: put a reverse proxy in front before using it beyond a trusted network.
-- **Polling, not WebSockets.** One or two viewers at home; polling reconnects by itself. Revisit if measured
-  delay matters.
-- **Live frames are never written to disk.** They are drawn only when someone is looking.
-- **Clips are WebM (VP8).** The OpenCV build here cannot write H.264, and browsers do not play its `mp4v`.
-- **A person's review outranks the model.** Marking an incident as real or a false alarm changes the answers.
-  The model's verdict is kept, so its error rate on real use can be measured later.
+### D-026 SQLite is the only shared state
+A home produces a few incidents a day, and everything about them has to survive a crash together. One file, no server, a
+transaction for each step, and other programs can read while Oculyx writes. Whoever finds something out writes it there,
+everyone else reads it there. A store from an older version is refused with a message instead of being changed silently;
+`oculyx db upgrade` makes a copy first.
 
-## D-022 Fix the fall rule before replacing it with a pose model
-**Decided and built, 2026-12-24.** Tracing the 8 falls the box rule missed showed that most were failures of
-memory, not of box geometry: no upright view beforehand, a track broken mid-fall, or a person the detector
-stopped seeing. Three small additions to the rule recover 6 of them at no extra model cost (BENCHMARKS.md
-section 6). A pose model would not have helped where the detector lost the person, and its weights' licence is
-unresolved (D-016). Revisit pose if unseen clips show misses that box shape cannot separate.
+### D-027 Time first, then meaning, and no model writes the answer
+"Did anyone fall near the bed last night?" is a time, a kind of answer, and something to look for.
+
+- **The time becomes a database filter**, because it is exact. It also leaves few descriptions to read.
+- **What is left is compared by meaning**, by the vision model that is in memory anyway. No vector database: for some
+  hundred short sentences, an index of vectors would bring a second model and a second store to keep in step, and saves
+  nothing. Word search takes over while the model is not loaded.
+- **The answer is made of rows.** A language model could word it more nicely, and could report a fall that never was.
+- **An answer must not sound better than the facts.** It says how long nobody watched, how many incidents did not fit, and
+  lists all of them if none did.
+
+*Evidence:* [search by description](../BENCHMARKS.md#search-by-description). For a topic in other words, meaning beats word
+search clearly; for the very words they are equal. The model is asked what happens "first" and "next" because the older
+question left the fall out of one description in five; for the other topics it makes no difference.
+
+## Telling
+
+### D-028 Alerts are an outbox
+Every alert is stored before it is sent, and sent from there, eight times if necessary. A crash can delay a message or
+send it twice, but not lose it. Twice is the right side to err on.
+
+- An alert waits for the vision model, but at most 15 seconds, and it waits for nothing else. At first the clip was saved
+  before the check, and encoding it took 2 to 3 seconds. No single part was slow, so no test showed it; it took a
+  [measurement of the whole way](../BENCHMARKS.md#from-the-fall-to-the-message) to see that an alarm came 6.5 seconds after
+  the start of a fall. Now it is 4.2.
+- It is repeated after one and five minutes while the person is down, until somebody says that they respond.
+- It contains the time and the state, never the model's sentence, and a picture only if that was turned on.
+- What keeps falls from being noticed is alerted as well: no picture, too dark, too slow, battery, disk. A monitor that
+  sees nothing looks exactly like a quiet room.
+
+### D-021 The dashboard is served by the API and polls it
+One address, one login, no cross-origin rules to get wrong, and nothing loaded from the internet, which the content
+security policy enforces. One or two people look at it, so asking every few seconds is enough, and it recovers by itself
+when the connection was gone. Off loopback, the token is exchanged for a cookie that scripts cannot read. Clips are WebM,
+because the OpenCV build cannot write H.264 and browsers do not play what it can.
+
+## Building
+
+### D-015 One process, several threads
+Three processes were planned, so that a failing vision model could not take the camera down. On a laptop with 16 GB, two
+more Python processes with PyTorch cost more than they protect: failures of the model are caught, its memory is limited,
+and the camera never waits for it. Measured, checking falls without a pause leaves 9 instead of 10 pictures a second for watching.
+
+*Cost:* a crash inside a native library ends everything. A service manager has to restart it, and nobody is told
+meanwhile.
+
+### D-014 PyTorch is part of the product
+A smaller runtime (ONNX for the detector, llama.cpp for the vision model) was planned. But the product has to run what was
+measured, and a second runtime would have to be measured again for every change. The price is a download of several GB and
+about half a minute to load the libraries. ONNX Runtime also fell back to the processor without an error when a library was
+missing, which is why `oculyx doctor` now loads the real libraries and asks them, instead of reading version numbers.
+
+### D-029 Full speed, awake, and no busy waiting
+A monitor runs all day beside other programs, with nobody looking. Three defaults are wrong for that, and none of them can be
+seen in the code. They showed when the same measurement gave different speeds on different days.
+
+- **PyTorch waits by spinning.** It starts a thread for every core, and they keep the core busy until the next picture comes.
+  With the graphics card doing the work, waiting was all they did: 9.3 of 10 cores were busy while watching. With one thread
+  it is 0.4, the detections are bit for bit the same, and the vision model takes as long as before.
+- **Windows 11 puts programs without a visible window on the slowest cores.** A picture then takes about 2.5 times as long.
+  Oculyx asks Windows not to, and so do the measurements.
+- **An idle computer goes to sleep.** While a camera is watched, Oculyx prevents that. Closing the lid still does it.
+
+*Cost:* watching needs more energy than Windows would like. A recorded video does not keep the computer awake.
+
+## Measuring
+
+### D-006 The benchmark came first
+Before the first detector there were labelled events, a matching rule and a metric. An event counts, not a picture: one
+alert per fall, within two seconds of it, and a second alert for the same fall is a false one. Every table is generated
+from a record with commit, hardware and settings, and CI fails if they differ. The benchmark runs the product's own
+detector, rule, prompt and settings. It uses the product's packages, never the other way round, and a check enforces that.
+
+The people are split, not the clips: three for development, one held out. Rates come with 95% intervals, because the
+numbers are small.
+
+### D-010 Datasets are for measuring only
+Nothing is trained. The labels of OmniFall may not be used commercially, so they only measure, are downloaded by whoever
+wants to repeat the measurement, and are not in this repository. No video is.
+
+### D-011 Every download is pinned and checked
+Models and datasets come from a list with fixed versions, sizes and checksums; hosts that are not on the list are refused,
+also after a redirect. The product itself never downloads anything.
+
+## What turned out differently
+
+Kept because a wrong turn explains the design, too.
+
+| Then | What happened |
+|---|---|
+| Token pruning was the central idea (D-008) | It saves time on long videos. A fall is two to five seconds, and reading 16 pictures takes less than a second (D-013). Not built |
+| Foveation was the central idea after that | Measured, and it did not help (D-023) |
+| Faster decoding (CUDA graphs) and a compressed cache (KIVI) | The verdict is the probability of the first word, so there is nothing to decode. Only the sentence would come sooner, and it comes after the alarm |
+| MQTT and Home Assistant (D-004, D-009) | One phone notification was needed first. A webhook reaches Home Assistant |
+| Pose instead of boxes (D-016) | The misses had other causes (D-022) |
+| Three processes (D-015), ONNX and llama.cpp (D-014) | One process and PyTorch, see above |
+| Hardware tiers and probing of runtimes (D-007) | One supported kind of computer. The doctor tries the real thing |
+| ChromaDB for the search | Not needed for some hundred sentences (D-027) |
+| The project's own recordings with volunteers | A second public dataset with ten other people instead, and it showed what the first had not. The [protocol](RECORDING_PROTOCOL.md) is ready |

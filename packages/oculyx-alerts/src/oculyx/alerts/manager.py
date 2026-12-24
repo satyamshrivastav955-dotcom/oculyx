@@ -19,7 +19,7 @@ from oculyx.core.types import Severity
 from oculyx.memory.store import AlertRow, Delivery, EventStore
 
 log = logging.getLogger(__name__)
-TICK_S = 1.0
+TICK_S = 0.25  # the longest that a finished verdict waits to become an alert
 MAX_ATTEMPTS = 8  # with doubling pauses, about four minutes of trying
 
 

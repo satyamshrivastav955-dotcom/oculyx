@@ -247,11 +247,14 @@ class EventStore:
             if changed:  # someone may have deleted the incident while the model was writing
                 self._db.execute("INSERT INTO incident_text VALUES (?,?)", (incident_id, description))
 
-    def set_evidence(self, incident_id: str, keyframe: str | None, clip: str | None) -> None:
+    def set_evidence(self, incident_id: str, keyframe: str | None = None, clip: str | None = None) -> bool:
+        """Name the files that were saved; None leaves what is there. False if there is no such incident."""
         with self._lock, self._db:
-            self._db.execute(
-                "UPDATE incidents SET keyframe=?, clip=? WHERE id=?", (keyframe, clip, incident_id)
+            changed = self._db.execute(
+                "UPDATE incidents SET keyframe=COALESCE(?, keyframe), clip=COALESCE(?, clip) WHERE id=?",
+                (keyframe, clip, incident_id),
             )
+        return changed.rowcount > 0
 
     def set_review(self, incident_id: str, review: str) -> None:
         with self._lock, self._db:

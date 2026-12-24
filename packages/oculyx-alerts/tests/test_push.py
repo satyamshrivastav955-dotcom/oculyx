@@ -98,8 +98,10 @@ def test_something_that_is_not_a_web_server_is_an_ordinary_failure():
         def answer():
             connection, _ = listening.accept()
             with connection:
-                connection.recv(65536)
                 connection.sendall(b"SSH-2.0-OpenSSH_9.9\r\n")
+                connection.shutdown(socket.SHUT_WR)
+                while connection.recv(65536):  # closing with unread data would reset the connection
+                    pass
 
         thread = threading.Thread(target=answer)
         thread.start()

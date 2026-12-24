@@ -1,38 +1,36 @@
 # Threat model
 
-Scope: a single machine in a home or small site running Oculyx, a phone or browser on the same
-network, and optional alert radios. Written at P1; revised at P7 (security review).
+One computer in a home watches one camera. People open its dashboard on that computer, or on a phone or laptop in the
+same network. Alerts may go to a phone. Last reviewed 2026-12-25.
 
-## Assets
+## What is worth protecting
 
-1. Video, keyframes and event descriptions (they show people inside a home).
-2. Access to the API (live view, search, settings).
-3. The ability to raise or suppress alerts (a false "all clear" is worse than a false alarm).
-4. Alert content sent over transports.
+1. Pictures, clips and times that show people in their home, and when they are there.
+2. The live picture and the controls of the dashboard.
+3. That a fall is reported. A monitor that is silent although it should not be is worse than a false alarm.
 
-## Assumptions
+Assumed: nobody else controls the computer or its operating system. The home network is only partly trusted, because
+guests and cheap devices are in it.
 
-- The machine's disk and OS are not already compromised. Disk encryption of the OS is the user's job:
-  Oculyx stores its evidence unencrypted.
-- The home network is semi-trusted: guests and IoT devices may be on it.
+## Threats
 
-## Threats and mitigations
+| Threat | What Oculyx does | What remains |
+|---|---|---|
+| Somebody in the network opens the dashboard | listens on `127.0.0.1` only; any other address needs a token of 24 characters or more, checked at start | |
+| The token is guessed or leaks | five tries a minute, constant-time comparison, never logged; exchanged for a cookie that scripts cannot read and that does not contain it | **no encryption**: on an untrusted network, use an HTTPS proxy or a VPN |
+| A website open in the same browser controls Oculyx | `Host` header checked (DNS rebinding), changes need a custom header (cross-site requests), strict content security policy | |
+| The computer or its disk is stolen | only short clips are kept, for 30 days by default | not encrypted: use disk encryption |
+| Somebody reads the alerts | nothing is sent unless turned on; HTTPS required outside the home network; no picture unless asked for; the model's sentence is never sent; redirects refused, so a token cannot reach another server | whoever runs the ntfy server can read them; run your own to avoid it |
+| Somebody sends you false alerts | a long random topic name, or a token, is required | whoever knows the topic can write to it |
+| The camera's password leaks | removed from every address before it is stored, shown or logged | it stays readable in `oculyx.toml` |
+| A sign or screen in view tells the vision model what to answer | its text is never acted on, only shown; it cannot change settings | it could still talk the model out of a fall; the incident stays in the list |
+| A model or dataset file is malicious | downloads only from listed hosts, pinned to a version, checked for size and checksum; PyTorch loads the detector without running code from the file | |
+| A dependency is vulnerable | versions locked with checksums; CI fails on known vulnerabilities in Python and JavaScript packages | GitHub Actions are pinned to a version, not a commit |
+| **Oculyx stops without anyone noticing** | camera, view, speed, battery and disk are watched; the camera is tried again for ever | if the program or computer stops, nobody is told: let another device check `/healthz` |
 
-| # | Threat | Mitigation | State |
-|---|---|---|---|
-| T1 | Anyone on the LAN opens the API | Bind `127.0.0.1` by default; any other bind requires a token of 24+ characters, enforced at config load | built, tested |
-| T2 | Token guessed or leaked in logs | Token held as `SecretStr`, absent from `repr`; constant-time compare; 5 login attempts a minute; exchanged for an HttpOnly cookie. No TLS: a token sent over the network can be read there, so use a TLS proxy | built, tested; TLS is up to the user |
-| T3 | Cloud exposure through telemetry | No telemetry code and no setting for it; config rejects unknown keys | built |
-| T4 | Footage stolen from disk | Only short clips are kept; retention limits delete old sessions. Evidence is not encrypted: use disk encryption | partly built |
-| T5 | Alert spoofing on a transport (e.g. an open HTTP endpoint on a phone) | Authenticated transports only | planned |
-| T6 | Alert content leaks over radio | Mesh transports carry short text without images by default; BLE and LoRa are broadcast media, so content is minimised | planned |
-| T7 | Malicious model or dataset file | Downloads limited to an allowlist of hosts, size and sha256 verified, nothing runs from `data/` | built, tested |
-| T8 | Prompt injection through camera content (text on a sign read by the VLM) | VLM output is treated as untrusted text: never executed, never used to change settings, length-limited when generated, shown as plain text | built |
-| T9 | Supply chain (dependencies, CI actions) | `uv.lock` committed; CI installs with `--locked`; actions pinned by major version now, by commit SHA at release | partly built |
-| T11 | A website open in the same browser drives the local API (DNS rebinding, cross-site requests) | `Host` check on loopback; custom header required on every change; content security policy | built, tested |
-| T10 | Identification of people | No face recognition or re-identification exists in the codebase | by design |
+Oculyx does not recognise faces or tell who somebody is, so it cannot leak that either.
 
-## Out of scope
+## Not covered
 
-Nation-state attackers, physical access to the machine, and cameras whose own firmware is hostile.
-Users should keep cameras on an isolated VLAN with no internet route.
+Attackers with physical access to the running computer, and cameras with hostile firmware. Keep network cameras away
+from the internet.

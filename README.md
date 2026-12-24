@@ -1,89 +1,115 @@
 # Oculyx
 
-A private fall monitor that runs on your own computer. Oculyx watches a video, webcam or network
-camera, notices when someone appears to fall, tracks whether they get back up, saves the evidence, and
-answers questions about what happened. No cloud, no subscription, no telemetry.
+[![CI](https://github.com/satyamshrivastav955-dotcom/oculyx/actions/workflows/ci.yml/badge.svg)](https://github.com/satyamshrivastav955-dotcom/oculyx/actions/workflows/ci.yml)
 
-> **Status: pre-alpha.** It works end to end, from a local dashboard or the command line. It has only been measured on short,
-> staged clips (see [BENCHMARKS.md](BENCHMARKS.md)), it misses falls (5 of 61 on the clips it was developed on, probably more on new ones) and raises false alerts, and it
-> sends no notifications. **Do not rely on it for anyone's safety.** It is not a medical device.
+**A private fall monitor that runs on your own computer.** It watches a camera, notices when somebody seems to fall, checks
+the moment with a vision-language model, alerts you, and answers questions about what happened. No cloud, no subscription, no
+telemetry.
 
-## What exists today
+![The dashboard: somebody walks through a room and falls. The incident appears, the vision model confirms it, and an alert is shown](docs/images/dashboard.webp)
 
-| Area | State |
+*Real output, not a mock-up. The clip is from [GMDCSA24](https://doi.org/10.5281/zenodo.12921216) (CC BY 4.0), acted. The person
+was blurred before Oculyx saw the video, and the last picture is held.*
+
+> **Do not rely on it for anyone's safety.** In its last test it missed 21 of 50 falls, and it raises false
+> alarms. So far it has only been measured on short, acted clips. It is not a medical device.
+
+## What it does
+
+- **Watches** a webcam, a network camera or a recorded video, ten pictures a second, on a laptop graphics card with 6 GB.
+- **Follows an incident to its end:** possible fall, still down, upright again, or lost from view.
+- **Checks each possible fall** with Qwen3-VL-2B. Only a clear "no" silences an alarm; doubt never does.
+- **Alerts you** on the dashboard and, if you like, on your phone, and reminds you until somebody responds.
+- **Answers questions** such as "did anyone fall near the bed last night?" from stored facts, with the clip as evidence.
+- **Says when it cannot see:** no picture, too dark, too slow, model missing, battery low, disk full.
+- **Keeps little:** a picture and a clip of a few seconds per incident, for 30 days. It does not recognise who somebody is.
+
+## How well it works
+
+| | |
 |---|---|
-| `oculyx run`: video file, webcam or RTSP camera, with reconnection | working; RTSP not tried with a real camera |
-| Incidents: fall, still down, upright again, lost from view | working; recovery is not benchmarked (no public clips with one here) |
-| Event store (SQLite) with keyframe, clip and retention limit | working, unit-tested |
-| `oculyx ask`: questions answered from stored records only | working; understands a fixed set of question types |
-| `oculyx serve`: dashboard with live view, incidents, clips, review and questions | working; tested in a browser on dataset clips |
-| Hardware detection and tiering (`oculyx doctor`) | working, unit-tested |
-| Safe config (loopback bind; token required for any network exposure) | working, unit-tested |
-| Evaluation harness (event precision/recall, false alerts per camera-day, alert delay) | working, unit-tested |
-| CI: lint, tests, benchmark regression gate on a synthetic smoke suite | passing on Ubuntu and Windows |
-| Recording protocol, consent form, labelling tool | written; labeller tested in a browser, not with real recordings |
-| Perception: RF-DETR detector, in-house tracker, box-based fall rule | working; first real-video results in BENCHMARKS.md |
-| Reasoning: Qwen3-VL-2B checks and describes each candidate | working; benefit as a filter not established |
-| Notifications, foveation, token pruning | not started |
+| **Ten new people in a new room** | **29 of 50 falls found; 1 false alarm in 50 everyday clips** |
+| Three people it was developed on | 59 of 61 falls found; 5 false alarms in 123 clips |
+| From the start of a fall until the message is sent | about 4 seconds; 5 in the slowest of 12 falls |
+| Speed | 10 pictures a second, each done in about 45 ms |
+| Checking one possible fall | about 1 second |
+| Memory | 3.5 of 6 GB on the graphics card, 2.1 GB of system memory |
 
-## Use it
+**The first row is the honest one.** Oculyx finds most falls to the side, but missed 9 of 10 forward falls towards the
+camera, because a person who lies lengthwise in the picture still has the outline of somebody standing. That is the next
+thing to [improve](docs/ROADMAP.md). How this was measured, what else was tried, and what the numbers do *not* show:
+**[BENCHMARKS.md](BENCHMARKS.md)**.
 
-Needs an NVIDIA GPU (built for 6 GB), several GB for PyTorch, 4.7 GB of model files, and Node.js 22 or
-newer to build the dashboard. Downloads are
-pinned by revision and checked against known hashes.
+## How it works
 
-```bash
-uv sync --group ml
-uv run oculyx-bench fetch rfdetr/nano Qwen/Qwen3-VL-2B-Instruct/ --yes
-
-cd apps/dashboard && npm ci && npm run build && cd ../..   # once, and after updates
-uv run oculyx serve                               # then open http://127.0.0.1:8780
+```mermaid
+flowchart LR
+    CAM[camera] --> DET[RF-DETR Nano<br/>finds people]
+    DET --> RULE[tracker and fall rule<br/>every picture]
+    RULE -->|possible fall| DB[(SQLite)]
+    RULE -->|a few seconds| VLM[Qwen3-VL-2B<br/>was it a fall?]
+    VLM -->|score, sentence| DB
+    DB --> ALERT[alerts]
+    DB --> UI[dashboard]
+    DB --> ASK[questions]
 ```
 
-Or without the dashboard:
+A small network and a simple rule look at every picture. A large model looks only at the few seconds around a
+possible fall: it says how sure it is and dismisses what is clearly none. Every incident is stored before it is judged, so a
+failure can delay an alarm but not make a fall disappear. More in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Try it
+
+You need an NVIDIA graphics card with 6 GB, [uv](https://docs.astral.sh/uv/getting-started/installation/),
+[Node.js](https://nodejs.org) 22 or newer and about 15 GB of disk space.
 
 ```bash
-uv run oculyx run --source path/to/video.mp4      # or --source 0 for the webcam; Ctrl+C stops
-uv run oculyx run --source 0 --no-vlm             # lighter: falls are saved as unconfirmed
-uv run oculyx ask "did anyone fall today?"
-uv run oculyx ask "did the person get back up?"
+git clone https://github.com/satyamshrivastav955-dotcom/oculyx && cd oculyx
+uv sync --group ml                                                       # PyTorch and libraries, several GB
+uv run oculyx-bench fetch rfdetr/nano Qwen/Qwen3-VL-2B-Instruct/ --yes   # both models, 4.7 GB, checksums verified
+cd apps/dashboard && npm ci && npm run build && cd ../..
+uv run oculyx doctor                                                     # says if anything is missing
+uv run oculyx serve                                                      # then open http://127.0.0.1:8780
+```
+
+Type `0` for the webcam, an `rtsp://` address, or the path of a video. Without the dashboard:
+
+```bash
+uv run oculyx run --source kitchen.mp4
 uv run oculyx ask "what happened before the person fell?"
-uv run oculyx ask "show me the incident around 00:12"
 ```
 
-Incidents, a keyframe and a clip of a few seconds are stored unencrypted in `data/events/`. The full
-video is never stored unless you pass `--annotate`. Sessions older than 30 days are deleted the next
-time `oculyx run` or `oculyx serve` starts (`storage.retention_days`). Run one monitor at a time.
+The [user guide](docs/USER_GUIDE.md) covers placing the camera, phone alerts, all settings, Docker and problems.
+
+## Documents
+
+| | |
+|---|---|
+| [User guide](docs/USER_GUIDE.md) | install, place the camera, alerts, settings |
+| [Architecture](docs/ARCHITECTURE.md) | data flow, state machines, database, failures |
+| [Benchmarks](BENCHMARKS.md) | method, results, experiments, limits |
+| [Questions about the design](docs/DESIGN_QUESTIONS.md) | why RF-DETR, why two stages, why no foveation, how it fits into 6 GB |
+| [Decisions](docs/DECISIONS.md) | what was chosen, on what evidence, and what was given up |
+| [API](docs/API.md) | generated from the code |
+| [Privacy](docs/PRIVACY.md), [threat model](docs/THREAT_MODEL.md), [legal notes](docs/LEGAL.md) | what is stored, who could get at it, what the law may ask |
+| [Roadmap](docs/ROADMAP.md) | what is missing |
+| [Recording protocol](docs/RECORDING_PROTOCOL.md), [consent form](docs/CONSENT_FORM.md), [label format](docs/LABEL_FORMAT.md) | for measuring with your own clips |
 
 ## Develop
 
 ```bash
-uv sync
-uv run oculyx doctor          # what machine is this, and which tier
-uv run pytest                 # unit tests
-npm run dev                   # in apps/dashboard: live-reloading page; needs `oculyx serve` running
-uv run oculyx-bench run       # synthetic smoke suite (exercises the harness, proves nothing about accuracy)
-uv run oculyx-bench report --check   # benchmark tables match their committed records
-python tools/check_repo.py    # no data, media, weights, NUL bytes or secrets in git
+uv sync                                    # without the AI software; enough for all tests
+uv run pytest
+uv run ruff check . && uv run mypy
+uv run oculyx-bench run                    # synthetic clips: tests the benchmark itself
+uv run oculyx-bench report --check         # every table in BENCHMARKS.md matches its record
+cd apps/dashboard && npm ci && npm run dev # the page with live reload; needs `oculyx serve` running
 ```
 
-Model and evaluation work needs the research stack (several GB; see D-014):
-
-```bash
-uv sync --group ml           # on Windows, set UV_CACHE_DIR to a short path such as C:\uvcache first
-```
-
-## Documents
-
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the three layers and how the pieces fit
-- [docs/DECISIONS.md](docs/DECISIONS.md): why each major choice was made, with evidence
-- [docs/ROADMAP.md](docs/ROADMAP.md): state and next steps
-- [BENCHMARKS.md](BENCHMARKS.md): method, hardware, results
-- [docs/RECORDING_PROTOCOL.md](docs/RECORDING_PROTOCOL.md), [docs/CONSENT_FORM.md](docs/CONSENT_FORM.md), [docs/LABEL_FORMAT.md](docs/LABEL_FORMAT.md)
-- [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md), [docs/LEGAL.md](docs/LEGAL.md)
-- [LICENSES.md](LICENSES.md): third-party models, datasets and code
+Tested with Python 3.12, which uv installs by itself. Strict types on both sides, and one package per stage of the pipeline: see
+[the packages](docs/ARCHITECTURE.md#the-packages-and-what-each-may-use). CI runs lint, types, tests, a benchmark check and a
+security audit of all packages on Linux and Windows, and tests the dashboard and the container image on Linux.
 
 ## Licence
 
-Apache-2.0 ([LICENSE](LICENSE)). The default install uses only permissively licensed models.
-Ultralytics YOLO (AGPL-3.0) is supported as an optional extra and is never bundled.
+Apache-2.0 ([LICENSE](LICENSE)), as are both models. [LICENSES.md](LICENSES.md) lists all models, datasets and packages.

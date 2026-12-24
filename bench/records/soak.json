@@ -1,0 +1,189 @@
+{
+ "schema": "oculyx.soak/1",
+ "env": {
+  "oculyx_core": "0.1.0",
+  "oculyx_bench": "0.1.0",
+  "git": "0b17861",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "opencv": "5.0.0",
+  "hardware": {
+   "os": "Windows",
+   "machine": "AMD64",
+   "cpu_name": "13th Gen Intel(R) Core(TM) i5-13450HX",
+   "cpu_threads": 16,
+   "ram_total_mb": 16091,
+   "gpus": [
+    {
+     "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+     "vram_total_mb": 6141,
+     "vram_free_mb": 5572,
+     "driver": "581.86"
+    }
+   ]
+  },
+  "full_speed": true,
+  "timestamp_utc": "2026-12-25T15:21:00+00:00"
+ },
+ "minutes": 60.0,
+ "samples": [
+  {
+   "video_min": 0.0,
+   "real_min": 0.4,
+   "incidents": 0,
+   "ram_mb": 1906,
+   "private_mb": 5338,
+   "gpu_mb": 1829,
+   "handles": 569,
+   "threads": 90,
+   "frame_ms_p50": 54.9,
+   "store_kb": 4
+  },
+  {
+   "video_min": 5.0,
+   "real_min": 1.9,
+   "incidents": 13,
+   "ram_mb": 2398,
+   "private_mb": 6597,
+   "gpu_mb": 2052,
+   "handles": 600,
+   "threads": 100,
+   "frame_ms_p50": 17.9,
+   "store_kb": 4
+  },
+  {
+   "video_min": 10.0,
+   "real_min": 3.3,
+   "incidents": 26,
+   "ram_mb": 2593,
+   "private_mb": 6783,
+   "gpu_mb": 2127,
+   "handles": 594,
+   "threads": 98,
+   "frame_ms_p50": 17.3,
+   "store_kb": 4
+  },
+  {
+   "video_min": 15.0,
+   "real_min": 4.8,
+   "incidents": 38,
+   "ram_mb": 2446,
+   "private_mb": 6637,
+   "gpu_mb": 2050,
+   "handles": 594,
+   "threads": 98,
+   "frame_ms_p50": 17.1,
+   "store_kb": 92
+  },
+  {
+   "video_min": 20.0,
+   "real_min": 6.4,
+   "incidents": 56,
+   "ram_mb": 2559,
+   "private_mb": 6757,
+   "gpu_mb": 2044,
+   "handles": 596,
+   "threads": 99,
+   "frame_ms_p50": 17.6,
+   "store_kb": 92
+  },
+  {
+   "video_min": 25.0,
+   "real_min": 7.7,
+   "incidents": 65,
+   "ram_mb": 2463,
+   "private_mb": 6665,
+   "gpu_mb": 2044,
+   "handles": 596,
+   "threads": 97,
+   "frame_ms_p50": 17.2,
+   "store_kb": 92
+  },
+  {
+   "video_min": 30.0,
+   "real_min": 9.4,
+   "incidents": 79,
+   "ram_mb": 2386,
+   "private_mb": 6580,
+   "gpu_mb": 2051,
+   "handles": 595,
+   "threads": 97,
+   "frame_ms_p50": 17.8,
+   "store_kb": 132
+  },
+  {
+   "video_min": 35.0,
+   "real_min": 10.9,
+   "incidents": 92,
+   "ram_mb": 2432,
+   "private_mb": 6628,
+   "gpu_mb": 1837,
+   "handles": 596,
+   "threads": 99,
+   "frame_ms_p50": 17.5,
+   "store_kb": 132
+  },
+  {
+   "video_min": 40.0,
+   "real_min": 12.3,
+   "incidents": 104,
+   "ram_mb": 2433,
+   "private_mb": 6628,
+   "gpu_mb": 1837,
+   "handles": 596,
+   "threads": 98,
+   "frame_ms_p50": 17.2,
+   "store_kb": 164
+  },
+  {
+   "video_min": 45.0,
+   "real_min": 14.0,
+   "incidents": 123,
+   "ram_mb": 2317,
+   "private_mb": 6728,
+   "gpu_mb": 2044,
+   "handles": 596,
+   "threads": 97,
+   "frame_ms_p50": 18.3,
+   "store_kb": 164
+  },
+  {
+   "video_min": 50.0,
+   "real_min": 15.4,
+   "incidents": 134,
+   "ram_mb": 2315,
+   "private_mb": 6703,
+   "gpu_mb": 2047,
+   "handles": 595,
+   "threads": 97,
+   "frame_ms_p50": 17.2,
+   "store_kb": 164
+  },
+  {
+   "video_min": 55.0,
+   "real_min": 17.0,
+   "incidents": 148,
+   "ram_mb": 2218,
+   "private_mb": 6608,
+   "gpu_mb": 2045,
+   "handles": 596,
+   "threads": 98,
+   "frame_ms_p50": 17.9,
+   "store_kb": 196
+  }
+ ],
+ "end": {
+  "incidents": 161,
+  "verdicts": {
+   "confirmed": 121,
+   "rejected": 18,
+   "unconfirmed": 22
+  },
+  "without_picture_or_clip": 0,
+  "without_description": 0,
+  "pictures": 35420,
+  "database_check": "ok",
+  "deleted": 161,
+  "files_left": 0
+ }
+}

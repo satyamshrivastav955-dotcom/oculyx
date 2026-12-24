@@ -77,7 +77,7 @@ export function App() {
   const selected = chosen ?? incidents[0]?.id ?? null;
   const row = incidents.find((i) => i.id === selected);
   const version = row
-    ? [row.outcome, row.outcome_ts, row.verification, row.description, row.review, row.clip].join()
+    ? [row.outcome, row.outcome_ts, row.verification, row.description, row.review, row.keyframe, row.clip].join()
     : "";
   const dismissed = incidents.filter((i) => i.dismissed).length;
   const urgent = needAttention(alerts);

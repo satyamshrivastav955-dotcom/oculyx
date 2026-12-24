@@ -1,46 +1,29 @@
-# Legal note
+# Legal notes
 
-**This is engineering guidance, not legal advice.** Laws differ by country, state and setting, and
-change. Read the primary text or ask a lawyer before deploying outside your own home.
+**Engineering guidance, not legal advice.** Laws differ by country and setting, and change. Before you watch anybody
+outside your own household, read the law or ask a lawyer.
 
-## Practical rules Oculyx follows and recommends
-
-1. **Consent and notice.** Tell people who are recorded. For visitors and staff, post a visible
-   notice. For recordings made to build test sets, use the written consent form in
-   [CONSENT_FORM.md](CONSENT_FORM.md).
-2. **Camera placement.** Point cameras at your own property. Never at a neighbour's windows or
-   garden, and never at places with an expectation of privacy (bedrooms, bathrooms, changing areas).
-   Masks for private zones are a planned feature.
-3. **Audio.** Oculyx does not record audio. Recording conversations is regulated more strictly than video in many places.
-4. **Minimise and delete.** Short retention (default 30 days), event clips instead of continuous
-   storage where possible, local storage only.
-5. **No identification.** Oculyx does not identify people and makes no such claim. Do not add
-   face recognition on top without a legal basis.
-6. **Alerts about other people.** Messages sent over mesh radios can be received by others in range.
-   Keep them short and free of names or images unless you accept that.
+1. **Oculyx is not a medical device** and is not certified for anything. It must not be the only safeguard for a person.
+2. **Ask and tell.** Everybody who can be seen should know and agree. For someone who cannot decide alone, involve
+   whoever decides for them. Put up a notice for visitors and carers.
+3. **Point it only at your own rooms.** Never at a neighbour's property, a bathroom or a changing area. A camera in a
+   bedroom needs the clear agreement of whoever sleeps there.
+4. **Keep little.** Incidents are deleted after 30 days by default, there is no continuous recording and no sound. What is
+   stored is listed in [PRIVACY.md](PRIVACY.md).
+5. **Do not identify people.** Oculyx cannot, and adding face recognition would change its legal position completely.
+6. **Test recordings:** adults only, with the signed [consent form](CONSENT_FORM.md); see
+   [RECORDING_PROTOCOL.md](RECORDING_PROTOCOL.md).
 
 ## India: Digital Personal Data Protection Act, 2023
 
-- The DPDP Rules, 2025 were notified on 13 November 2025 with phased commencement; the core
-  obligations in sections 3 to 17 take effect about 18 months after notification, around
-  13 May 2027 ([Legal500 summary](https://www.legal500.com/intelligence/india/privacy/india's-digital-personal-data-protection-act-and-the-dpdp-rules-2025-phased-commencement-core-obligations-and-a-board-ready-compliance-strategy),
-  checked 2026-11-03; read the Gazette text before relying on dates).
-- Secondary sources say the Act does not apply to processing for a purely personal or domestic
-  purpose. **Unverified here:** the exact section (the author believes it is in the applicability
-  provision, section 3) and how it treats cameras that capture people outside the household.
-- Likely consequence, as an inference only: a home user filming their own home is probably
-  outside the Act, while a shop, office, clinic or residents' association that runs Oculyx is
-  probably a Data Fiduciary with notice, purpose-limitation, retention and security duties.
-- Oculyx helps with the engineering side: local-only processing, retention limits, and no sharing with third parties.
+- The DPDP Rules, 2025 were notified in November 2025 and take effect in phases. The main duties start about 18 months later,
+  around May 2027
+  ([summary](https://www.legal500.com/intelligence/india/privacy/india's-digital-personal-data-protection-act-and-the-dpdp-rules-2025-phased-commencement-core-obligations-and-a-board-ready-compliance-strategy),
+  checked 2026-11-03; read the Gazette before relying on a date).
+- According to secondary sources, the Act does not apply to purely personal or domestic use. **Not verified here:** the exact
+  wording, and how it treats cameras that also show people from outside the household.
+- Probably, then, a family watching its own home is outside the Act, and a care home, clinic, office or residents'
+  association is inside it, with duties of notice, purpose, retention and security. That is an inference, not advice.
 
-## Other jurisdictions
-
-Not researched. EU/UK GDPR, US state recording and wiretap laws, and local CCTV rules all apply
-differently; the user is responsible for compliance where they deploy.
-
-## Test recordings (project data)
-
-Participants are adults who sign the consent form. Staged falls are performed only by healthy
-young adults on a crash mat. No minors and no elderly people. Recordings stay on the local machine
-and are never committed or published (enforced in `.gitignore`: `*.mp4`, `*.avi`, `*.mov`, `*.mkv`,
-`data/`).
+Other countries were not researched. In the EU and the UK, information about somebody's falls is likely to count as health
+data, which has stricter rules.

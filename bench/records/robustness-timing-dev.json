@@ -1,0 +1,102 @@
+{
+ "schema": "oculyx.robustness-timing/1",
+ "suite": "gmdcsa24[!subject=4]",
+ "env": {
+  "oculyx_core": "0.1.0",
+  "oculyx_bench": "0.1.0",
+  "git": "0b17861",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "opencv": "5.0.0",
+  "hardware": {
+   "os": "Windows",
+   "machine": "AMD64",
+   "cpu_name": "13th Gen Intel(R) Core(TM) i5-13450HX",
+   "cpu_threads": 16,
+   "ram_total_mb": 16091,
+   "gpus": [
+    {
+     "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+     "vram_total_mb": 6141,
+     "vram_free_mb": 5921,
+     "driver": "581.86"
+    }
+   ]
+  },
+  "full_speed": true,
+  "timestamp_utc": "2026-12-25T15:03:43+00:00"
+ },
+ "rows": [
+  {
+   "name": "10 pictures per second (as shipped)",
+   "found": 59,
+   "false": 9,
+   "delay_s": 2.2208,
+   "repeats": 1
+  },
+  {
+   "name": "5 pictures per second",
+   "found": 57,
+   "false": 9,
+   "delay_s": 2.1472400000000005,
+   "repeats": 1
+  },
+  {
+   "name": "3.3 pictures per second",
+   "found": 56,
+   "false": 7,
+   "delay_s": 2.259113829609638,
+   "repeats": 1
+  },
+  {
+   "name": "2 pictures per second",
+   "found": 32,
+   "false": 4,
+   "delay_s": 2.4792443329304295,
+   "repeats": 1
+  },
+  {
+   "name": "10% of pictures lost",
+   "found": 58.666666666666664,
+   "false": 9,
+   "delay_s": 2.227020900902145,
+   "repeats": 3
+  },
+  {
+   "name": "30% of pictures lost",
+   "found": 57.333333333333336,
+   "false": 10,
+   "delay_s": 2.235547973713021,
+   "repeats": 3
+  },
+  {
+   "name": "50% of pictures lost",
+   "found": 54.333333333333336,
+   "false": 7,
+   "delay_s": 2.3577921720421453,
+   "repeats": 3
+  },
+  {
+   "name": "0.5 s outage in the middle of every fall",
+   "found": 58,
+   "false": 9,
+   "delay_s": 2.393314837125603,
+   "repeats": 1
+  },
+  {
+   "name": "1 s outage in the middle of every fall",
+   "found": 34,
+   "false": 9,
+   "delay_s": 2.120245686973674,
+   "repeats": 1
+  }
+ ],
+ "falls": 61,
+ "getting_up": {
+  "falls": 60,
+  "recovered": 51,
+  "still down": 9,
+  "lost": 0,
+  "delay_median_s": 0.37290449438202167
+ }
+}

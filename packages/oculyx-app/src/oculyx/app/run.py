@@ -1,8 +1,9 @@
 """The monitoring loop: source -> perception -> timeline -> store, with the VLM on its own thread.
 
 Perception never waits for the VLM on a live camera. An incident is stored as `pending` the moment it
-is suspected; the worker adds evidence, then a verdict, then a description, each saved as soon as it is
-known. If the VLM is off, broken, full or unsure, the incident stays, marked `unconfirmed`.
+is suspected; the worker adds a picture, a verdict, the clip and a description, each saved as soon as it is
+known. The clip takes seconds to encode, so the verdict, which the alert waits for, comes before it. If the
+VLM is off, broken, full or unsure, the incident stays, marked `unconfirmed`.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import chain
 from pathlib import Path
+from typing import Any
 
 import cv2
 import numpy as np
@@ -99,29 +101,43 @@ class EvidenceWorker:
 
     def _loop(self) -> None:
         while (job := self._jobs.get()) is not None:
+            answered = None
+            if job.clip:
+                self._try("the picture", self._save_picture, job)
             try:
-                self._evidence(job)
-            except Exception:
-                log.exception("could not save evidence for incident %s", job.incident_id)
-            try:
-                self._judge(job)
+                answered = self._judge(job)
             except Exception:
                 log.exception("the check of incident %s ended early", job.incident_id)
+            if job.clip:
+                self._try("the clip", self._save_clip, job)
+            if answered is not None:
+                self._try("the description", self._describe, job, answered)
 
-    def _evidence(self, job: _Job) -> None:
-        if not job.clip:
-            return
+    def _try(self, what: str, step: Callable[..., None], job: _Job, *more: Any) -> None:
+        try:
+            step(job, *more)
+        except Exception:
+            log.exception("could not save %s of incident %s", what, job.incident_id)
+
+    def _save_picture(self, job: _Job) -> None:
         self._dir.mkdir(parents=True, exist_ok=True)
         key = min(job.clip, key=lambda f: abs(f.ts - job.candidate.ts_detect))
         # imencode + write_bytes: cv2.imwrite fails silently on non-ASCII Windows paths.
-        keyframe = f"{job.incident_id}.jpg"
-        (self._dir / keyframe).write_bytes(encode_jpeg(key.image))
-        clip = f"{job.incident_id}.webm"
-        self._store.set_evidence(
-            job.incident_id, keyframe, clip if write_video(self._dir / clip, job.clip) else None
-        )
+        path = self._dir / f"{job.incident_id}.jpg"
+        path.write_bytes(encode_jpeg(key.image))
+        self._keep(path, job, keyframe=path.name)
 
-    def _judge(self, job: _Job) -> None:
+    def _save_clip(self, job: _Job) -> None:
+        path = self._dir / f"{job.incident_id}.webm"
+        if write_video(path, job.clip):
+            self._keep(path, job, clip=path.name)
+
+    def _keep(self, path: Path, job: _Job, **name: str) -> None:
+        if not self._store.set_evidence(job.incident_id, **name):
+            path.unlink()  # the incident was deleted while its file was being written
+
+    def _judge(self, job: _Job) -> Reasoner | None:
+        """Store a verdict. Returns the reasoner if it answered, so that it can go on to describe."""
         reasoner, note = load_vision(self._reasoner)
         verification, model, probability = Verification.UNCONFIRMED, "", None
         if reasoner is not None and job.clip:
@@ -139,11 +155,13 @@ class EvidenceWorker:
             job.incident_id, verification, model=model, note=note[:200], probability=probability
         )
         self._notify(f"[{job.incident_id}] {verification}")
-        if reasoner is not None and probability is not None and self._vision.describe:
-            # Untrusted text (a sign in view can contain words): stored and shown, never acted on.
-            description = reasoner.describe(job.clip)[:500]
-            self._store.set_description(job.incident_id, description)
-            self._notify(f"[{job.incident_id}] {description}")
+        return reasoner if probability is not None and self._vision.describe else None
+
+    def _describe(self, job: _Job, reasoner: Reasoner) -> None:
+        # Untrusted text (a sign in view can contain words): stored and shown, never acted on.
+        description = reasoner.describe(job.clip)[:500]
+        self._store.set_description(job.incident_id, description)
+        self._notify(f"[{job.incident_id}] {description}")
 
 
 def encode_jpeg(image: np.ndarray) -> bytes:

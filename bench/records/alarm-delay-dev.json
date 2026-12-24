@@ -1,0 +1,131 @@
+{
+ "schema": "oculyx.alarm-delay/1",
+ "suite": "gmdcsa24[!subject=4]",
+ "env": {
+  "oculyx_core": "0.1.0",
+  "oculyx_bench": "0.1.0",
+  "git": "0b17861",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "opencv": "5.0.0",
+  "hardware": {
+   "os": "Windows",
+   "machine": "AMD64",
+   "cpu_name": "13th Gen Intel(R) Core(TM) i5-13450HX",
+   "cpu_threads": 16,
+   "ram_total_mb": 16091,
+   "gpus": [
+    {
+     "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+     "vram_total_mb": 6141,
+     "vram_free_mb": 5269,
+     "driver": "581.86"
+    }
+   ]
+  },
+  "full_speed": true,
+  "timestamp_utc": "2026-12-25T14:51:19+00:00"
+ },
+ "rows": [
+  {
+   "clip": "Subject_1__Fall__01",
+   "noticed_s": 3.1,
+   "raised_s": 4.85,
+   "received_s": 4.86,
+   "verdict": "confirmed"
+  },
+  {
+   "clip": "Subject_1__Fall__06",
+   "noticed_s": 2.41,
+   "raised_s": 4.41,
+   "received_s": 4.42,
+   "verdict": "confirmed"
+  },
+  {
+   "clip": "Subject_1__Fall__11",
+   "noticed_s": 2.21,
+   "raised_s": 4.07,
+   "received_s": 4.09,
+   "verdict": "confirmed"
+  },
+  {
+   "clip": "Subject_1__Fall__16",
+   "noticed_s": 3.03,
+   "raised_s": 4.95,
+   "received_s": 4.96,
+   "verdict": "confirmed"
+  },
+  {
+   "clip": "Subject_2__Fall__06",
+   "noticed_s": 2.42,
+   "raised_s": 4.43,
+   "received_s": 4.43,
+   "verdict": "confirmed"
+  },
+  {
+   "clip": "Subject_2__Fall__12",
+   "noticed_s": 2.97,
+   "raised_s": 5.17,
+   "received_s": 5.17,
+   "verdict": "confirmed"
+  },
+  {
+   "clip": "Subject_2__Fall__17",
+   "noticed_s": 1.97,
+   "raised_s": 3.88,
+   "received_s": 3.88,
+   "verdict": "confirmed"
+  },
+  {
+   "clip": "Subject_2__Fall__23",
+   "noticed_s": 2.15,
+   "raised_s": 3.99,
+   "received_s": 3.99,
+   "verdict": "confirmed"
+  },
+  {
+   "clip": "Subject_3__Fall__03",
+   "noticed_s": 2.28,
+   "raised_s": 4.02,
+   "received_s": 4.02,
+   "verdict": "confirmed"
+  },
+  {
+   "clip": "Subject_3__Fall__08",
+   "noticed_s": 1.53,
+   "raised_s": 3.46,
+   "received_s": 3.47,
+   "verdict": "confirmed"
+  },
+  {
+   "clip": "Subject_3__Fall__14",
+   "noticed_s": 2.16,
+   "raised_s": 4.08,
+   "received_s": 4.08,
+   "verdict": "confirmed"
+  },
+  {
+   "clip": "Subject_3__Fall__19",
+   "noticed_s": 2.52,
+   "raised_s": 4.62,
+   "received_s": 4.63,
+   "verdict": "confirmed"
+  }
+ ],
+ "without_alarm": [],
+ "summary": {
+  "noticed_s": {
+   "median": 2.3449999999999998,
+   "slowest": 3.1
+  },
+  "raised_s": {
+   "median": 4.245,
+   "slowest": 5.17
+  },
+  "received_s": {
+   "median": 4.255,
+   "slowest": 5.17
+  },
+  "from_noticed_to_received_s": 1.93
+ }
+}

@@ -323,6 +323,30 @@ def render_detectors(doc: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_alarm_delay(doc: dict[str, Any]) -> str:
+    rows, summary = doc["rows"], doc["summary"]
+    steps = {
+        "noticed_s": "The rule noticed the fall",
+        "raised_s": "The vision model had checked it and the alarm was raised",
+        "received_s": "The message had reached the receiver",
+    }
+    silent = ", ".join(f"`{name}`" for name in doc["without_alarm"]) or "none"
+    lines = [
+        f"Suite `{doc['suite']}`, {len(rows)} falls played at their real speed. {_origin(doc['env'])}.",
+        "",
+        "| Seconds after the labelled start of the fall | Median | Slowest |",
+        "|---|---|---|",
+    ]
+    for key, name in steps.items():
+        lines.append(f"| {name} | {summary[key]['median']:.1f} | {summary[key]['slowest']:.1f} |")
+    lines += [
+        "",
+        f"From the rule noticing a fall to the message: {summary['from_noticed_to_received_s']:.1f} s "
+        f"(median). Played without an alarm, so not counted: {silent}.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def render_memory_full(doc: dict[str, Any]) -> str:
     lines = [
         f"{_origin(doc['env'])}.",
@@ -370,6 +394,7 @@ RENDERERS: dict[str, Callable[[dict[str, Any]], str]] = {
     "oculyx.robustness-timing/1": render_timing,
     "oculyx.robustness-pictures/1": render_pictures,
     "oculyx.speed/1": render_speed,
+    "oculyx.alarm-delay/1": render_alarm_delay,
     "oculyx.search/1": render_search,
     "oculyx.detectors/1": render_detectors,
     "oculyx.memory-full/1": render_memory_full,

@@ -1,61 +1,43 @@
-# Recording protocol
+# Recording your own test clips
 
-Goal: a small, honestly labelled set of clips from your own cameras, so Oculyx is measured on the
-footage it will actually see and not only on public datasets. Targets below are minimums for
-numbers worth quoting; with fewer events, report counts and intervals, not percentages.
+Public datasets are staged by other people in other rooms. A few of your own clips show how Oculyx does with your
+camera, your room and your furniture. With fewer falls than below, report counts, not percentages.
 
 ## Before anyone is recorded
 
-1. Every person on camera is an adult who has read and signed [CONSENT_FORM.md](CONSENT_FORM.md).
-   Keep signed forms offline, outside this repository.
-2. Staged falls only by healthy young adults, on a crash mat with extra padding, with a spotter.
-   **No elderly people. No minors.** Stop at any sign of discomfort.
-3. Fire and smoke are simulated only: a phone or tablet showing fire/smoke video held in view, a
-   smoke pen or incense in a ventilated room. No real flame is lit for a recording.
-4. Clips stay on your machine under `data/` (gitignored). Never upload them, never commit them.
+1. Everybody on camera is an adult who has read and signed [CONSENT_FORM.md](CONSENT_FORM.md). Keep the signed
+   forms outside this repository.
+2. Falls are staged only by healthy young adults, on a crash mat with extra padding, with somebody beside them.
+   **No elderly people, no minors.** Stop at any discomfort.
+3. The clips stay on your computer, under `data/`, which Git ignores. Never upload or commit them.
 
-## Camera setup (record the conditions in each label file)
+## Camera
 
-- Use the camera you will deploy. Record 1080p or the camera's native rate at its real frame rate.
-- At least two placements: ceiling-ish (2.2 to 2.6 m, angled down) and wall-mounted (1.5 to 2 m).
-- At least two rooms, e.g. living room and corridor or kitchen.
-- Lighting: day, evening with lamps, night with infrared if the camera has it.
+- Use the camera you will really use, at its normal picture rate, and place it as the
+  [user guide](USER_GUIDE.md#place-the-camera) says.
+- Two rooms and two heights if you can: about 1.7 m on a shelf, and near the ceiling looking down.
+- By day, in the evening with lamps, and at night with infrared if the camera has it.
 
 ## What to record
 
-| Class | Minimum | Variety required |
+| What | At least | Variety |
 |---|---|---|
-| Fall (staged) | 30 | forward, backward, sideways, slump from a chair, slow collapse; at least 3 people; both placements |
-| Intrusion | 20 | entering through the door and window area, at day and night; walking, crouching; 1 and 2 people |
-| Fire / smoke (simulated) | 10 | different positions and sizes, day and night |
-| **Hard negatives** | 40 | sitting down fast, bending to pick things up, lying on the sofa on purpose, exercising, a pet, door opening, lights switching, TV flicker, kettle steam, curtain moving |
-| **Quiet hours** | 6 hours total | ordinary background footage across day, evening and night, with nothing labelled |
+| Staged falls | 30 | forward, backward, sideways, from a chair, a slow collapse; three people or more |
+| **Falls and getting up again** | 10 | after 5 to 60 seconds on the floor; no public clip used here shows this |
+| **Harmless moments** | 40 | lying down on a bed or sofa, sitting down fast, picking something up, exercising on the floor, playing with a child or pet |
+| **Ordinary hours** | 6 hours | nobody performs anything; day, evening and night |
 
-Quiet hours are what make *false alerts per camera-day* meaningful. Cut clips around events as you
-like, but keep the quiet hours as continuous footage.
+Only the ordinary hours can say how many false alarms a day to expect.
 
-## Procedure per clip
+## Each clip
 
-1. Start recording, wait 5 s, perform one scenario, wait 5 s, stop.
-2. File name: `<room>_<class>_<nn>.mp4` (for example `corridor_fall_07.mp4`). No names of people.
-3. Label with `tools/labeller/index.html` (see [LABEL_FORMAT.md](LABEL_FORMAT.md)), save the JSON
-   beside the clip, and fill `conditions` honestly.
-4. Run the validator: `uv run oculyx-bench run --suite mine --suite-dir data/suites/mine --system null`.
+1. Record 5 seconds, do one thing, record 5 more seconds.
+2. Name it `<room>_<what>_<number>.mp4`, for example `corridor_fall_07.mp4`. No names of people.
+3. Mark the falls with `tools/labeller/index.html` ([format](LABEL_FORMAT.md)) and save the JSON file next to the clip.
+4. Check and score everything: `uv run oculyx-bench run --suite mine --suite-dir data/suites/mine --system shipped`.
 
-## Splits and honesty rules
+## Fair numbers
 
-- Decide splits **before** looking at results: roughly 30% calibration (thresholds may be tuned
-  here), 70% test (never tuned on, touched once per reported number).
-- Split by *session and person*, never by random clip, because consecutive takes of the same scene
-  are nearly identical and leak.
-- Report n for every number. With 30 falls, a single miss moves recall by about 3 points.
-- Report failures and misses by category (which fall type, which light), not only the average.
-
-## Layout
-
-```
-data/suites/mine/
-  corridor_fall_07.mp4
-  corridor_fall_07.json
-  ...
-```
+- Before looking at any result, set aside clips of people and rooms that nothing is tuned on, and use them once.
+- Never split two takes of the same scene between tuning and testing: they are nearly the same clip.
+- Give the count behind every percentage, and list what was missed by kind of fall and light.

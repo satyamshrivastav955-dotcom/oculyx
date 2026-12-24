@@ -1,0 +1,63 @@
+{
+ "schema": "oculyx.detectors/1",
+ "suite": "gmdcsa24[!subject=4]",
+ "env": {
+  "oculyx_core": "0.1.0",
+  "oculyx_bench": "0.1.0",
+  "git": "0b17861",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "opencv": "5.0.0",
+  "hardware": {
+   "os": "Windows",
+   "machine": "AMD64",
+   "cpu_name": "13th Gen Intel(R) Core(TM) i5-13450HX",
+   "cpu_threads": 16,
+   "ram_total_mb": 16091,
+   "gpus": [
+    {
+     "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+     "vram_total_mb": 6141,
+     "vram_free_mb": 5921,
+     "driver": "581.86"
+    }
+   ]
+  },
+  "full_speed": true,
+  "timestamp_utc": "2026-12-25T15:05:02+00:00"
+ },
+ "threshold": 0.15,
+ "falls": 61,
+ "rows": [
+  {
+   "size": "nano",
+   "ms_mean": 17.7,
+   "ms_p50": 16.9,
+   "ms_p95": 24.0,
+   "gpu_peak_mb": 282,
+   "person_seen": 0.9769589930978482,
+   "found": 59,
+   "false": 9
+  },
+  {
+   "size": "small",
+   "ms_mean": 21.0,
+   "ms_p50": 20.2,
+   "ms_p95": 26.0,
+   "gpu_peak_mb": 440,
+   "person_seen": 0.9847746650426309,
+   "found": 58,
+   "false": 9
+  },
+  {
+   "size": "medium",
+   "ms_mean": 29.6,
+   "ms_p50": 29.5,
+   "ms_p95": 30.9,
+   "gpu_peak_mb": 588,
+   "person_seen": 0.9862971985383678,
+   "found": 58,
+   "false": 10
+  }
+ ]
+}

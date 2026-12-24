@@ -1,0 +1,71 @@
+{
+ "schema": "oculyx.memory-full/1",
+ "env": {
+  "oculyx_core": "0.1.0",
+  "oculyx_bench": "0.1.0",
+  "git": "0b17861",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "opencv": "5.0.0",
+  "hardware": {
+   "os": "Windows",
+   "machine": "AMD64",
+   "cpu_name": "13th Gen Intel(R) Core(TM) i5-13450HX",
+   "cpu_threads": 16,
+   "ram_total_mb": 16091,
+   "gpus": [
+    {
+     "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+     "vram_total_mb": 6141,
+     "vram_free_mb": 5269,
+     "driver": "581.86"
+    }
+   ]
+  },
+  "full_speed": true,
+  "timestamp_utc": "2026-12-25T14:58:40+00:00"
+ },
+ "leave_mb": 250,
+ "rows": [
+  {
+   "situation": "card free",
+   "taken_by_others_mb": 0,
+   "seconds": 0.79,
+   "score": 0.9903513987318413,
+   "verdict": "confirmed",
+   "note": ""
+  },
+  {
+   "situation": "card filled by another program",
+   "taken_by_others_mb": 4823,
+   "seconds": 0.8,
+   "score": 0.9903513987318413,
+   "verdict": "confirmed",
+   "note": ""
+  },
+  {
+   "situation": "that program closed",
+   "taken_by_others_mb": 0,
+   "seconds": 0.8,
+   "score": 0.9903513987318413,
+   "verdict": "confirmed",
+   "note": ""
+  },
+  {
+   "situation": "Oculyx at its own limit",
+   "taken_by_others_mb": 0,
+   "seconds": 0.31,
+   "score": null,
+   "verdict": "unconfirmed",
+   "note": "not enough GPU memory for the vision model"
+  },
+  {
+   "situation": "limit back to normal",
+   "taken_by_others_mb": 0,
+   "seconds": 1.01,
+   "score": 0.9924223410904932,
+   "verdict": "confirmed",
+   "note": ""
+  }
+ ]
+}

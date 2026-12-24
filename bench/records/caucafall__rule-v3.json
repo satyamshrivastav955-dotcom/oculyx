@@ -1,0 +1,1340 @@
+{
+  "schema": "oculyx.results/1",
+  "suite": "caucafall",
+  "system": "fall-bbox-v2+rfdetr-nano-t0.15@10fps",
+  "env": {
+    "oculyx_core": "0.1.0",
+    "oculyx_bench": "0.1.0",
+    "git": "39ea987",
+    "python": "3.12.14",
+    "numpy": "2.5.4",
+    "opencv": "5.0.0",
+    "hardware": {
+      "os": "Windows",
+      "machine": "AMD64",
+      "cpu_name": "13th Gen Intel(R) Core(TM) i5-13450HX",
+      "cpu_threads": 16,
+      "ram_total_mb": 16091,
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+          "vram_total_mb": 6141,
+          "vram_free_mb": 5077,
+          "driver": "581.86"
+        }
+      ]
+    },
+    "full_speed": true,
+    "timestamp_utc": "2026-12-25T17:25:33+00:00"
+  },
+  "metrics": {
+    "tolerance_s": 2.0,
+    "clips": 100,
+    "footage_s": 993.85,
+    "overall": {
+      "tp": 32,
+      "fp": 4,
+      "fn": 18,
+      "precision": 0.8888888888888888,
+      "recall": 0.64,
+      "precision_ci95": [
+        0.7468487098496367,
+        0.9559343109125816
+      ],
+      "recall_ci95": [
+        0.5014076201030195,
+        0.7586143703281711
+      ],
+      "f1": 0.7441860465116279,
+      "fp_per_camera_day": 347.7385923429089,
+      "alert_delay_median_s": 2.87,
+      "alert_delay_p95_s": 3.8600000000000003
+    }
+  },
+  "throughput": {
+    "total_wall_s": 1.351,
+    "footage_s": 993.85,
+    "realtime_factor": 735.63
+  },
+  "per_clip": [
+    {
+      "clip": "adl__HopS1",
+      "duration_s": 9.1,
+      "wall_s": 0.604,
+      "realtime_factor": 15.07,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__HopS10",
+      "duration_s": 12.4,
+      "wall_s": 0.0083,
+      "realtime_factor": 1497.46,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__HopS2",
+      "duration_s": 8.55,
+      "wall_s": 0.0064,
+      "realtime_factor": 1329.97,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__HopS3",
+      "duration_s": 8.1,
+      "wall_s": 0.0092,
+      "realtime_factor": 884.9,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__HopS4",
+      "duration_s": 7.2,
+      "wall_s": 0.0052,
+      "realtime_factor": 1371.53,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__HopS5",
+      "duration_s": 6.1,
+      "wall_s": 0.0048,
+      "realtime_factor": 1273.62,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__HopS6",
+      "duration_s": 8.1,
+      "wall_s": 0.0057,
+      "realtime_factor": 1421.1,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__HopS7",
+      "duration_s": 9.9,
+      "wall_s": 0.0066,
+      "realtime_factor": 1494.09,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__HopS8",
+      "duration_s": 8.3,
+      "wall_s": 0.0072,
+      "realtime_factor": 1148.14,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__HopS9",
+      "duration_s": 10.6,
+      "wall_s": 0.0085,
+      "realtime_factor": 1247.43,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__KneelS1",
+      "duration_s": 10.95,
+      "wall_s": 0.0092,
+      "realtime_factor": 1191.16,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__KneelS10",
+      "duration_s": 13.05,
+      "wall_s": 0.0092,
+      "realtime_factor": 1413.65,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__KneelS2",
+      "duration_s": 6.5,
+      "wall_s": 0.005,
+      "realtime_factor": 1306.14,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__KneelS3",
+      "duration_s": 10.65,
+      "wall_s": 0.0074,
+      "realtime_factor": 1443.89,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__KneelS4",
+      "duration_s": 11.1,
+      "wall_s": 0.0085,
+      "realtime_factor": 1299.42,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__KneelS5",
+      "duration_s": 10.4,
+      "wall_s": 0.0073,
+      "realtime_factor": 1425.93,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__KneelS6",
+      "duration_s": 9.45,
+      "wall_s": 0.0062,
+      "realtime_factor": 1516.59,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__KneelS7",
+      "duration_s": 10.1,
+      "wall_s": 0.0066,
+      "realtime_factor": 1521.84,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__KneelS8",
+      "duration_s": 12.8,
+      "wall_s": 0.0083,
+      "realtime_factor": 1545.11,
+      "events": [],
+      "predictions": [
+        [
+          "fall",
+          4.7
+        ]
+      ]
+    },
+    {
+      "clip": "adl__KneelS9",
+      "duration_s": 10.8,
+      "wall_s": 0.007,
+      "realtime_factor": 1540.66,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__PickupobjectS1",
+      "duration_s": 5.85,
+      "wall_s": 0.0055,
+      "realtime_factor": 1071.62,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__PickupobjectS10",
+      "duration_s": 14.6,
+      "wall_s": 0.0091,
+      "realtime_factor": 1603.94,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__PickupobjectS2",
+      "duration_s": 8.3,
+      "wall_s": 0.0057,
+      "realtime_factor": 1447.76,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__PickupobjectS3",
+      "duration_s": 9.3,
+      "wall_s": 0.0065,
+      "realtime_factor": 1425.48,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__PickupobjectS4",
+      "duration_s": 8.95,
+      "wall_s": 0.0065,
+      "realtime_factor": 1377.75,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__PickupobjectS5",
+      "duration_s": 13.55,
+      "wall_s": 0.0087,
+      "realtime_factor": 1552.63,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__PickupobjectS6",
+      "duration_s": 10.1,
+      "wall_s": 0.0066,
+      "realtime_factor": 1532.56,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__PickupobjectS7",
+      "duration_s": 7.65,
+      "wall_s": 0.0053,
+      "realtime_factor": 1456.2,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__PickupobjectS8",
+      "duration_s": 13.3,
+      "wall_s": 0.0119,
+      "realtime_factor": 1118.08,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__PickupobjectS9",
+      "duration_s": 11.0,
+      "wall_s": 0.0076,
+      "realtime_factor": 1451.78,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__SitDownS1",
+      "duration_s": 9.35,
+      "wall_s": 0.0094,
+      "realtime_factor": 994.2,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__SitDownS10",
+      "duration_s": 11.7,
+      "wall_s": 0.0136,
+      "realtime_factor": 862.42,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__SitDownS2",
+      "duration_s": 5.6,
+      "wall_s": 0.0052,
+      "realtime_factor": 1077.77,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__SitDownS3",
+      "duration_s": 13.05,
+      "wall_s": 0.0095,
+      "realtime_factor": 1368.3,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__SitDownS4",
+      "duration_s": 9.95,
+      "wall_s": 0.0085,
+      "realtime_factor": 1172.73,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__SitDownS5",
+      "duration_s": 13.0,
+      "wall_s": 0.0085,
+      "realtime_factor": 1526.86,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__SitDownS6",
+      "duration_s": 9.45,
+      "wall_s": 0.0066,
+      "realtime_factor": 1434.14,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__SitDownS7",
+      "duration_s": 9.65,
+      "wall_s": 0.0065,
+      "realtime_factor": 1481.9,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__SitDownS8",
+      "duration_s": 10.6,
+      "wall_s": 0.0069,
+      "realtime_factor": 1526.26,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__SitDownS9",
+      "duration_s": 11.9,
+      "wall_s": 0.008,
+      "realtime_factor": 1488.43,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__WalkS1",
+      "duration_s": 12.1,
+      "wall_s": 0.0114,
+      "realtime_factor": 1057.17,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__WalkS10",
+      "duration_s": 11.2,
+      "wall_s": 0.0075,
+      "realtime_factor": 1484.68,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__WalkS2",
+      "duration_s": 12.2,
+      "wall_s": 0.0093,
+      "realtime_factor": 1307.53,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__WalkS3",
+      "duration_s": 8.8,
+      "wall_s": 0.0076,
+      "realtime_factor": 1155.63,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__WalkS4",
+      "duration_s": 12.0,
+      "wall_s": 0.009,
+      "realtime_factor": 1333.78,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__WalkS5",
+      "duration_s": 11.3,
+      "wall_s": 0.0078,
+      "realtime_factor": 1447.6,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__WalkS6",
+      "duration_s": 13.3,
+      "wall_s": 0.0099,
+      "realtime_factor": 1338.14,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__WalkS7",
+      "duration_s": 9.65,
+      "wall_s": 0.0068,
+      "realtime_factor": 1428.36,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__WalkS8",
+      "duration_s": 10.8,
+      "wall_s": 0.007,
+      "realtime_factor": 1544.93,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "adl__WalkS9",
+      "duration_s": 11.7,
+      "wall_s": 0.0076,
+      "realtime_factor": 1545.98,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "backwards__FallBackwardsS1",
+      "duration_s": 6.25,
+      "wall_s": 0.0047,
+      "realtime_factor": 1336.16,
+      "events": [
+        [
+          "fall",
+          1.93,
+          3.77
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.2
+        ]
+      ]
+    },
+    {
+      "clip": "backwards__FallBackwardsS10",
+      "duration_s": 13.7,
+      "wall_s": 0.0088,
+      "realtime_factor": 1553.06,
+      "events": [
+        [
+          "fall",
+          1.91,
+          4.41
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.1
+        ]
+      ]
+    },
+    {
+      "clip": "backwards__FallBackwardsS2",
+      "duration_s": 5.95,
+      "wall_s": 0.0054,
+      "realtime_factor": 1100.12,
+      "events": [
+        [
+          "fall",
+          2.06,
+          4.66
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.4
+        ]
+      ]
+    },
+    {
+      "clip": "backwards__FallBackwardsS3",
+      "duration_s": 8.3,
+      "wall_s": 0.0069,
+      "realtime_factor": 1194.59,
+      "events": [
+        [
+          "fall",
+          2.22,
+          5.0
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.4
+        ]
+      ]
+    },
+    {
+      "clip": "backwards__FallBackwardsS4",
+      "duration_s": 9.6,
+      "wall_s": 0.0117,
+      "realtime_factor": 817.34,
+      "events": [
+        [
+          "fall",
+          2.15,
+          5.21
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "backwards__FallBackwardsS5",
+      "duration_s": 10.7,
+      "wall_s": 0.0073,
+      "realtime_factor": 1472.51,
+      "events": [
+        [
+          "fall",
+          0.75,
+          3.85
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.4
+        ]
+      ]
+    },
+    {
+      "clip": "backwards__FallBackwardsS6",
+      "duration_s": 11.7,
+      "wall_s": 0.0089,
+      "realtime_factor": 1320.14,
+      "events": [
+        [
+          "fall",
+          2.22,
+          5.92
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "backwards__FallBackwardsS7",
+      "duration_s": 12.6,
+      "wall_s": 0.0092,
+      "realtime_factor": 1375.58,
+      "events": [
+        [
+          "fall",
+          3.09,
+          5.55
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.9
+        ]
+      ]
+    },
+    {
+      "clip": "backwards__FallBackwardsS8",
+      "duration_s": 10.6,
+      "wall_s": 0.0103,
+      "realtime_factor": 1024.83,
+      "events": [
+        [
+          "fall",
+          1.73,
+          4.55
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "backwards__FallBackwardsS9",
+      "duration_s": 12.6,
+      "wall_s": 0.0161,
+      "realtime_factor": 783.81,
+      "events": [
+        [
+          "fall",
+          1.66,
+          5.08
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          9.2
+        ]
+      ]
+    },
+    {
+      "clip": "forward__FallForwardS1",
+      "duration_s": 9.5,
+      "wall_s": 0.0063,
+      "realtime_factor": 1497.88,
+      "events": [
+        [
+          "fall",
+          5.32,
+          7.64
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "forward__FallForwardS10",
+      "duration_s": 12.15,
+      "wall_s": 0.0074,
+      "realtime_factor": 1650.43,
+      "events": [
+        [
+          "fall",
+          0.86,
+          3.56
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "forward__FallForwardS2",
+      "duration_s": 5.3,
+      "wall_s": 0.0063,
+      "realtime_factor": 841.96,
+      "events": [
+        [
+          "fall",
+          0.0,
+          1.88
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "forward__FallForwardS3",
+      "duration_s": 7.65,
+      "wall_s": 0.0053,
+      "realtime_factor": 1451.72,
+      "events": [
+        [
+          "fall",
+          3.01,
+          5.19
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          6.2
+        ]
+      ]
+    },
+    {
+      "clip": "forward__FallForwardS4",
+      "duration_s": 8.4,
+      "wall_s": 0.0101,
+      "realtime_factor": 829.66,
+      "events": [
+        [
+          "fall",
+          0.0,
+          2.0
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "forward__FallForwardS5",
+      "duration_s": 10.0,
+      "wall_s": 0.0063,
+      "realtime_factor": 1596.55,
+      "events": [
+        [
+          "fall",
+          1.94,
+          3.66
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "forward__FallForwardS6",
+      "duration_s": 10.1,
+      "wall_s": 0.0067,
+      "realtime_factor": 1505.46,
+      "events": [
+        [
+          "fall",
+          2.36,
+          5.2
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "forward__FallForwardS7",
+      "duration_s": 8.1,
+      "wall_s": 0.0053,
+      "realtime_factor": 1520.61,
+      "events": [
+        [
+          "fall",
+          0.78,
+          2.64
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "forward__FallForwardS8",
+      "duration_s": 6.1,
+      "wall_s": 0.0045,
+      "realtime_factor": 1361.85,
+      "events": [
+        [
+          "fall",
+          0.71,
+          2.55
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "forward__FallForwardS9",
+      "duration_s": 7.4,
+      "wall_s": 0.0052,
+      "realtime_factor": 1430.03,
+      "events": [
+        [
+          "fall",
+          1.25,
+          3.45
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "side__FallLeftS1",
+      "duration_s": 4.3,
+      "wall_s": 0.0035,
+      "realtime_factor": 1222.01,
+      "events": [
+        [
+          "fall",
+          0.91,
+          2.99
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "side__FallLeftS10",
+      "duration_s": 10.6,
+      "wall_s": 0.0083,
+      "realtime_factor": 1284.35,
+      "events": [
+        [
+          "fall",
+          0.97,
+          3.35
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.9
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallLeftS2",
+      "duration_s": 5.45,
+      "wall_s": 0.0056,
+      "realtime_factor": 972.99,
+      "events": [
+        [
+          "fall",
+          0.61,
+          3.23
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.6
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallLeftS3",
+      "duration_s": 8.55,
+      "wall_s": 0.0059,
+      "realtime_factor": 1441.94,
+      "events": [
+        [
+          "fall",
+          4.27,
+          6.13
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          7.5
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallLeftS4",
+      "duration_s": 8.1,
+      "wall_s": 0.0073,
+      "realtime_factor": 1103.18,
+      "events": [
+        [
+          "fall",
+          1.98,
+          4.18
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.2
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallLeftS5",
+      "duration_s": 12.35,
+      "wall_s": 0.0065,
+      "realtime_factor": 1907.66,
+      "events": [
+        [
+          "fall",
+          1.97,
+          4.49
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.4
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallLeftS6",
+      "duration_s": 11.45,
+      "wall_s": 0.0079,
+      "realtime_factor": 1445.6,
+      "events": [
+        [
+          "fall",
+          1.08,
+          3.64
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.5
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallLeftS7",
+      "duration_s": 10.6,
+      "wall_s": 0.01,
+      "realtime_factor": 1059.08,
+      "events": [
+        [
+          "fall",
+          2.36,
+          4.38
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.4
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallLeftS8",
+      "duration_s": 10.1,
+      "wall_s": 0.0074,
+      "realtime_factor": 1362.14,
+      "events": [
+        [
+          "fall",
+          1.0,
+          3.4
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "side__FallLeftS9",
+      "duration_s": 10.35,
+      "wall_s": 0.0069,
+      "realtime_factor": 1504.64,
+      "events": [
+        [
+          "fall",
+          0.92,
+          4.32
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.0
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallRightS1",
+      "duration_s": 5.7,
+      "wall_s": 0.0072,
+      "realtime_factor": 789.58,
+      "events": [
+        [
+          "fall",
+          0.53,
+          3.43
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.0
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallRightS10",
+      "duration_s": 10.1,
+      "wall_s": 0.0073,
+      "realtime_factor": 1385.74,
+      "events": [
+        [
+          "fall",
+          2.27,
+          4.41
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.9
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallRightS2",
+      "duration_s": 7.3,
+      "wall_s": 0.0053,
+      "realtime_factor": 1387.04,
+      "events": [
+        [
+          "fall",
+          1.06,
+          2.62
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.0
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallRightS3",
+      "duration_s": 11.0,
+      "wall_s": 0.0076,
+      "realtime_factor": 1440.87,
+      "events": [
+        [
+          "fall",
+          1.76,
+          3.76
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.9
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallRightS4",
+      "duration_s": 7.5,
+      "wall_s": 0.007,
+      "realtime_factor": 1070.27,
+      "events": [
+        [
+          "fall",
+          1.18,
+          3.18
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.4
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallRightS5",
+      "duration_s": 10.95,
+      "wall_s": 0.0071,
+      "realtime_factor": 1543.58,
+      "events": [
+        [
+          "fall",
+          2.8,
+          4.8
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.5
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallRightS6",
+      "duration_s": 11.45,
+      "wall_s": 0.0074,
+      "realtime_factor": 1553.07,
+      "events": [
+        [
+          "fall",
+          2.9,
+          5.12
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.3
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallRightS7",
+      "duration_s": 8.3,
+      "wall_s": 0.0061,
+      "realtime_factor": 1370.47,
+      "events": [
+        [
+          "fall",
+          1.03,
+          3.09
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          3.7
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallRightS8",
+      "duration_s": 11.45,
+      "wall_s": 0.0083,
+      "realtime_factor": 1372.62,
+      "events": [
+        [
+          "fall",
+          1.58,
+          3.68
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.4
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallRightS9",
+      "duration_s": 9.45,
+      "wall_s": 0.0064,
+      "realtime_factor": 1466.5,
+      "events": [
+        [
+          "fall",
+          1.5,
+          3.56
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.1
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallSittingS1",
+      "duration_s": 9.1,
+      "wall_s": 0.0068,
+      "realtime_factor": 1339.87,
+      "events": [
+        [
+          "fall",
+          1.85,
+          5.99
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          6.4
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallSittingS10",
+      "duration_s": 14.4,
+      "wall_s": 0.0116,
+      "realtime_factor": 1241.84,
+      "events": [
+        [
+          "fall",
+          1.85,
+          4.45
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          9.9
+        ],
+        [
+          "fall",
+          10.4
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallSittingS2",
+      "duration_s": 7.85,
+      "wall_s": 0.0054,
+      "realtime_factor": 1441.08,
+      "events": [
+        [
+          "fall",
+          2.24,
+          5.62
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.7
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallSittingS3",
+      "duration_s": 10.1,
+      "wall_s": 0.0096,
+      "realtime_factor": 1053.63,
+      "events": [
+        [
+          "fall",
+          1.5,
+          3.42
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.2
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallSittingS4",
+      "duration_s": 9.9,
+      "wall_s": 0.0067,
+      "realtime_factor": 1485.06,
+      "events": [
+        [
+          "fall",
+          2.26,
+          4.1
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "side__FallSittingS5",
+      "duration_s": 11.45,
+      "wall_s": 0.0081,
+      "realtime_factor": 1422.15,
+      "events": [
+        [
+          "fall",
+          1.88,
+          4.32
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.4
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallSittingS6",
+      "duration_s": 12.4,
+      "wall_s": 0.0081,
+      "realtime_factor": 1534.63,
+      "events": [
+        [
+          "fall",
+          2.98,
+          6.02
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          6.4
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallSittingS7",
+      "duration_s": 10.35,
+      "wall_s": 0.0074,
+      "realtime_factor": 1403.47,
+      "events": [
+        [
+          "fall",
+          1.08,
+          4.16
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          4.2
+        ]
+      ]
+    },
+    {
+      "clip": "side__FallSittingS8",
+      "duration_s": 11.7,
+      "wall_s": 0.0077,
+      "realtime_factor": 1514.19,
+      "events": [
+        [
+          "fall",
+          2.25,
+          5.55
+        ]
+      ],
+      "predictions": []
+    },
+    {
+      "clip": "side__FallSittingS9",
+      "duration_s": 10.8,
+      "wall_s": 0.0072,
+      "realtime_factor": 1509.43,
+      "events": [
+        [
+          "fall",
+          1.54,
+          5.0
+        ]
+      ],
+      "predictions": [
+        [
+          "fall",
+          5.4
+        ]
+      ]
+    }
+  ]
+}

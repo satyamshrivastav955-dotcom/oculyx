@@ -3,13 +3,12 @@
   "suite": "synthetic",
   "system": "toy-bgsub",
   "env": {
-    "oculyx_core": "0.0.1",
-    "oculyx_bench": "0.0.1",
-    "git": "526eed6-dirty",
+    "oculyx_core": "0.1.0",
+    "oculyx_bench": "0.1.0",
+    "git": "0b17861",
     "python": "3.12.14",
     "numpy": "2.5.4",
     "opencv": "5.0.0",
-    "tier": "gpu-small",
     "hardware": {
       "os": "Windows",
       "machine": "AMD64",
@@ -20,140 +19,74 @@
         {
           "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
           "vram_total_mb": 6141,
-          "vram_free_mb": 5921,
+          "vram_free_mb": 5572,
           "driver": "581.86"
         }
-      ],
-      "is_jetson": false,
-      "is_apple_silicon": false,
-      "onnx_providers": []
+      ]
     },
-    "timestamp_utc": "2026-12-16T03:11:09+00:00"
+    "full_speed": true,
+    "timestamp_utc": "2026-12-25T15:42:33+00:00"
   },
   "metrics": {
     "tolerance_s": 2.0,
-    "clips": 18,
-    "footage_s": 360.0,
+    "clips": 15,
+    "footage_s": 300.0,
     "overall": {
-      "tp": 12,
+      "tp": 3,
       "fp": 0,
       "fn": 0,
       "precision": 1.0,
       "recall": 1.0,
       "precision_ci95": [
-        0.7574992425007574,
+        0.43849391955098227,
         1.0
       ],
       "recall_ci95": [
-        0.7574992425007574,
+        0.43849391955098227,
         1.0
       ],
       "f1": 1.0,
       "fp_per_camera_day": 0.0,
-      "alert_delay_median_s": 0.6949999999999996,
+      "alert_delay_median_s": 0.9800000000000004,
       "alert_delay_p95_s": 0.9800000000000004
-    },
-    "per_label": {
-      "fall": {
-        "tp": 3,
-        "fp": 0,
-        "fn": 0,
-        "precision": 1.0,
-        "recall": 1.0,
-        "precision_ci95": [
-          0.43849391955098227,
-          1.0
-        ],
-        "recall_ci95": [
-          0.43849391955098227,
-          1.0
-        ],
-        "f1": 1.0,
-        "fp_per_camera_day": 0.0,
-        "alert_delay_median_s": 0.9800000000000004,
-        "alert_delay_p95_s": 0.9800000000000004
-      },
-      "fire": {
-        "tp": 3,
-        "fp": 0,
-        "fn": 0,
-        "precision": 1.0,
-        "recall": 1.0,
-        "precision_ci95": [
-          0.43849391955098227,
-          1.0
-        ],
-        "recall_ci95": [
-          0.43849391955098227,
-          1.0
-        ],
-        "f1": 1.0,
-        "fp_per_camera_day": 0.0,
-        "alert_delay_median_s": 0.8600000000000012,
-        "alert_delay_p95_s": 0.8900000000000006
-      },
-      "intrusion": {
-        "tp": 6,
-        "fp": 0,
-        "fn": 0,
-        "precision": 1.0,
-        "recall": 1.0,
-        "precision_ci95": [
-          0.6096569663469354,
-          0.9999999999999999
-        ],
-        "recall_ci95": [
-          0.6096569663469354,
-          0.9999999999999999
-        ],
-        "f1": 1.0,
-        "fp_per_camera_day": 0.0,
-        "alert_delay_median_s": 0.48,
-        "alert_delay_p95_s": 0.5299999999999998
-      }
     }
   },
   "throughput": {
-    "total_wall_s": 4.995,
-    "footage_s": 360.0,
-    "realtime_factor": 72.08
+    "total_wall_s": 1.458,
+    "footage_s": 300.0,
+    "realtime_factor": 205.7
   },
   "per_clip": [
     {
       "clip": "syn_empty_0",
       "duration_s": 20.0,
-      "wall_s": 0.4264,
-      "realtime_factor": 46.9,
+      "wall_s": 0.1572,
+      "realtime_factor": 127.22,
       "events": [],
       "predictions": []
     },
     {
       "clip": "syn_empty_1",
       "duration_s": 20.0,
-      "wall_s": 0.2665,
-      "realtime_factor": 75.05,
+      "wall_s": 0.0921,
+      "realtime_factor": 217.13,
       "events": [],
       "predictions": []
     },
     {
       "clip": "syn_empty_2",
       "duration_s": 20.0,
-      "wall_s": 0.2755,
-      "realtime_factor": 72.59,
+      "wall_s": 0.1106,
+      "realtime_factor": 180.91,
       "events": [],
       "predictions": []
     },
     {
       "clip": "syn_fall_0",
       "duration_s": 20.0,
-      "wall_s": 0.2734,
-      "realtime_factor": 73.15,
+      "wall_s": 0.0712,
+      "realtime_factor": 280.77,
       "events": [
-        [
-          "intrusion",
-          3.72,
-          6.72
-        ],
         [
           "fall",
           9.75,
@@ -161,10 +94,6 @@
         ]
       ],
       "predictions": [
-        [
-          "intrusion",
-          4.2
-        ],
         [
           "fall",
           10.7
@@ -174,14 +103,9 @@
     {
       "clip": "syn_fall_1",
       "duration_s": 20.0,
-      "wall_s": 0.2615,
-      "realtime_factor": 76.49,
+      "wall_s": 0.0663,
+      "realtime_factor": 301.75,
       "events": [
-        [
-          "intrusion",
-          3.97,
-          6.97
-        ],
         [
           "fall",
           11.32,
@@ -189,10 +113,6 @@
         ]
       ],
       "predictions": [
-        [
-          "intrusion",
-          4.5
-        ],
         [
           "fall",
           12.3
@@ -202,14 +122,9 @@
     {
       "clip": "syn_fall_2",
       "duration_s": 20.0,
-      "wall_s": 0.2767,
-      "realtime_factor": 72.28,
+      "wall_s": 0.0698,
+      "realtime_factor": 286.42,
       "events": [
-        [
-          "intrusion",
-          3.62,
-          6.62
-        ],
         [
           "fall",
           9.92,
@@ -218,174 +133,80 @@
       ],
       "predictions": [
         [
-          "intrusion",
-          4.1
-        ],
-        [
           "fall",
           10.9
         ]
       ]
     },
     {
-      "clip": "syn_fire_0",
-      "duration_s": 20.0,
-      "wall_s": 0.2628,
-      "realtime_factor": 76.12,
-      "events": [
-        [
-          "fire",
-          7.74,
-          20.0
-        ]
-      ],
-      "predictions": [
-        [
-          "fire",
-          8.6
-        ]
-      ]
-    },
-    {
-      "clip": "syn_fire_1",
-      "duration_s": 20.0,
-      "wall_s": 0.263,
-      "realtime_factor": 76.06,
-      "events": [
-        [
-          "fire",
-          8.04,
-          20.0
-        ]
-      ],
-      "predictions": [
-        [
-          "fire",
-          8.9
-        ]
-      ]
-    },
-    {
-      "clip": "syn_fire_2",
-      "duration_s": 20.0,
-      "wall_s": 0.2693,
-      "realtime_factor": 74.26,
-      "events": [
-        [
-          "fire",
-          10.01,
-          20.0
-        ]
-      ],
-      "predictions": [
-        [
-          "fire",
-          10.9
-        ]
-      ]
-    },
-    {
-      "clip": "syn_intrusion_0",
-      "duration_s": 20.0,
-      "wall_s": 0.2598,
-      "realtime_factor": 76.99,
-      "events": [
-        [
-          "intrusion",
-          3.64,
-          10.39
-        ]
-      ],
-      "predictions": [
-        [
-          "intrusion",
-          4.1
-        ]
-      ]
-    },
-    {
-      "clip": "syn_intrusion_1",
-      "duration_s": 20.0,
-      "wall_s": 0.2692,
-      "realtime_factor": 74.29,
-      "events": [
-        [
-          "intrusion",
-          3.02,
-          11.68
-        ]
-      ],
-      "predictions": [
-        [
-          "intrusion",
-          3.5
-        ]
-      ]
-    },
-    {
-      "clip": "syn_intrusion_2",
-      "duration_s": 20.0,
-      "wall_s": 0.2671,
-      "realtime_factor": 74.89,
-      "events": [
-        [
-          "intrusion",
-          3.18,
-          10.61
-        ]
-      ],
-      "predictions": [
-        [
-          "intrusion",
-          3.7
-        ]
-      ]
-    },
-    {
       "clip": "syn_light_change_0",
       "duration_s": 20.0,
-      "wall_s": 0.2617,
-      "realtime_factor": 76.41,
+      "wall_s": 0.0932,
+      "realtime_factor": 214.49,
       "events": [],
       "predictions": []
     },
     {
       "clip": "syn_light_change_1",
       "duration_s": 20.0,
-      "wall_s": 0.2623,
-      "realtime_factor": 76.24,
+      "wall_s": 0.0905,
+      "realtime_factor": 221.04,
       "events": [],
       "predictions": []
     },
     {
       "clip": "syn_light_change_2",
       "duration_s": 20.0,
-      "wall_s": 0.2934,
-      "realtime_factor": 68.16,
+      "wall_s": 0.0826,
+      "realtime_factor": 242.04,
       "events": [],
       "predictions": []
     },
     {
       "clip": "syn_pet_0",
       "duration_s": 20.0,
-      "wall_s": 0.2655,
-      "realtime_factor": 75.32,
+      "wall_s": 0.0945,
+      "realtime_factor": 211.72,
       "events": [],
       "predictions": []
     },
     {
       "clip": "syn_pet_1",
       "duration_s": 20.0,
-      "wall_s": 0.2713,
-      "realtime_factor": 73.73,
+      "wall_s": 0.0947,
+      "realtime_factor": 211.21,
       "events": [],
       "predictions": []
     },
     {
       "clip": "syn_pet_2",
       "duration_s": 20.0,
-      "wall_s": 0.2694,
-      "realtime_factor": 74.25,
+      "wall_s": 0.1021,
+      "realtime_factor": 195.91,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "syn_walk_0",
+      "duration_s": 20.0,
+      "wall_s": 0.1221,
+      "realtime_factor": 163.86,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "syn_walk_1",
+      "duration_s": 20.0,
+      "wall_s": 0.1082,
+      "realtime_factor": 184.88,
+      "events": [],
+      "predictions": []
+    },
+    {
+      "clip": "syn_walk_2",
+      "duration_s": 20.0,
+      "wall_s": 0.1034,
+      "realtime_factor": 193.48,
       "events": [],
       "predictions": []
     }
