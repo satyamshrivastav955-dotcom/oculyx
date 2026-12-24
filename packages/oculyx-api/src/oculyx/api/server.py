@@ -119,7 +119,7 @@ def create_app(
     def found(incident_id: str) -> IncidentRow:
         row = store.incident(incident_id)
         if row is None:
-            raise HTTPException(404, "no such incident")
+            raise HTTPException(404, "There is no such incident. It may have been deleted.")
         return row
 
     def as_incident(row: IncidentRow) -> Incident:

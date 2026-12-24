@@ -59,6 +59,8 @@ def environment() -> dict:
 def run_suite(suite_name: str, clips: list[ClipRecord], system: System, tolerance_s: float = 2.0) -> dict:
     env, outcomes, per_clip = environment(), [], []
     total_wall = 0.0
+    if hasattr(system, "prepare"):
+        system.prepare(clips)
     for clip in clips:
         start = time.perf_counter()
         predictions = tuple(system.process_clip(clip))

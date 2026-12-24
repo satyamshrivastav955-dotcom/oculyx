@@ -3,7 +3,7 @@
 The three RF-DETR sizes with a permissive licence look at every development clip, and the same tracker and
 fall rule use what they find. Time and memory are measured on the same 200 pictures.
 
-    python experiments/detectors.py    # about 15 minutes on the GPU; detections are cached
+    python experiments/detectors.py    # about 10 minutes on the GPU; detections are cached
 """
 
 from __future__ import annotations
@@ -47,6 +47,7 @@ def main() -> None:
     for size in RFDetrDetector.SIZES:
         system = RuleSystem(size, threshold)
         row = {"size": size, **cost(system, camera)}
+        system.prepare(clips)
         seen = [any(d.score >= 0.5 for d in found) for c in clips for _, found in system.seen(c).rows]
         m = compute_metrics([ClipOutcome(c, tuple(system.process_clip(c))) for c in clips])["overall"]
         row |= {"person_seen": sum(seen) / len(seen), "found": m["tp"], "false": m["fp"]}

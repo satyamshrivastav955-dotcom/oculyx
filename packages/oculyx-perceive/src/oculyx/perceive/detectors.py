@@ -33,6 +33,7 @@ class RFDetrDetector:
         os.environ.setdefault("HF_HUB_OFFLINE", "1")  # read at import: never ask the internet for a model
         warnings.filterwarnings("ignore", r".*torch\.jit\.script", FutureWarning)
         import rfdetr
+        import torch
         from rfdetr.assets.model_weights import validate_pretrain_weights
 
         # It reports things that are normal here, on every start. The import sets a level of its own.
@@ -47,6 +48,10 @@ class RFDetrDetector:
             validate_pretrain_weights(str(weights), strict=True)
         except ValueError as exc:  # rfdetr would download a file that it cannot read again, by itself
             raise FileNotFoundError(f"{weights} is damaged; {get}") from exc
+        if device != "cpu" and torch.cuda.is_available():
+            # The graphics card does the work. PyTorch's other threads would only wait for the next picture,
+            # and they do that by spinning: nine processor cores were busy instead of a third of one.
+            torch.set_num_threads(1)
         chosen = {} if device == "auto" else {"device": device}
         self._model = getattr(rfdetr, self.SIZES[size])(pretrain_weights=str(weights), **chosen)
         if optimize:

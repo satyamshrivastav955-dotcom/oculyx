@@ -9,9 +9,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable, Iterator
-from dataclasses import asdict, dataclass
+from collections import deque
+from collections.abc import Callable, Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, replace
+from itertools import islice
 from pathlib import Path
+from typing import TypeVar
 
 import numpy as np
 
@@ -23,6 +27,20 @@ from oculyx.perceive.source import video_frames
 from oculyx.perceive.tracking import IoUTracker
 
 Rows = list[tuple[float, list[Detection]]]  # time in seconds, and who was seen
+T = TypeVar("T")
+R = TypeVar("R")
+
+
+def ahead(work: Callable[[T], R], items: Iterable[T], threads: int = 3) -> Iterator[R]:
+    """The result of `work` for each item, in order. The next ones are prepared by other threads meanwhile, so
+    that a model never waits for a video to be read, and never more than a few videos are in memory."""
+    with ThreadPoolExecutor(threads) as pool:
+        left = iter(items)
+        waiting = deque(pool.submit(work, item) for item in islice(left, threads))
+        while waiting:
+            result = waiting.popleft().result()
+            waiting.extend(pool.submit(work, item) for item in islice(left, 1))
+            yield result
 
 
 @dataclass(frozen=True)
@@ -62,20 +80,33 @@ class DetectionCache:
         make_detector: Callable[[], Detector],
     ) -> Seen:
         path = self._path(clip_path, detector_key, settings)
-        if path.exists():
-            return _load(path)
-        detector = make_detector()
-        rows, shape = [], (0, 0)
-        for frame in video_frames(
-            clip_path, "cache", target_fps=settings.target_fps, max_side=settings.max_side
-        ):
-            rows.append((frame.ts, detector.detect(frame)))
-            shape = frame.image.shape[:2]
-        if not rows:
-            raise OSError(f"no readable pictures in {clip_path}")
-        seen = Seen(rows, shape)
-        _save(path, seen)
-        return seen
+        if not path.exists():
+            self.compute([clip_path], detector_key, settings, make_detector)
+        return _load(path)
+
+    def compute(
+        self,
+        clip_paths: list[Path],
+        detector_key: str,
+        settings: AnalysisSettings,
+        make_detector: Callable[[], Detector],
+        change: Callable[[np.ndarray], np.ndarray] = lambda image: image,
+    ) -> None:
+        """Save the detections of every clip that has none yet, in pictures that `change` may alter first."""
+
+        def read(clip_path: Path) -> tuple[Path, list[Frame]]:
+            frames = video_frames(
+                clip_path, "cache", target_fps=settings.target_fps, max_side=settings.max_side
+            )
+            return clip_path, [replace(f, image=change(f.image)) for f in frames]
+
+        missing = [p for p in clip_paths if not self._path(p, detector_key, settings).exists()]
+        for clip_path, frames in ahead(read, missing):
+            if not frames:
+                raise OSError(f"no readable pictures in {clip_path}")
+            detector = make_detector()
+            rows = [(f.ts, detector.detect(f)) for f in frames]
+            _save(self._path(clip_path, detector_key, settings), Seen(rows, frames[0].image.shape[:2]))
 
 
 def _save(path: Path, seen: Seen) -> None:
@@ -127,6 +158,10 @@ class RuleSystem:
 
             self._detector = RFDetrDetector(self.detector_size, self.threshold)
         return self._detector
+
+    def prepare(self, clips: list[ClipRecord]) -> None:
+        """Let the detector see all clips. Much faster than one by one."""
+        self.cache.compute([c.path for c in clips], self.detector_key, self.settings, self._make_detector)
 
     def seen(self, clip: ClipRecord) -> Seen:
         return self.cache.get_or_compute(clip.path, self.detector_key, self.settings, self._make_detector)

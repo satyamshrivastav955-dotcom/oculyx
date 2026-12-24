@@ -6,7 +6,7 @@ Every row repeats the fall benchmark on the development clips with one thing cha
             seconds and needs no GPU. Also plays each fall backwards after it, to test whether someone
             getting up is noticed: no public clip here shows that.
   pictures  darker, noisier, blurred and smaller pictures. Runs the person detector again and then the
-            vision model, about 3 minutes per change on the GPU.
+            vision model, about 6 minutes per change on the GPU.
 
     python experiments/robustness.py timing
     python experiments/robustness.py pictures [--only NAME]
@@ -22,6 +22,7 @@ import random
 import re
 import statistics
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import cv2
@@ -29,12 +30,13 @@ import numpy as np
 
 from oculyx.bench.cli import filter_clips, make_system, rule_system
 from oculyx.bench.metrics import ClipOutcome, compute_metrics
+from oculyx.bench.rule_system import ahead
 from oculyx.bench.runner import environment
-from oculyx.bench.schema import Prediction, load_suite
-from oculyx.core.types import Detection, Frame
+from oculyx.bench.schema import ClipRecord, Prediction, load_suite
+from oculyx.core.types import Detection, EventCandidate, Frame
 from oculyx.events.monitor import Outcome, SceneMonitor
 from oculyx.perceive.source import video_frames
-from oculyx.perceive.view import light
+from oculyx.perceive.view import light, view_problem
 
 RECORDS = Path("bench/records")
 Rows = list[tuple[float, list[Detection]]]
@@ -176,17 +178,7 @@ PICTURES: dict[str, Callable[[np.ndarray], np.ndarray]] = {
 }
 
 
-class Changed:
-    """A detector that sees changed pictures, and remembers how bright they were."""
-
-    def __init__(self, detector, change) -> None:
-        self.inner, self.change, self.name = detector, change, detector.name
-
-    def detect(self, frame: Frame) -> list[Detection]:
-        return self.inner.detect(Frame(frame.camera_id, frame.index, frame.ts, self.change(frame.image)))
-
-    def close(self) -> None:
-        self.inner.close()
+Moment = tuple[ClipRecord, EventCandidate]
 
 
 def pictures(clips, system, only: list[str]) -> dict:
@@ -195,23 +187,22 @@ def pictures(clips, system, only: list[str]) -> dict:
     store.mkdir(parents=True, exist_ok=True)
     loaded: dict[str, object] = {}
 
-    def detector():
-        if "detector" not in loaded:
-            from oculyx.perceive.detectors import RFDetrDetector
+    def scores(name: str, change, moments: list[Moment]) -> list[float | None]:
+        """What the vision model says about each moment when it sees the changed pictures."""
 
-            loaded["detector"] = RFDetrDetector(system.detector_size, system.threshold)
-        return loaded["detector"]
+        def file(clip: ClipRecord, cand: EventCandidate) -> Path:
+            slug = re.sub(r"\W+", "-", name)
+            return store / f"{slug}-{clip.clip_id}-{cand.ts_start:.3f}-{cand.ts_detect:.3f}.json"
 
-    def judge(name: str, change, clip, cand) -> float | None:
-        slug = re.sub(r"\W+", "-", name)
-        file = store / f"{slug}-{clip.clip_id}-{cand.ts_start:.3f}-{cand.ts_detect:.3f}.json"
-        if not file.exists():
+        def read(moment: Moment) -> tuple[Moment, list[Frame]]:
+            return moment, [replace(f, image=change(f.image)) for f in shipped._clip_frames(*moment)]
+
+        for (clip, cand), frames in ahead(read, [m for m in moments if not file(*m).exists()]):
             if "reasoner" not in loaded:
                 loaded["reasoner"] = shipped._make()
-            frames = shipped._clip_frames(clip, cand)
-            frames = [Frame(f.camera_id, f.index, f.ts, change(f.image)) for f in frames]
-            file.write_text(json.dumps(loaded["reasoner"].assess(cand, frames).probability), encoding="utf-8")
-        return json.loads(file.read_text(encoding="utf-8"))
+            answer = loaded["reasoner"].assess(cand, frames).probability
+            file(clip, cand).write_text(json.dumps(answer), encoding="utf-8")
+        return [json.loads(file(*m).read_text(encoding="utf-8")) for m in moments]
 
     firsts = [next(video_frames(c.path, "x", max_side=system.settings.max_side)).image for c in clips]
     rows = []
@@ -219,43 +210,45 @@ def pictures(clips, system, only: list[str]) -> dict:
         if only and name not in only:
             continue
         key = f"{system.detector_key}+{re.sub(r'[^a-z0-9]+', '-', name)}"
-        rule, model, verdicts = [], [], []
-        seen = total = 0
-        for clip in clips:
+        how = key, system.settings, system._make_detector
+        system.cache.compute([c.path for c in clips], *how, change)
+        found = [system.cache.get_or_compute(c.path, *how).rows for c in clips]
+        seen = [any(d.score >= 0.5 for d in people) for clip in found for _, people in clip]
+        moments = [
+            (clip, cand)
+            for clip, clip_rows in zip(clips, found, strict=True)
+            for _, _, cands in system.replay(clip, clip_rows)
+            for cand in cands
+        ]
+        verdicts = [shipped.vision.judge(p) for p in scores(name, change, moments)]
 
-            def make(change=change):
-                return Changed(detector(), change)
+        def alerts(kept, moments=moments) -> list[ClipOutcome]:
+            times: dict[str, list[Prediction]] = {c.clip_id: [] for c in clips}
+            for (clip, cand), keep in zip(moments, kept, strict=True):
+                times[clip.clip_id] += [Prediction("fall", cand.ts_detect)] * keep
+            return [ClipOutcome(c, tuple(times[c.clip_id])) for c in clips]
 
-            found_rows = system.cache.get_or_compute(clip.path, key, system.settings, make).rows
-            seen += sum(any(d.score >= 0.5 for d in ds) for _, ds in found_rows)
-            total += len(found_rows)
-            cands = [c for _, _, cs in system.replay(clip, found_rows) for c in cs]
-            kept = []
-            for c in cands:
-                verdict = shipped.vision.judge(judge(name, change, clip, c))
-                verdicts.append(verdict)
-                if verdict != "rejected":
-                    kept.append(c)
-            rule.append(ClipOutcome(clip, tuple(Prediction("fall", c.ts_detect) for c in cands)))
-            model.append(ClipOutcome(clip, tuple(Prediction("fall", c.ts_detect) for c in kept)))
-        a, b = compute_metrics(rule)["overall"], compute_metrics(model)["overall"]
-        levels = [light(change(image)) for image in firsts]
+        a = compute_metrics(alerts([True] * len(moments)))["overall"]
+        b = compute_metrics(alerts([v != "rejected" for v in verdicts]))["overall"]
+        changed = [change(image) for image in firsts]
+        levels = [light(image) for image in changed]
         rows.append(
             {
                 "name": name,
-                "person_seen": seen / total,
+                "person_seen": sum(seen) / len(seen),
                 "rule": {"found": a["tp"], "false": a["fp"]},
                 "shipped": {"found": b["tp"], "false": b["fp"], "unsure": verdicts.count("unconfirmed")},
                 "brightness_median": statistics.median(x for x, _ in levels),
                 "brightness_range": [min(x for x, _ in levels), max(x for x, _ in levels)],
                 "spread_min": min(y for _, y in levels),
+                "warned": sum(view_problem(image) is not None for image in changed) / len(changed),
             }
         )
         r = rows[-1]
         print(
             f"{name:26} person seen {r['person_seen']:.0%}  rule {a['tp']}/{a['fp']}  "
             f"shipped {b['tp']}/{b['fp']}  brightness {r['brightness_median']:.0f}  "
-            f"least spread {r['spread_min']:.0f}",
+            f"least spread {r['spread_min']:.0f}  warned {r['warned']:.0%}",
             flush=True,
         )
     return {"rows": rows, "falls": sum(bool(c.events) for c in clips), "system": shipped.name}

@@ -45,7 +45,15 @@ const IDLE_TEXT: Record<Status["state"], string> = {
   stopping: "Stopping. An incident that is being checked is finished first.",
 };
 
-export function Live({ status, onChange }: { status: Status; onChange: (s: Status) => void }) {
+export function Live({
+  status,
+  reached,
+  onChange,
+}: {
+  status: Status;
+  reached: boolean;
+  onChange: (s: Status) => void;
+}) {
   const [source, setSource] = useState("0");
   const [vlm, setVlm] = useState(true);
   const [error, setError] = useState("");
@@ -67,7 +75,10 @@ export function Live({ status, onChange }: { status: Status; onChange: (s: Statu
   return (
     <Panel title={status.state === "watching" ? `Watching ${status.source}` : "Live view"}>
       <div className="grid aspect-video place-items-center overflow-hidden rounded-md bg-black text-sm text-white">
-        {status.state === "watching" ? (
+        {!reached ? (
+          // The last picture would look as if the room were quiet.
+          <p className="px-6 text-center">No connection to Oculyx. Perhaps nothing is being watched.</p>
+        ) : status.state === "watching" ? (
           <LivePicture />
         ) : (
           <p className="px-6 text-center">{IDLE_TEXT[status.state]}</p>

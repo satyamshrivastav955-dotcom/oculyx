@@ -2,7 +2,8 @@
 
 Catches the mistakes that have actually happened on this project or would hurt most if they did:
 a NUL byte written into source by a shell heredoc, a recording or model file committed, anything
-under data/, secrets pasted into text, and packages that use each other without saying so.
+under data/, secrets pasted into text, packages that use each other without saying so, and links in the
+documents that lead nowhere.
 
     uv run python tools/check_repo.py            # check every tracked file
     uv run python tools/check_repo.py --staged   # check only staged files (pre-commit hook)
@@ -91,6 +92,40 @@ def check_packages(root: Path) -> list[str]:
     return problems
 
 
+def prose(path: Path) -> str:
+    """A document without its code examples, in which `#` and `](` mean something else."""
+    return re.sub(r"^```.*?^```", "", path.read_text(encoding="utf-8"), flags=re.M | re.S)
+
+
+def anchors(path: Path) -> set[str]:
+    """The names that GitHub gives to the headings of a document."""
+    names: set[str] = set()
+    for heading in re.findall(r"^#+ +(.+?) *$", prose(path), re.M):
+        text = re.sub(r"\[([^]]*)\]\([^)]*\)", r"\1", heading).lower()
+        slug = re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+        n = 0
+        while (name := f"{slug}-{n}" if n else slug) in names:
+            n += 1
+        names.add(name)
+    return names
+
+
+def check_links(paths: list[str], root: Path) -> list[str]:
+    """Every link from one document to a file, a picture or a heading in this repository leads there."""
+    problems = []
+    for rel in (p for p in paths if p.endswith(".md") and (root / p).exists()):
+        for link in re.findall(r"\]\(([^)\s]+)\)", prose(root / rel)):
+            if re.match(r"[a-z]+:", link):
+                continue
+            file, _, heading = link.partition("#")
+            target = (root / rel).parent / file if file else root / rel
+            if not target.exists():
+                problems.append(f"{rel}: links to {link}, which does not exist")
+            elif heading and heading not in anchors(target):
+                problems.append(f"{rel}: links to {link}, but there is no such heading")
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--staged", action="store_true")
@@ -103,7 +138,8 @@ def main() -> int:
             check=True,
         ).stdout.strip()
     )
-    problems = check(tracked_files(args.staged), root) + check_packages(root)
+    files = tracked_files(args.staged)
+    problems = check(files, root) + check_links(files, root) + check_packages(root)
     for p in problems:
         print(f"check_repo: {p}", file=sys.stderr)
     print(f"check_repo: {'FAILED' if problems else 'ok'} ({len(problems)} problem(s))")

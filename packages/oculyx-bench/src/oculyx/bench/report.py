@@ -87,7 +87,7 @@ def render_event_results(doc: dict) -> str:
             f"median {s['visual_tokens_median']:.0f} visual tokens.",
         ]
     # Wall-clock throughput is deliberately not reported here: evaluation runs replay cached detections,
-    # so their speed says nothing about live FPS. Speed has its own benchmark (B6).
+    # so their speed says nothing about a live camera. That is measured by experiments/speed.py.
     return "\n".join(lines) + "\n"
 
 
@@ -220,15 +220,16 @@ def render_pictures(doc: dict[str, Any]) -> str:
     lines = [
         f"Suite `{doc['suite']}`, {doc['falls']} falls. {_origin(doc['env'])}.",
         "",
-        "| Picture | Median brightness of 255 | Pictures with a clearly seen person | Rule: found, false "
-        "| With the vision model: found, false | Unsure |",
-        "|---|---|---|---|---|---|",
+        "| Picture | Brightness of 255 (median) | Oculyx says that it cannot see | Pictures with a clearly "
+        "seen person | Rule: found, false | With the vision model: found, false | Unsure |",
+        "|---|---|---|---|---|---|---|",
     ]
     for r in doc["rows"]:
         rule, shipped = r["rule"], r["shipped"]
         lines.append(
-            f"| {r['name']} | {r['brightness_median']:.0f} | {r['person_seen']:.0%} | {rule['found']}, "
-            f"{rule['false']} | {shipped['found']}, {shipped['false']} | {shipped['unsure']} |"
+            f"| {r['name']} | {r['brightness_median']:.0f} | in {r['warned']:.0%} of the clips "
+            f"| {r['person_seen']:.0%} | {rule['found']}, {rule['false']} "
+            f"| {shipped['found']}, {shipped['false']} | {shipped['unsure']} |"
         )
     return "\n".join(lines) + "\n"
 
@@ -238,6 +239,7 @@ def render_speed(doc: dict[str, Any]) -> str:
     situations = {
         "as_fast_as_possible": "Recorded video, as fast as possible",
         "watching": "Camera, vision model idle",
+        "watching_with_usual_threads": "The same with PyTorch's usual number of threads",
         "watching_slowed_down": "The same, if Windows were allowed to slow down a hidden program",
         "watching_while_checking": "Camera, vision model checking falls without a pause",
         "watching_while_loading": "Camera, vision model loading (the product waits instead)",
@@ -248,20 +250,20 @@ def render_speed(doc: dict[str, Any]) -> str:
         f"{before['processor_percent']}% of the processor and {before['gpu_percent']}% of the graphics card.",
         "",
         "| Situation | Pictures per second | Time per picture: mean, median, slowest 5% (ms) "
-        "| Longest gap (s) | GPU load | GPU clock (MHz) | GPU power (W) | Processor load |",
+        "| Longest gap (s) | Processor cores kept busy | GPU load | GPU clock (MHz) | GPU power (W) |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for key, name in situations.items():
         r = doc[key]
-        gpu, processor = r.get("gpu_percent"), r.get("processor_percent")
+        gpu, cores = r.get("gpu_percent"), r.get("cores_busy")
         cells = [
             f"{r['pictures_per_s']:.1f}",
             f"{r['ms_mean']:.0f}, {r['ms_p50']:.0f}, {r['ms_p95']:.0f}",
             _fmt(r["longest_gap_s"]) if "longest_gap_s" in r else "",
+            f"{cores:.1f}" if cores is not None else "",
             f"{gpu}%" if gpu is not None else "",
             str(r["gpu_mhz"]) if gpu is not None else "",
             _short(r["gpu_watts"]) if gpu is not None else "",
-            f"{processor}%" if processor is not None else "",
         ]
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
     alone, busy = doc["vision_alone"], doc["vision_while_watching"]

@@ -119,9 +119,12 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
   return (await response.json()) as T;
 }
 
+/** How many incidents the list shows. Older ones are found by a question or in the activity strip. */
+export const LISTED = 100;
+
 export const api = {
   status: () => call<Status>("status"),
-  incidents: () => call<Incident[]>("incidents"),
+  incidents: () => call<Incident[]>(`incidents?limit=${LISTED}`),
   incident: (id: string) => call<IncidentDetail>(`incidents/${id}`),
   review: (id: string, review: Review) =>
     call<IncidentDetail>(`incidents/${id}/review`, "PUT", { review }),

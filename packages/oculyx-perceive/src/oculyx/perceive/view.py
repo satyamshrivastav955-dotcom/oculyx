@@ -8,7 +8,7 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-DARK = 12.0  # mean brightness of 255 below which people are not found (BENCHMARKS.md)
+DARK = 20.0  # mean brightness of 255; in darker pictures one fall in six or more is missed (BENCHMARKS.md)
 FLAT = 6.0  # brightness spread below which there is no scene, only a covered lens
 
 

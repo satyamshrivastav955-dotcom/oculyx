@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from oculyx.bench.rule_system import AnalysisSettings, DetectionCache, Seen, _load, _save
+from oculyx.bench.rule_system import AnalysisSettings, DetectionCache, Seen, _load, _save, ahead
 from oculyx.core.types import Detection
 
 
@@ -60,6 +60,45 @@ def test_cache_computes_once_then_reuses(tmp_path):
     assert det.calls == calls  # served from cache
     assert second.shape == first.shape
     assert [len(d) for _, d in second.rows] == [len(d) for _, d in first.rows]
+
+
+def test_many_clips_at_once_give_the_same_as_one_by_one(tmp_path):
+    clips = [tmp_path / f"{i}.avi" for i in range(5)]
+    for i, clip in enumerate(clips):
+        _tiny_video(clip, frames=4 + 3 * i)
+
+    class Brightness(CountingDetector):
+        def detect(self, frame):
+            return [Detection("person", float(frame.image.mean()) / 255, (0.0, 0.0, 1.0, 1.0))]
+
+    together, single = DetectionCache(tmp_path / "a"), DetectionCache(tmp_path / "b")
+    how = "brightness", AnalysisSettings(target_fps=10, max_side=32), Brightness
+    together.compute(clips, *how)
+    assert [together.get_or_compute(c, *how) for c in clips] == [
+        single.get_or_compute(c, *how) for c in clips
+    ]
+    dark = DetectionCache(tmp_path / "c")
+    dark.compute(clips, *how, lambda image: image // 2)
+    light, dim = (sum(d.score for _, ds in cache.get_or_compute(clips[4], *how).rows for d in ds)
+                  for cache in (together, dark))  # fmt: skip
+    assert 0 < dim < 0.6 * light
+
+
+def test_only_a_few_results_are_prepared_ahead():
+    started = []
+
+    def work(i):
+        started.append(i)
+        if i == 7:
+            raise ValueError("seven")
+        return i * i
+
+    results = ahead(work, range(10), threads=2)
+    assert next(results) == 0
+    assert max(started) <= 3
+    assert [next(results) for _ in range(6)] == [1, 4, 9, 16, 25, 36]
+    with pytest.raises(ValueError, match="seven"):
+        next(results)
 
 
 def test_half_a_video_is_never_saved(tmp_path):

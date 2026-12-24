@@ -68,6 +68,9 @@ class FullSystem:
         key.write_text(json.dumps(row) + "\n", encoding="utf-8")
         return row
 
+    def prepare(self, clips: list[ClipRecord]) -> None:
+        self.rule.prepare(clips)
+
     def process_clip(self, clip: ClipRecord) -> list[Prediction]:
         preds = []
         for cand in self.rule.candidates(clip):

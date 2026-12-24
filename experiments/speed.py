@@ -4,9 +4,10 @@ A development clip is played in a loop as if it came from a camera, through the 
 tracker and rule, at the product's rate of 10 pictures per second. Takes about three minutes; use the
 computer as little as possible meanwhile.
 
-Two things change the speed without any change in the code. A laptop's graphics card runs at a low clock while
-it has little to do, so the clock is noted. And Windows 11 keeps programs without a visible window on the
-slowest cores: Oculyx refuses that, and one part measures what it would cost.
+Three things around the program matter as much as the program. A laptop's graphics card runs at a low clock
+while it has little to do, so the clock is noted. PyTorch lets a thread for every core wait for work by
+spinning, and Windows 11 keeps programs without a visible window on the slowest cores: Oculyx prevents both,
+and two parts measure what they would cost.
 
     python experiments/speed.py
 """
@@ -101,12 +102,18 @@ def for_seconds(s: float):
     return lambda: time.perf_counter() > end
 
 
+def processor_time() -> float:
+    used = psutil.Process().cpu_times()
+    return used.user + used.system
+
+
 class Meter:
     """Average load and clock of the graphics card, and load of the processor, during the `with` block."""
 
     def __enter__(self) -> Meter:
         self.gpu, self._stop = [], threading.Event()
         psutil.cpu_percent()
+        self._start = time.perf_counter(), processor_time()
         self._thread = threading.Thread(target=self._read)
         self._thread.start()
         return self
@@ -119,11 +126,13 @@ class Meter:
             self.gpu.append([float(v) for v in text.split(",")])
 
     def __exit__(self, *_) -> None:
+        seconds, used = time.perf_counter() - self._start[0], processor_time() - self._start[1]
         self._stop.set()
         self._thread.join()
         watts, busy, clock = (statistics.mean(v) for v in zip(*self.gpu, strict=True))
         self.load = {"gpu_watts": round(watts, 1), "gpu_percent": round(busy), "gpu_mhz": round(clock)}
-        self.load["processor_percent"] = round(psutil.cpu_percent())
+        self.load["processor_percent"] = round(psutil.cpu_percent())  # the whole computer
+        self.load["cores_busy"] = round(used / seconds, 2)  # this program alone
 
 
 def main() -> None:
@@ -132,10 +141,12 @@ def main() -> None:
     )
     parser.add_argument("--out", type=Path, default=Path("bench/records/speed.json"))
     args = parser.parse_args()
+    import torch
+
     from oculyx.reason.transformers_reasoner import TransformersReasoner
     from oculyx.reason.views import ViewConfig
 
-    env, camera, result = environment(), Camera(), {}
+    env, camera, result, usual_threads = environment(), Camera(), {}, torch.get_num_threads()
 
     def note(name: str, value) -> None:
         result[name] = value
@@ -164,6 +175,11 @@ def main() -> None:
         watching = camera.watch(pipeline, for_seconds(15))
     note("watching", {**watching, **meter.load})
     note("memory_detector", memory())
+    torch.set_num_threads(usual_threads)
+    with Meter() as meter:
+        watching = camera.watch(pipeline, for_seconds(15))
+    note("watching_with_usual_threads", {**watching, **meter.load, "threads": usual_threads})
+    torch.set_num_threads(1)
     full_speed(False)
     with Meter() as meter:
         watching = camera.watch(pipeline, for_seconds(15))
@@ -210,11 +226,14 @@ def main() -> None:
     model.close()
     detector.close()
 
+    torch.set_num_threads(usual_threads)
     t = time.perf_counter()
     cpu = RFDetrDetector(CFG.detector.size, CFG.detector.threshold, device="cpu")
     note("cpu_detector_load_s", round(time.perf_counter() - t, 1))
     pipeline = PerceivePipeline(cpu, IoUTracker(), [FallRule()], buffer_s=8.0)
-    note("watching_on_processor", camera.watch(pipeline, for_seconds(12)))
+    with Meter() as meter:
+        watching = camera.watch(pipeline, for_seconds(12))
+    note("watching_on_processor", {**watching, **meter.load})
 
     record = {"schema": "oculyx.speed/1", "env": env, **result}
     args.out.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")

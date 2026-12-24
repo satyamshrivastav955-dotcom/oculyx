@@ -26,6 +26,7 @@ export function App() {
   const [chosen, setChosen] = useState<string | null>(linked);
   const [deleted, setDeleted] = useState(0);
   const [needsLogin, setNeedsLogin] = useState(false);
+  const [reached, setReached] = useState(true);
   const [error, setError] = useState("");
   const { announce, ...announcer } = useAnnouncer();
 
@@ -37,8 +38,10 @@ export function App() {
       setAlerts(raised);
       announce(raised);
       setNeedsLogin(false);
+      setReached(true);
       setError("");
     } catch (e) {
+      setReached(false);
       if (e instanceof ApiError && e.status === 401) setNeedsLogin(true);
       else setError(message(e));
     }
@@ -70,12 +73,13 @@ export function App() {
     setChosen(id);
     document.getElementById("incident")?.scrollIntoView({ block: "start", behavior: "smooth" });
   }
-  // A link may point at an incident that has been deleted since.
-  const selected = incidents.some((i) => i.id === chosen) ? chosen : (incidents[0]?.id ?? null);
+  // The chosen one may be older than the list, or deleted: `Detail` asks for it and says so.
+  const selected = chosen ?? incidents[0]?.id ?? null;
   const row = incidents.find((i) => i.id === selected);
   const version = row
     ? [row.outcome, row.outcome_ts, row.verification, row.description, row.review, row.clip].join()
     : "";
+  const dismissed = incidents.filter((i) => i.dismissed).length;
   const urgent = needAttention(alerts);
 
   return (
@@ -102,8 +106,11 @@ export function App() {
           />
           <main className="grid items-start gap-4 lg:grid-cols-2">
             <div className="grid min-w-0 gap-4">
-              <Live status={status} onChange={setStatus} />
-              <ActivityStrip version={`${incidents.length}-${status.state}`} onOpen={open} />
+              <Live status={status} reached={reached} onChange={setStatus} />
+              <ActivityStrip
+                version={[incidents[0]?.id, incidents.length, dismissed, status.state].join()}
+                onOpen={open}
+              />
               {/* A new key forgets the last answer, which may describe a deleted incident. */}
               <Ask key={deleted} onOpen={open} />
               <Alerts
@@ -126,7 +133,10 @@ export function App() {
                     version={version}
                     status={status}
                     onChanged={() => void refresh()}
-                    onDeleted={() => setDeleted((n) => n + 1)}
+                    onDeleted={() => {
+                      setChosen(null);
+                      setDeleted((n) => n + 1);
+                    }}
                   />
                 ) : null}
               </div>

@@ -1,12 +1,11 @@
-"""B0 spike, part 1: what visual-token budget fits a 6 GB GPU with Qwen3-VL-2B (Transformers)?
+"""What does a visual token cost on a 6 GB graphics card, with Qwen3-VL-2B?
 
-Measures, per precision and clip length: visual tokens, prefill latency, decode speed and peak
-VRAM. Inputs are synthetic frames, which is valid here because token count and compute depend on
-resolution and frame count, not on pixel content. It says NOTHING about pruning ratios or answer
-quality; those need real clips (B2).
+The first experiment of the project, from before there was a pipeline. It measures, for both precisions and
+for clips of different length and size: visual tokens, the time to read them, the speed of writing an answer,
+and peak graphics memory. The pictures are random, which is enough here: the cost depends on how many there
+are and how large, not on what they show. It says nothing about the quality of the answers.
 
-Run with an interpreter that has torch (CUDA), transformers and bitsandbytes:
-    python -I experiments/b0_token_budget.py --out bench/results/b0_token_budget.json
+    python experiments/b0_token_budget.py --out bench/results/b0_token_budget.json
 """
 
 from __future__ import annotations

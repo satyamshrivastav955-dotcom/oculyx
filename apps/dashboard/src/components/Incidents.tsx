@@ -1,4 +1,4 @@
-import type { Incident } from "../api";
+import { type Incident, LISTED } from "../api";
 import { outcome, verdict } from "../wording";
 import { Panel } from "./ui";
 
@@ -55,6 +55,11 @@ export function Incidents({
               </li>
             );
           })}
+          {rows.length >= LISTED ? (
+            <li className="px-2 py-2 text-sm text-soft">
+              Only the newest {LISTED} are listed. Look for older ones under Activity, or ask for a day.
+            </li>
+          ) : null}
         </ul>
       )}
     </Panel>
