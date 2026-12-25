@@ -81,6 +81,7 @@ class MonitorConfig:
     low_hold_s: float = 0.5
     upright_hold_s: float = 1.0
     recovered_height: float = 0.6  # of the height before the fall; sitting up on the floor is shorter
+    head_up: float = 0.3  # of that height: how far the head must have come up since the fall was noticed
     handover_s: float = 5.0  # how long a lost person can be continued by a new track nearby
     incident_handover_s: float = 60.0  # longer after a fall: detectors often miss people on the floor
     lost_after_s: float = 5.0
@@ -193,7 +194,7 @@ class SceneMonitor:
         shape = Posture.UNKNOWN
         if aspect >= cfg.low_aspect:
             shape = Posture.LOW
-        elif aspect <= cfg.upright_aspect and h >= self._required_height(p):
+        elif aspect <= cfg.upright_aspect and h >= self._required_height(p) and self._head_is_up(p):
             shape = Posture.UPRIGHT
         if shape is not p.shape:
             p.shape, p.shape_since = shape, ts
@@ -217,6 +218,16 @@ class SceneMonitor:
         before = (float(i.candidate.evidence.get("upright_height_px", 0.0)) for i in p.incidents)
         return self.cfg.recovered_height * max(before, default=0.0)
 
+    def _head_is_up(self, p: _Person) -> bool:
+        """Someone who lies lengthwise in the picture has the outline of someone standing. Taking that for
+        "upright again" would be a false all-clear, so their head must have come up as well."""
+        for i in p.incidents:
+            evidence = i.candidate.evidence
+            head, height = evidence.get("head_y"), float(evidence.get("upright_height_px", 0.0))
+            if head is not None and p.box[1] > float(head) - self.cfg.head_up * height:
+                return False
+        return True
+
     # ---- incidents
 
     def _open_incident(self, cand: EventCandidate, by_track: dict[int, _Person], out: Update) -> None:
@@ -226,6 +237,7 @@ class SceneMonitor:
         inc = Incident(uuid.uuid4().hex[:12], person.number, cand, last_seen_ts=person.last_ts)
         person.incidents.append(inc)
         person.posture = Posture.LOW
+        person.shape, person.shape_since = Posture.UNKNOWN, person.last_ts  # standing before does not count
         text = f"Person {person.number} appeared to fall"
         out.observations.append(Observation(cand.ts_start, Kind.FALL, person.number, text, inc.incident_id))
         out.opened.append(inc)

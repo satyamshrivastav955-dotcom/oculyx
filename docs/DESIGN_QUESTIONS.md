@@ -48,7 +48,7 @@ Because each is bad at what the other does well.
 | | Rule on the detector's boxes | Vision model |
 |---|---|---|
 | Time | about 20 ms a picture at full speed | most of a second for one moment |
-| Misses falls | 2 of 61 in development, 18 of 50 in the final test | |
+| Misses falls | 2 of 61 in development, 18 of 50 in the final test, 8 of 50 since | |
 | Tells a fall from lying down quickly | no, both look the same as a box | mostly |
 
 The vision model cannot look at every picture, and does not need to: it is asked about a few seconds, a few times a day. The
@@ -63,7 +63,8 @@ asks for three things in order:
 
 1. **A drop.** Within 1.2 seconds the box loses 35% of its height, or it turns from upright to lying within 0.7 seconds, or
    its top edge comes down by 30% of the body's length. The last one is for people who start sitting or leaning.
-2. **Low.** The box is wider than high.
+2. **Low.** The box is wider than high, or the head has come down by 75% of the body's length. The second is for falls towards
+   the camera: the box stays as tall as before, but the head is now where the feet were.
 3. **Still.** It hardly moves for 0.8 seconds. That is why the rule notices a fall about two seconds after it begins. The
    check adds about two more, so the message arrives after about four.
 
@@ -71,7 +72,7 @@ Two additions came from tracing every missed fall picture by picture. A person w
 keeps their history when a new track starts nearby. And somebody who drops and is then not seen for a second counts as well,
 because detectors are bad at people on the floor.
 
-It is a rule and not a trained classifier because there is far too little data to train one honestly: 78 falls by four people.
+It is a rule and not a trained classifier because there is far too little data to train one honestly: 128 falls by fourteen people.
 Each condition can also be explained, tested and corrected.
 
 ## How do the state machines work?
@@ -80,7 +81,8 @@ There are three small ones instead of one large one, because they answer differe
 
 - **Posture of a person:** unknown, upright, low. From the outline, and only after it has held for half a second or a second.
 - **Outcome of an incident:** down, upright again, lost from view. "Upright again" needs 60% of the earlier height for a
-  second, so sitting up on the floor does not count. "Lost from view" is not good news and is never shown as such.
+  second, so sitting up on the floor does not count, and a head that has come up again. "Lost from view" is not good news
+  and is never shown as such.
 - **Verdict on an incident:** pending, confirmed, unconfirmed, rejected. From the vision model, and a human's answer outranks it.
 
 A second trigger within five minutes belongs to the same incident, unless that was dismissed: somebody who lay down on a bed,
@@ -206,8 +208,12 @@ everything was finished: 29 of 50 falls.
 
 The misses have one main cause. The camera there hangs near the ceiling, and somebody who falls towards it lies lengthwise in
 the picture, so the outline stays taller than wide. The rule cannot see that. The development clips could not have shown it:
-none of their falls ends that way, but 16 of the 50 new ones do. Nothing was changed after seeing the result: tuning on a test and then quoting it would make
-the number worthless.
+none of their falls ends that way, but 16 of the 50 new ones do.
+
+**What was done with it.** First the result was published as it was. Then the rule was repaired on five of the ten people, committed,
+and only then run on the other five. It finds 22 instead of 16 of 25 falls on the first five, and 16 instead of 13 on the
+others. The gain is half as large where the rule was not designed, which is what overfitting looks like, and why "38 of 50
+now" always stands next to "29 of 50 when it was a test". The next honest number needs a third dataset.
 
 With this few falls the uncertainty is large, so every rate comes with a 95% interval.
 
@@ -227,6 +233,10 @@ watches every network call while Oculyx runs and finds none. Details: [PRIVACY.m
 - **The alarm waited for a file.** Every part was fast enough on its own, but the clip was saved before the check, and that
   took longer than the check itself. Measuring the whole way from the fall to the message showed 6.5 seconds. Changing the
   order made it 4.2.
+- **A person on the floor counted as "upright again".** Repairing falls towards the camera brought it to light: standing before
+  the fall was still being counted. A wrong all-clear is worse than a missed fall, and no test had asked for it.
+- **The first question took three times as long.** The graphics card was not warmed up, and in a home the first question may be
+  the real fall. It showed as two falls that a better rule seemed to lose.
 - **Windows hides that graphics memory is full.** The check did not fail, it took thirty times longer.
 - **Nine processor cores were busy with waiting.** PyTorch's threads spin until the next picture comes. One line brought 9.3
   busy cores down to 0.4, with exactly the same detections. The question that led there was why the same measurement gave
@@ -242,7 +252,8 @@ watches every network call while Oculyx runs and finds none. Details: [PRIVACY.m
 
 ## What are its limits?
 
-- **It misses most falls straight towards the camera**, and of ten new people's falls it found 58%.
+- **Of ten unseen people's falls it found 58%.** The main cause is repaired, but not yet tested on anybody new.
+- It misses falls after which somebody keeps moving, and slow sliding down.
 - It misses falls out of view, in the dark, or too far away.
 - The clips are short, acted by healthy adults, mostly with one person in the room. Older people fall differently.
 - An outline cannot tell a fall from lying down quickly, and the vision model corrects that only in part.

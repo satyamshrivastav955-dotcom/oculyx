@@ -149,7 +149,7 @@ class RuleSystem:
         self.detector_key = f"rfdetr-{detector_size}-t{threshold}"
         self.cache = DetectionCache(cache_root)
         self.rule_config = rule_config
-        self.name = f"fall-bbox-v2+{self.detector_key}@{self.settings.target_fps:g}fps"
+        self.name = f"{FallRule.name}+{self.detector_key}@{self.settings.target_fps:g}fps"
         self._detector: Detector | None = None
 
     def _make_detector(self) -> Detector:

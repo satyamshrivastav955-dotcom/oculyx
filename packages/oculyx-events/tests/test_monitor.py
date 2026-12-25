@@ -114,3 +114,34 @@ def test_a_fall_reported_after_the_person_vanished_is_recorded_as_lost_when_last
     r = Run().step(2, person(STAND)).step(1).step(8, fall=1)
     (inc,) = r.opened
     assert inc.outcome is Outcome.LOST and abs(inc.last_seen_ts - 1.9) < 0.01
+
+
+def lengthwise(top):
+    """Someone who fell towards the camera: as tall and narrow as when standing, only further down."""
+    return Track(1, Detection("person", 0.9, (270, top, 330, top + 180)), 10, 0)
+
+
+def fell_lengthwise(ts):
+    return EventCandidate(
+        "cam", EventKind.FALL, ts - 1, ts, 0.8, {"upright_height_px": 180, "head_y": 290}, (1,)
+    )
+
+
+def test_lying_lengthwise_is_not_mistaken_for_standing():
+    m = SceneMonitor()
+    for i in range(20):
+        m.update(i / 10, [lengthwise(120)], [])
+    (inc,) = m.update(2.0, [lengthwise(290)], [fell_lengthwise(2.0)]).opened
+    for i in range(21, 80):
+        m.update(i / 10, [lengthwise(290 + i % 3)], [])
+    assert inc.outcome is Outcome.DOWN
+    for i in range(80, 100):  # they stand up, nearer to the camera than before
+        m.update(i / 10, [lengthwise(200)], [])
+    assert inc.outcome is Outcome.RECOVERED and abs(inc.outcome_ts - 8.0) < 0.01
+
+
+def test_standing_before_a_fall_out_of_sight_does_not_count_as_getting_up():
+    r = Run().step(2, person(STAND)).step(1).step(1, fall=1).step(0.5, person(STAND))
+    assert r.opened[0].outcome is Outcome.DOWN  # seen again for half a second: too short to say
+    r.step(1, person(STAND))
+    assert r.opened[0].outcome is Outcome.RECOVERED and abs(r.opened[0].outcome_ts - 4.0) < 0.01

@@ -126,6 +126,45 @@ def test_vanishing_without_a_drop_or_at_the_border_does_not_trigger():
     assert run_tracks(leaving + [None] * 40) == []
 
 
+def towards_the_camera(seconds, still=30):
+    """The outline moves down by a body length and keeps its shape: 60 wide, 180 high."""
+    n = round(seconds * FPS)
+    return (
+        standing(20)
+        + [(300, 200 + 180 * k / n, 60, 180) for k in range(1, n + 1)]
+        + [(300, 380, 60, 180)] * still
+    )
+
+
+def test_a_fall_towards_the_camera_is_found_although_the_outline_stays_tall():
+    (c,) = run(towards_the_camera(0.8))
+    assert 1.8 <= c.ts_start <= 2.2 and c.ts_detect - 2.8 <= 1.0
+    assert c.evidence["aspect"] < 0.5 and c.evidence["head_y"] == 290
+
+
+def test_being_out_of_sight_during_the_fall_does_not_make_it_look_slow():
+    up = [(1, b) for b in [*standing(20), (300, 260, 60, 180)]]
+    (c,) = run_tracks(up + [None] * 14 + [(2, (300, 380, 60, 180))] * 20)
+    assert c.evidence["ended"] == "still" and c.track_ids == (2,)
+
+
+def test_vanishing_some_time_after_the_head_came_down_still_counts():
+    """The detector may see one person on the floor as two for a while, and then only as the second."""
+    falling = [(1, (300, 200 + 180 * k / 8, 60, 180)) for k in range(1, 9)]
+    rolling = [(1, (300 + 60 * (k % 2), 380, 60, 180)) for k in range(12)]  # down, but not yet still
+    (c,) = run_tracks([(1, b) for b in standing(20)] + falling + rolling + [None] * 20)
+    assert c.evidence["ended"] == "vanished"
+
+
+def test_walking_towards_the_camera_and_stopping_does_not_trigger():
+    assert run(towards_the_camera(2.5)) == []
+
+
+def test_bending_down_to_the_floor_does_not_trigger():
+    crouched = [(300, 240, 80, 100)] * 30  # the head comes down by a bit more than half
+    assert run(standing(20) + crouched + standing(20)) == []
+
+
 def test_non_person_tracks_are_ignored():
     rule = FallRule()
     det = Detection("dog", 0.9, (0, 0, 100, 50))

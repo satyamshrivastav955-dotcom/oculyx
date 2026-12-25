@@ -21,19 +21,19 @@ clips and described in [BENCHMARKS.md](../BENCHMARKS.md).
 
 ## Next, in order of what it would teach
 
-1. **Falls towards the camera.** In the [final test](../BENCHMARKS.md#ten-new-people-in-a-new-room) 9 of 10 forward falls were
-   missed, because the outline stays taller than wide. Candidates: where the feet and the head are in the room instead of the
-   shape of the outline, or a pose model with a permissive licence. The clips of that test then become development data, so the
-   next test needs a third dataset.
-2. **A real home for a week.** All clips so far are short and acted. Only days of ordinary life show how many false alarms a
+1. **A third dataset.** The [last test](../BENCHMARKS.md#ten-new-people-in-a-new-room) showed that falls towards the camera were
+   missed. They are found now, on the same clips. Whether that holds for new people needs new clips, run once.
+2. **Alarms that come too late.** 6 of 50 falls raise one more than two seconds after their end, and in 6 there is none, mostly
+   because the person keeps moving. Compare a pose model with a permissive licence against the rule.
+3. **A real home for a week.** All clips so far are short and acted. Only days of ordinary life show how many false alarms a
    family would get. Needs a volunteer, not code.
-3. **People getting up from the floor.** No public clip here shows it, so it is only tested with falls played backwards. The
+4. **People getting up from the floor.** No public clip here shows it, so it is only tested with falls played backwards. The
    [recording protocol](RECORDING_PROTOCOL.md) and [consent form](CONSENT_FORM.md) are ready.
-4. **A score that means something.** 0.7 is a cutoff, not a probability of 70%. With a few hundred reviewed incidents (the
+5. **A score that means something.** 0.7 is a cutoff, not a probability of 70%. With a few hundred reviewed incidents (the
    *Real fall* and *False alarm* buttons collect them) it can be calibrated.
-5. **Is the vision model worth its memory?** It dismissed nothing on new people. Test it on many everyday moments, such as
+6. **Is the vision model worth its memory?** It dismissed nothing on new people. Test it on many everyday moments, such as
    lying down on a bed, before keeping it as a filter.
-6. **Somebody to call when Oculyx itself stops.** A second device that asks `/healthz` and raises the alarm.
+7. **Somebody to call when Oculyx itself stops.** A second device that asks `/healthz` and raises the alarm.
 
 ## Only if a measurement calls for it
 
@@ -45,7 +45,7 @@ Recognising who somebody is, sending video to a cloud, or calling it a medical d
 
 ## Rules for measuring
 
-- Subject 4 of GMDCSA24 has been used twice and CAUCAFall once. Neither counts as unseen any more.
+- Subject 4 of GMDCSA24 has been a test twice and CAUCAFall once. Neither counts as unseen any more.
 - Nothing is tuned on the final test. If it is ever used to choose something, it becomes development data and says so.
 - The labels of OmniFall are only for measuring ([D-010](DECISIONS.md#d-010-datasets-are-for-measuring-only)).
 - Results that disappoint are published like the others.

@@ -97,7 +97,7 @@ One small state machine per tracked person, in
 stateDiagram-v2
     [*] --> Watching
     Watching --> Dropped: DROP - in 1.2 s the box lost 35% of its height,<br/>or went from upright to lying in 0.7 s,<br/>or its top came down by 30% of the body length
-    Dropped --> Candidate: LOW and STILL - wider than high,<br/>hardly moving for 0.8 s
+    Dropped --> Candidate: LOW and STILL - wider than high,<br/>or the head came down by 75% of the body length,<br/>and hardly moving for 0.8 s
     Dropped --> Candidate: unseen for 1 s, not at the picture's edge
     Dropped --> Watching: none of these within 4 s
     Candidate --> Watching: 8 s pause
@@ -121,7 +121,7 @@ each from the part that can know it:
 stateDiagram-v2
     state "What became of the person?" as outcome {
         [*] --> Down
-        Down --> Upright: upright for 1 s, at 60% of the earlier height
+        Down --> Upright: upright for 1 s, at 60% of the earlier height,<br/>and the head has come up again
         Down --> Lost: not seen for 5 s
         Lost --> Down: seen again within 60 s
     }

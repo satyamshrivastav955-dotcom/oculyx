@@ -4,7 +4,7 @@
  "env": {
   "oculyx_core": "0.1.0",
   "oculyx_bench": "0.1.0",
-  "git": "0b17861",
+  "git": "8b053ac",
   "python": "3.12.14",
   "numpy": "2.5.4",
   "opencv": "5.0.0",
@@ -18,13 +18,13 @@
     {
      "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
      "vram_total_mb": 6141,
-     "vram_free_mb": 5921,
+     "vram_free_mb": 5297,
      "driver": "581.86"
     }
    ]
   },
   "full_speed": true,
-  "timestamp_utc": "2026-12-25T15:03:43+00:00"
+  "timestamp_utc": "2026-12-25T18:04:32+00:00"
  },
  "rows": [
   {
@@ -36,44 +36,44 @@
   },
   {
    "name": "5 pictures per second",
-   "found": 57,
+   "found": 58,
    "false": 9,
-   "delay_s": 2.1472400000000005,
+   "delay_s": 2.1537475204359673,
    "repeats": 1
   },
   {
    "name": "3.3 pictures per second",
-   "found": 56,
+   "found": 57,
    "false": 7,
-   "delay_s": 2.259113829609638,
+   "delay_s": 2.268035433070866,
    "repeats": 1
   },
   {
    "name": "2 pictures per second",
-   "found": 32,
+   "found": 33,
    "false": 4,
-   "delay_s": 2.4792443329304295,
+   "delay_s": 2.5014908256880735,
    "repeats": 1
   },
   {
    "name": "10% of pictures lost",
    "found": 58.666666666666664,
    "false": 9,
-   "delay_s": 2.227020900902145,
+   "delay_s": 2.225879150902145,
    "repeats": 3
   },
   {
    "name": "30% of pictures lost",
-   "found": 57.333333333333336,
+   "found": 58,
    "false": 10,
-   "delay_s": 2.235547973713021,
+   "delay_s": 2.2387499972749785,
    "repeats": 3
   },
   {
    "name": "50% of pictures lost",
-   "found": 54.333333333333336,
-   "false": 7,
-   "delay_s": 2.3577921720421453,
+   "found": 56.666666666666664,
+   "false": 8,
+   "delay_s": 2.353911446680853,
    "repeats": 3
   },
   {
@@ -85,9 +85,9 @@
   },
   {
    "name": "1 s outage in the middle of every fall",
-   "found": 34,
+   "found": 59,
    "false": 9,
-   "delay_s": 2.120245686973674,
+   "delay_s": 2.5228129032258066,
    "repeats": 1
   }
  ],

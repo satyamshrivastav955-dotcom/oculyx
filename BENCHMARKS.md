@@ -22,10 +22,11 @@ its record differ, or if a record is not shown here.
 
 ## In short
 
-- **In a new room with ten new people, Oculyx finds only 29 of 50 falls (58%)**, and raises one false alarm in 50 everyday
-  clips. On the three people it was developed on it finds 59 of 61, on a fourth person of the same dataset 16 of 17.
-- **The main reason is known: falls towards the camera.** Nine of ten forward falls raised no alarm, but only two
-  of twenty falls to the side. [More below](#ten-new-people-in-a-new-room).
+- **The last test on unseen people found 29 of 50 falls (58%)**, in a new room with ten new people, with one false alarm in 50
+  everyday clips. Falls towards the camera were nearly always missed.
+- **That has been repaired since: 38 of 50 on the same clips.** They are no longer unseen, so this number is optimistic. For the
+  five people who were not used for the repair it is 16 of 25, before it 13. [Both below](#ten-new-people-in-a-new-room).
+- On the three people it was developed on Oculyx finds 59 of 61, on a fourth person of the same dataset 16 of 17.
 - **The vision model did not prove its worth on new people.** In development it dismissed 4 of the rule's 9 false alarms. On the
   eleven new people it was asked 59 times and dismissed nothing.
 - **A message is sent about four seconds after a fall begins.**
@@ -50,8 +51,8 @@ falls found on the development clips would count.
 | Data | People | Clips | Used for |
 |---|---|---|---|
 | [GMDCSA24](https://doi.org/10.5281/zenodo.12921216), subjects 1 to 3 | 3 | 61 with a fall, 62 of everyday life | **development:** every choice was made on them, so results on them are optimistic |
-| GMDCSA24, subject 4 | 1 | 17 with a fall, 20 of everyday life | **held out:** used once for the first version and once for the final one |
-| [CAUCAFall](https://doi.org/10.17632/7w7fccy7ky.4) | 10 | 50 with a fall, 50 of everyday life | **final test:** another dataset, room and camera; used once, after everything was finished |
+| GMDCSA24, subject 4 | 1 | 17 with a fall, 20 of everyday life | **held out:** used once for the first version and once for the third; run again since, to see that nothing got worse |
+| [CAUCAFall](https://doi.org/10.17632/7w7fccy7ky.4) | 10 | 50 with a fall, 50 of everyday life | **final test:** another dataset, room and camera; used once as a test, after everything was finished; since then subjects 1 to 5 for development and 6 to 10 as a check |
 
 The everyday clips show what is easily mistaken for a fall: lying down on a bed, sitting down, bending, picking something up.
 When each fall begins and ends is taken from [OmniFall](https://huggingface.co/datasets/simplexsigil2/omnifall). One clip,
@@ -67,37 +68,42 @@ interval mean nothing.
 ## Falls
 
 <!-- compare:falls
-**CAUCAFall**, 10 new people in a new room | caucafall__shipped-v3
-**GMDCSA24, subject 4**, held out | gmdcsa24-test__shipped-v3
-GMDCSA24, subjects 1 to 3, used for development | gmdcsa24-dev__shipped-v3
+**CAUCAFall**, unseen: the final test, before the repair | caucafall__shipped-v3
+CAUCAFall now, no longer unseen | caucafall__shipped-v4
+GMDCSA24, subject 4 | gmdcsa24-test__shipped-v4
+GMDCSA24, subjects 1 to 3, used for development | gmdcsa24-dev__shipped-v4
 -->
 | | Falls found | False alerts | Recall [95% CI] | Precision [95% CI] | Median delay (s) | Code |
 |---|---|---|---|---|---|---|
-| **CAUCAFall**, 10 new people in a new room | 29 of 50 | 7, 1 of them only "possible" | 0.58 [0.44-0.71] | 0.81 [0.65-0.90] | 3.67 | `39ea987` |
-| **GMDCSA24, subject 4**, held out | 16 of 17 | 7, 4 of them only "possible" | 0.94 [0.73-0.99] | 0.70 [0.49-0.84] | 2.61 | `0b17861` |
-| GMDCSA24, subjects 1 to 3, used for development | 59 of 61 | 5, 4 of them only "possible" | 0.97 [0.89-0.99] | 0.92 [0.83-0.97] | 3.00 | `0b17861` |
+| **CAUCAFall**, unseen: the final test, before the repair | 29 of 50 | 7, 1 of them only "possible" | 0.58 [0.44-0.71] | 0.81 [0.65-0.90] | 3.67 | `39ea987` |
+| CAUCAFall now, no longer unseen | 38 of 50 | 9, 1 of them only "possible" | 0.76 [0.63-0.86] | 0.81 [0.67-0.90] | 3.61 | `8b053ac` |
+| GMDCSA24, subject 4 | 16 of 17 | 7, 4 of them only "possible" | 0.94 [0.73-0.99] | 0.70 [0.49-0.84] | 2.62 | `8b053ac` |
+| GMDCSA24, subjects 1 to 3, used for development | 59 of 61 | 5, 4 of them only "possible" | 0.97 [0.89-0.99] | 0.92 [0.83-0.97] | 3.01 | `8b053ac` |
 <!-- /compare:falls -->
 
-The first row is the one to believe. Nothing was changed after any of the two tests was known.
+The first row is the only one about people whom nobody had looked at before. What the present version does for the next new
+people is not known; it takes a third dataset to find out.
 
 ### Ten new people in a new room
 
-- **21 of 50 falls count as missed.** In 16 clips there was no alarm at all; in the other 5 it came more than two seconds after
+**The test.** It ran once, with the version before this one.
+
+- **21 of 50 falls counted as missed.** In 16 clips there was no alarm at all; in the other 5 it came more than two seconds after
   the end of the fall, which counts as a miss *and* as a false alarm.
 - **What decides is the direction.** The camera hangs near the ceiling. Somebody who falls towards it lies lengthwise in the
-  picture, and their outline stays taller than wide, as if they were standing. The rule asks for "wider than high" and cannot
-  notice that. This is so in 12 of the 16 clips without an alarm; in the other 4 the person did not lie low and still for long
+  picture, and their outline stays taller than wide, as if they were standing. The rule asked for "wider than high" and could not
+  notice that. This was so in 12 of the 16 clips without an alarm; in the other 4 the person did not lie low and still for long
   enough after a fast drop.
 
-| Kind of fall, 10 clips each | Found | Too late | No alarm |
-|---|---|---|---|
-| to the right | 8 | 2 | 0 |
-| to the left | 7 | 1 | 2 |
-| from sitting | 7 | 1 | 2 |
-| backwards | 6 | 1 | 3 |
-| forwards | 1 | 0 | 9 |
+| Kind of fall, 10 clips each | Test: found, too late, no alarm | Now: found, too late, no alarm |
+|---|---|---|
+| to the right | 8, 2, 0 | 8, 2, 0 |
+| to the left | 7, 1, 2 | 8, 1, 1 |
+| from sitting | 7, 1, 2 | 7, 1, 2 |
+| backwards | 6, 1, 3 | 7, 1, 2 |
+| **forwards** | **1, 0, 9** | **8, 1, 1** |
 
-- **Everyday life hardly disturbed it:** one false alarm in 50 clips, somebody kneeling down. The other 6 in the table are the 5
+- **Everyday life hardly disturbed it:** one false alarm in 50 clips, somebody kneeling down. The other 6 of the test are the 5
   late ones and a second alarm for the same fall. But these clips contain nobody lying down on a bed, which is what fools it
   elsewhere.
 - **The vision model only cost time here.** It confirmed 35 of 36 possible falls, the one with the kneeling person too, was
@@ -105,13 +111,32 @@ The first row is the one to believe. Nothing was changed after any of the two te
 - **The development clips could not have shown this.** In none of their falls was the outline still taller than wide in the two
   seconds after the fall; here it was in 16 of 50. That is what a second dataset is for.
 
-The causes were looked up afterwards, in the saved detections and in pictures of four clips. Whoever improves the rule with
-this knowledge has turned these clips into development data, and needs new ones for the next honest test.
+**The repair.** In the missed falls the *head ends up where the feet were*: it comes down by 0.83 to 1.09 body lengths in little
+more than a second. In none of the 132 everyday clips does it come down by more than 0.67 before somebody is still, whether they kneel, pick
+something up, sit down or walk towards the camera. So somebody now also counts as low, whatever their outline, if the head came
+down by 0.75. Time in which the detector did not see them does not count.
+
+| Falls found by the rule and the vision model | Before | Now |
+|---|---|---|
+| subjects 1 to 5, on which the repair was designed | 16 of 25 | 22 of 25 |
+| subjects 6 to 10, first run after the design was committed | 13 of 25 | 16 of 25 |
+
+- **The gain is half as large on the people who were not used.** That is the more honest half of the table, and not quite
+  honest either: the outlines of their missed falls had been looked at to explain the test, and one mistake in the repair was
+  found on them.
+- **No new false alarm in any everyday clip** of either dataset. The two that the table adds belong to real falls: one more is
+  late, and one more is reported twice. 44 of the 50 falls now raise an alarm, 34 did before, 6 of them more than two seconds
+  after the end.
+- **The outcome had the same weakness.** Somebody lying lengthwise would have been reported as "upright again" after a second.
+  Now the head must have come up again, too.
+- **The rest:** in five of the six clips without an alarm the person does not lie still soon enough after a fast drop, or slides
+  down slowly. In the sixth the detector loses them for a moment during the fall.
 
 ### A fourth person of the same dataset
 
 One person, one room, 17 falls. The first version was tested on the same person once and found 14, with 4 false alarms
-([earlier versions](#earlier-versions)); this is the second and last use.
+([earlier versions](#earlier-versions)). The third version was the second and last test on them; the present one gives the same
+result.
 
 - Falls are found about as often as on the development clips. False alarms are not: 7 in 37 clips instead of 5 in 123. Six come
   from everyday clips, and one is a second alarm for a fall that was already found, which the product would add to the same
@@ -124,15 +149,17 @@ One person, one room, 17 falls. The first version was tested on the same person 
 The fall rule alone, without the vision model:
 
 <!-- compare:rule
-CAUCAFall | caucafall__rule-v3
-GMDCSA24, subject 4 | gmdcsa24-test__rule-v3
-GMDCSA24, subjects 1 to 3 | gmdcsa24-dev__rule-v3
+CAUCAFall, unseen, before the repair | caucafall__rule-v3
+CAUCAFall now | caucafall__rule-v4
+GMDCSA24, subject 4 | gmdcsa24-test__rule-v4
+GMDCSA24, subjects 1 to 3 | gmdcsa24-dev__rule-v4
 -->
 | | Falls found | False alerts | Recall [95% CI] | Precision [95% CI] | Median delay (s) | Code |
 |---|---|---|---|---|---|---|
-| CAUCAFall | 32 of 50 | 4 | 0.64 [0.50-0.76] | 0.89 [0.75-0.96] | 2.87 | `39ea987` |
-| GMDCSA24, subject 4 | 16 of 17 | 7 | 0.94 [0.73-0.99] | 0.70 [0.49-0.84] | 1.81 | `0b17861` |
-| GMDCSA24, subjects 1 to 3 | 59 of 61 | 9 | 0.97 [0.89-0.99] | 0.87 [0.77-0.93] | 2.22 | `0b17861` |
+| CAUCAFall, unseen, before the repair | 32 of 50 | 4 | 0.64 [0.50-0.76] | 0.89 [0.75-0.96] | 2.87 | `39ea987` |
+| CAUCAFall now | 42 of 50 | 5 | 0.84 [0.71-0.92] | 0.89 [0.77-0.95] | 2.76 | `8b053ac` |
+| GMDCSA24, subject 4 | 16 of 17 | 7 | 0.94 [0.73-0.99] | 0.70 [0.49-0.84] | 1.81 | `8b053ac` |
+| GMDCSA24, subjects 1 to 3 | 59 of 61 | 9 | 0.97 [0.89-0.99] | 0.87 [0.77-0.93] | 2.22 | `8b053ac` |
 <!-- /compare:rule -->
 
 What happened on the development clips, the only ones that were all looked at one by one:
@@ -266,26 +293,26 @@ the vision model saw them: less light with the noise that a sensor then adds, no
 pixels.
 
 <!-- generated:robustness-pictures-dev -->
-Suite `gmdcsa24[!subject=4]`, 61 falls. NVIDIA GeForce RTX 4050 Laptop GPU, commit `0b17861`, 2026-12-25T15:04:00+00:00.
+Suite `gmdcsa24[!subject=4]`, 61 falls. NVIDIA GeForce RTX 4050 Laptop GPU, commit `8b053ac`, 2026-12-25T18:04:40+00:00.
 
 | Picture | Brightness of 255 (median) | Oculyx says that it cannot see | Pictures with a clearly seen person | Rule: found, false | With the vision model: found, false | Unsure |
 |---|---|---|---|---|---|---|
 | as filmed | 120 | in 0% of the clips | 98% | 59, 9 | 59, 5 | 6 |
 | half the light | 60 | in 0% of the clips | 97% | 56, 9 | 56, 7 | 6 |
-| a quarter of the light | 30 | in 0% of the clips | 94% | 55, 12 | 55, 8 | 8 |
-| an eighth of the light | 15 | in 100% of the clips | 82% | 51, 9 | 50, 6 | 4 |
-| a sixteenth of the light | 7 | in 100% of the clips | 46% | 44, 7 | 40, 4 | 18 |
-| strong noise | 120 | in 0% of the clips | 88% | 52, 13 | 52, 10 | 13 |
-| out of focus | 120 | in 0% of the clips | 91% | 54, 11 | 53, 10 | 7 |
+| a quarter of the light | 30 | in 0% of the clips | 94% | 56, 12 | 56, 8 | 8 |
+| an eighth of the light | 15 | in 100% of the clips | 82% | 52, 10 | 51, 7 | 4 |
+| a sixteenth of the light | 7 | in 100% of the clips | 46% | 45, 7 | 41, 4 | 19 |
+| strong noise | 120 | in 0% of the clips | 88% | 54, 13 | 54, 10 | 13 |
+| out of focus | 120 | in 0% of the clips | 91% | 55, 12 | 54, 11 | 7 |
 | 320 pixels wide | 120 | in 0% of the clips | 98% | 59, 9 | 59, 6 | 6 |
-| 160 pixels wide | 120 | in 0% of the clips | 95% | 55, 14 | 55, 9 | 9 |
+| 160 pixels wide | 120 | in 0% of the clips | 95% | 57, 14 | 57, 9 | 9 |
 <!-- /generated:robustness-pictures-dev -->
 
-- **Light matters most.** With half or a quarter of it, three or four fewer falls are found, at an eighth nine fewer, and at a
-  sixteenth a third is lost.
+- **Light matters most.** With half or a quarter of it, three fewer falls are found, at an eighth eight fewer, and at a
+  sixteenth nearly a third is lost.
 - **Oculyx says so before it gets that far.** From an eighth of the light on it reports, in every clip, that the picture is too
   dark. The limit was raised for this reason: with the first one, an eighth of the light went by without a warning.
-- **320 pixels across are as good as the original.** At 160 pixels, out of focus or with strong noise, four to seven fewer
+- **320 pixels across are as good as the original.** At 160 pixels, out of focus or with strong noise, two to five fewer
   falls are found and the false alarms double, although the vision model removes some. **Of this, Oculyx says nothing.**
 - Artificial darkness is not a real night. Infrared pictures, which most cameras deliver in the dark, occur in
   some clips of the [final test](#ten-new-people-in-a-new-room), but were not measured separately.
@@ -295,27 +322,26 @@ Suite `gmdcsa24[!subject=4]`, 61 falls. NVIDIA GeForce RTX 4050 Laptop GPU, comm
 The saved detections of the development clips were thinned out before the tracker and the rule saw them.
 
 <!-- generated:robustness-timing-dev -->
-Suite `gmdcsa24[!subject=4]`, the rule alone. NVIDIA GeForce RTX 4050 Laptop GPU, commit `0b17861`, 2026-12-25T15:03:43+00:00.
+Suite `gmdcsa24[!subject=4]`, the rule alone. NVIDIA GeForce RTX 4050 Laptop GPU, commit `8b053ac`, 2026-12-25T18:04:32+00:00.
 
 | Pictures that arrive | Falls found of 61 | False alerts | Median delay (s) |
 |---|---|---|---|
 | 10 pictures per second (as shipped) | 59 | 9 | 2.22 |
-| 5 pictures per second | 57 | 9 | 2.15 |
-| 3.3 pictures per second | 56 | 7 | 2.26 |
-| 2 pictures per second | 32 | 4 | 2.48 |
+| 5 pictures per second | 58 | 9 | 2.15 |
+| 3.3 pictures per second | 57 | 7 | 2.27 |
+| 2 pictures per second | 33 | 4 | 2.50 |
 | 10% of pictures lost (average of 3 random draws) | 58.7 | 9 | 2.23 |
-| 30% of pictures lost (average of 3 random draws) | 57.3 | 10 | 2.24 |
-| 50% of pictures lost (average of 3 random draws) | 54.3 | 7 | 2.36 |
+| 30% of pictures lost (average of 3 random draws) | 58 | 10 | 2.24 |
+| 50% of pictures lost (average of 3 random draws) | 56.7 | 8 | 2.35 |
 | 0.5 s outage in the middle of every fall | 58 | 9 | 2.39 |
-| 1 s outage in the middle of every fall | 34 | 9 | 2.12 |
+| 1 s outage in the middle of every fall | 59 | 9 | 2.52 |
 
 Getting up, imitated by playing each fall backwards after it: noticed in 51 of 60, typically 0.4 s after it happened. 9 counted as still down and 0 as lost from view.
 <!-- /generated:robustness-timing-dev -->
 
 - **Three pictures a second are enough, two are not.** That is why Oculyx reports a computer that manages fewer than three.
-- **Pictures lost at random hardly matter. A gap of a second in the middle of a fall does:** nearly half of the falls are
-  missed. That is why both models are loaded before watching begins, and why the long gaps in
-  [Speed and memory](#speed-and-memory) deserve attention.
+- **Lost pictures hardly matter, not even a gap of a second in the middle of the fall.** That used to cost nearly half of the
+  falls (34 instead of 59 found). Since the rule no longer counts the time in which it sees nobody, it costs none.
 - **Getting up** is not shown by any public clip here, so each fall was continued by two seconds on the floor and then the same
   video backwards. A film played backwards is not a person getting up: this shows that the mechanism works, not how well.
 
@@ -506,7 +532,11 @@ the same + vision model with 8 pictures, 4-bit weights | gmdcsa24-dev__shipped
 Rule 2 | gmdcsa24-dev__box-v2
 Rule 2 + vision model with 8 pictures, 4-bit weights | gmdcsa24-dev__shipped-v2
 Subject 4: rule 1 | gmdcsa24-test__box
+Rule 2 + vision model with 16 pictures, unsure answers raise an alarm | gmdcsa24-dev__shipped-v3
+the same without the vision model | gmdcsa24-dev__rule-v3
 Subject 4: rule 1 + vision model with 8 pictures, 16-bit weights | gmdcsa24-test__box+vlm
+Subject 4: rule 2 + vision model with 16 pictures | gmdcsa24-test__shipped-v3
+Subject 4: rule 2 | gmdcsa24-test__rule-v3
 -->
 | | Falls found | False alerts | Recall [95% CI] | Precision [95% CI] | Median delay (s) | Code |
 |---|---|---|---|---|---|---|
@@ -518,11 +548,18 @@ Subject 4: rule 1 + vision model with 8 pictures, 16-bit weights | gmdcsa24-test
 | Rule 2 | 59 of 61 | 9 | 0.97 [0.89-0.99] | 0.87 [0.77-0.93] | 2.22 | `b123bce` |
 | Rule 2 + vision model with 8 pictures, 4-bit weights | 56 of 61 | 3 | 0.92 [0.82-0.96] | 0.95 [0.86-0.98] | 2.71 | `b123bce` |
 | Subject 4: rule 1 | 14 of 17 | 5 | 0.82 [0.59-0.94] | 0.74 [0.51-0.88] | 1.86 | `526eed6-dirty` |
+| Rule 2 + vision model with 16 pictures, unsure answers raise an alarm | 59 of 61 | 5, 4 of them only "possible" | 0.97 [0.89-0.99] | 0.92 [0.83-0.97] | 3.00 | `0b17861` |
+| the same without the vision model | 59 of 61 | 9 | 0.97 [0.89-0.99] | 0.87 [0.77-0.93] | 2.22 | `0b17861` |
 | Subject 4: rule 1 + vision model with 8 pictures, 16-bit weights | 14 of 17 | 4 | 0.82 [0.59-0.94] | 0.78 [0.55-0.91] | 2.39 | `526eed6-dirty` |
+| Subject 4: rule 2 + vision model with 16 pictures | 16 of 17 | 7, 4 of them only "possible" | 0.94 [0.73-0.99] | 0.70 [0.49-0.84] | 2.61 | `0b17861` |
+| Subject 4: rule 2 | 16 of 17 | 7 | 0.94 [0.73-0.99] | 0.70 [0.49-0.84] | 1.81 | `0b17861` |
 <!-- /compare:earlier -->
 
-In these versions the vision model could only say yes or no. With 8 pictures and rule 2 it silenced two real falls, and one
-alarm came too late. That is why the final version shows it 16 pictures, and why an unsure answer now raises an alarm.
+With 8 pictures the vision model could only say yes or no. With rule 2 it silenced two real falls, and one alarm came too late.
+That is why it is now shown 16 pictures, and why an unsure answer raises an alarm. Rule 3 is the present one.
+
+The sections on detector size, delay, speed, memory, the long run and search were measured with rule 2. Rule 3 gives the same
+result for every development clip; one alarm comes a tenth of a second earlier.
 
 ### What a visual token costs
 

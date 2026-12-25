@@ -21,7 +21,7 @@ from typing import Any
 
 import numpy as np
 
-from oculyx.core.types import Assessment, EventCandidate, Frame
+from oculyx.core.types import Assessment, EventCandidate, EventKind, Frame
 from oculyx.reason.prompts import CLOSE_UP, CONFIRM, DESCRIBE, MATCH, PROMPT_VERSION
 from oculyx.reason.views import ViewConfig, build
 
@@ -71,6 +71,15 @@ class TransformersReasoner:
         self._yes, self._no = self._answer_ids("yes"), self._answer_ids("no")
         self._context: tuple[Sequence[Frame], list[dict], Any, Any] | None = None
         self._busy = threading.Lock()  # one call at a time: watching and searching share the model
+        self._warm_up()
+
+    def _warm_up(self) -> None:
+        """The first check takes up to three times as long as the others. In a home it may well be about a
+        real fall, so it is spent on black pictures while the model is loading."""
+        blank = np.zeros((360, 640, 3), np.uint8)
+        clip = [Frame("warm-up", i, i / 10, blank) for i in range(30)]
+        self.assess(EventCandidate("warm-up", EventKind.FALL, 1.5, 2.5, 1.0), clip)
+        self._context = None
 
     def _answer_ids(self, word: str) -> list[int]:
         encode = self._processor.tokenizer.encode

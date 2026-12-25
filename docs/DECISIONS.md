@@ -74,6 +74,10 @@ see somebody on the floor. Three small additions brought back 6 of the 8 at no c
 helped where the detector lost the person, and the licences of the training data of the common ones are disputed
 ([mmpose #3275](https://github.com/open-mmlab/mmpose/issues/3275)).
 
+The [final test](../BENCHMARKS.md#ten-new-people-in-a-new-room) asked the same question again: somebody who falls towards the
+camera keeps the outline of somebody standing. Again the boxes were enough, because the head ends up where the feet were. A
+pose model may still do better; that has to be measured on new clips.
+
 *Cost:* the outline cannot tell a fall from lying down quickly. That is what the vision model is for.
 
 ### D-019 Three separate questions about an incident
@@ -81,7 +85,8 @@ Whether the person is still down, whether the vision model believes in a fall, a
 different questions with different evidence. One list of states could not say "down, and not confirmed yet".
 
 - **Upright again** needs height as well as shape, 60% of the earlier height for a second, so that sitting up on the floor
-  does not count. The outline cannot tell standing from sitting on a chair, hence the careful wording.
+  does not count, and the head must have come up since the fall, so that lying lengthwise in the picture does not. The
+  outline cannot tell standing from sitting on a chair, hence the careful wording.
 - **Lost from view** is an answer of its own. The detector often loses people on the floor; to call that "left the room"
   would be a false all-clear.
 - **An incident is stored before anything checks it.** Whatever fails afterwards, it stays, as unconfirmed.

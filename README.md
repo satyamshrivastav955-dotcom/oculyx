@@ -11,8 +11,8 @@ telemetry.
 *Real output, not a mock-up. The clip is from [GMDCSA24](https://doi.org/10.5281/zenodo.12921216) (CC BY 4.0), acted. The person
 was blurred before Oculyx saw the video, and the last picture is held.*
 
-> **Do not rely on it for anyone's safety.** In its last test it missed 21 of 50 falls, and it raises false
-> alarms. So far it has only been measured on short, acted clips. It is not a medical device.
+> **Do not rely on it for anyone's safety.** In its last test on new people it missed 21 of 50 falls, and
+> it raises false alarms. So far it has only been measured on short, acted clips. It is not a medical device.
 
 ## What it does
 
@@ -28,16 +28,17 @@ was blurred before Oculyx saw the video, and the last picture is held.*
 
 | | |
 |---|---|
-| **Ten new people in a new room** | **29 of 50 falls found; 1 false alarm in 50 everyday clips** |
+| **Ten new people in a new room, unseen** | **29 of 50 falls found; 1 false alarm in 50 everyday clips** |
+| The same clips after repairing what the test showed | 38 of 50 falls found; still 1 false alarm |
 | Three people it was developed on | 59 of 61 falls found; 5 false alarms in 123 clips |
 | From the start of a fall until the message is sent | about 4 seconds; 5 in the slowest of 12 falls |
 | Speed | 10 pictures a second, each done in about 45 ms |
 | Checking one possible fall | about 1 second |
 | Memory | 3.5 of 6 GB on the graphics card, 2.1 GB of system memory |
 
-**The first row is the honest one.** Oculyx finds most falls to the side, but missed 9 of 10 forward falls towards the
-camera, because a person who lies lengthwise in the picture still has the outline of somebody standing. That is the next
-thing to [improve](docs/ROADMAP.md). How this was measured, what else was tried, and what the numbers do *not* show:
+**The first row is the honest one.** It showed that falls towards the camera were missed, because a person who lies lengthwise in
+the picture still has the outline of somebody standing. That is repaired, but these clips are no longer unseen: the next honest
+number needs [another dataset](docs/ROADMAP.md). How this was measured, what else was tried, and what the numbers do *not* show:
 **[BENCHMARKS.md](BENCHMARKS.md)**.
 
 ## How it works

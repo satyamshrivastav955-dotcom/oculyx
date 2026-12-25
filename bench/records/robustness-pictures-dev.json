@@ -4,7 +4,7 @@
  "env": {
   "oculyx_core": "0.1.0",
   "oculyx_bench": "0.1.0",
-  "git": "0b17861",
+  "git": "8b053ac",
   "python": "3.12.14",
   "numpy": "2.5.4",
   "opencv": "5.0.0",
@@ -18,13 +18,13 @@
     {
      "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
      "vram_total_mb": 6141,
-     "vram_free_mb": 5921,
+     "vram_free_mb": 5297,
      "driver": "581.86"
     }
    ]
   },
   "full_speed": true,
-  "timestamp_utc": "2026-12-25T15:04:00+00:00"
+  "timestamp_utc": "2026-12-25T18:04:40+00:00"
  },
  "rows": [
   {
@@ -71,11 +71,11 @@
    "name": "a quarter of the light",
    "person_seen": 0.9380836378400325,
    "rule": {
-    "found": 55,
+    "found": 56,
     "false": 12
    },
    "shipped": {
-    "found": 55,
+    "found": 56,
     "false": 8,
     "unsure": 8
    },
@@ -91,12 +91,12 @@
    "name": "an eighth of the light",
    "person_seen": 0.822675598863175,
    "rule": {
-    "found": 51,
-    "false": 9
+    "found": 52,
+    "false": 10
    },
    "shipped": {
-    "found": 50,
-    "false": 6,
+    "found": 51,
+    "false": 7,
     "unsure": 4
    },
    "brightness_median": 14.560221354166666,
@@ -111,13 +111,13 @@
    "name": "a sixteenth of the light",
    "person_seen": 0.45574502639058057,
    "rule": {
-    "found": 44,
+    "found": 45,
     "false": 7
    },
    "shipped": {
-    "found": 40,
+    "found": 41,
     "false": 4,
-    "unsure": 18
+    "unsure": 19
    },
    "brightness_median": 7.1171875,
    "brightness_range": [
@@ -131,11 +131,11 @@
    "name": "strong noise",
    "person_seen": 0.8845919610231425,
    "rule": {
-    "found": 52,
+    "found": 54,
     "false": 13
    },
    "shipped": {
-    "found": 52,
+    "found": 54,
     "false": 10,
     "unsure": 13
    },
@@ -151,12 +151,12 @@
    "name": "out of focus",
    "person_seen": 0.9059074299634592,
    "rule": {
-    "found": 54,
-    "false": 11
+    "found": 55,
+    "false": 12
    },
    "shipped": {
-    "found": 53,
-    "false": 10,
+    "found": 54,
+    "false": 11,
     "unsure": 7
    },
    "brightness_median": 120.19791666666666,
@@ -191,11 +191,11 @@
    "name": "160 pixels wide",
    "person_seen": 0.9474218432805521,
    "rule": {
-    "found": 55,
+    "found": 57,
     "false": 14
    },
    "shipped": {
-    "found": 55,
+    "found": 57,
     "false": 9,
     "unsure": 9
    },
@@ -209,5 +209,5 @@
   }
  ],
  "falls": 61,
- "system": "fall-bbox-v2+rfdetr-nano-t0.15@10fps+confirm:qwen3vl-2b-nf4-f16-s640-fall-confirm-v1[0.3-0.7]"
+ "system": "fall-bbox-v3+rfdetr-nano-t0.15@10fps+confirm:qwen3vl-2b-nf4-f16-s640-fall-confirm-v1[0.3-0.7]"
 }

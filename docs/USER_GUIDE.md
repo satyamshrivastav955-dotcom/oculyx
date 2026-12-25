@@ -2,7 +2,8 @@
 
 Oculyx watches one camera on your own computer and tells you when someone seems to have fallen.
 
-**It misses many falls and raises some false alarms**: in its last test it found 29 of 50
+**It misses many falls and raises some false alarms**: in its last test on new people it found
+29 of 50, and 38 of the same 50 since its largest weakness was repaired
 ([measurements](../BENCHMARKS.md)). Use it as an extra pair of eyes. It does not replace a pendant alarm, a carer
 or a visit, and it is not a medical device.
 
@@ -34,7 +35,7 @@ On Windows, if `uv sync` fails with a path error, set `UV_CACHE_DIR` to a short 
 - Mount it at about head height or higher, looking slightly down, so that a standing person fits in the picture
   from head to feet.
 - Choose a side from which people **cross** the picture instead of walking towards the camera. A fall straight
-  towards it is usually missed, because the person then lies lengthwise in the picture.
+  towards it is harder to recognise, because the person then lies lengthwise in the picture.
 - Leave a light on. In a dark room the camera sees nobody; Oculyx warns when the picture is too dark.
 - One person per camera works best. People who overlap are easily confused with each other.
 - Tell everyone who can be seen that they are being watched ([legal notes](LEGAL.md)). Never point it at a
