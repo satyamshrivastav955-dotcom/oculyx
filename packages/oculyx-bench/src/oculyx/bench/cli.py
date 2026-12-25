@@ -180,7 +180,8 @@ def cmd_prepare(args: Namespace) -> int:
         clips, falls = prepare_mod.prepare(args.dataset, args.data)
     except (OSError, prepare_mod.PrepareError) as exc:
         print(f"error: {exc}", file=sys.stderr)
-        hint = f"oculyx-bench fetch {args.dataset}/ simplexsigil2/omnifall/ --yes"
+        labels = " simplexsigil2/omnifall/" if args.dataset in prepare_mod.SOURCES else ""
+        hint = f"oculyx-bench fetch {args.dataset}/{labels} --yes"
         print(f"The files come from: {hint}", file=sys.stderr)
         return 1
     print(f"{clips} clips with {falls} falls in {args.data / 'suites' / args.dataset}")
@@ -278,7 +279,7 @@ def main(argv: list[str] | None = None) -> int:
     pin.set_defaults(func=cmd_pin_hf)
 
     pre = sub.add_parser("prepare", help="turn a downloaded dataset into a suite for `run`")
-    pre.add_argument("dataset", choices=list(prepare_mod.SOURCES))
+    pre.add_argument("dataset", choices=prepare_mod.DATASETS)
     pre.add_argument("--data", type=Path, default=DEFAULT_DATA)
     pre.set_defaults(func=cmd_prepare)
 

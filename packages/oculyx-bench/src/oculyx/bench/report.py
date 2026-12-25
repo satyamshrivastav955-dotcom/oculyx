@@ -387,6 +387,51 @@ def render_soak(doc: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_whole_clips(doc: dict[str, Any]) -> str:
+    names = {
+        "Fall": "**A fall**",
+        "NGD": "Getting down",
+        "NGU": "Getting up",
+        "SIT": "Sitting",
+        "WALK": "Walking",
+    }
+    clips = doc["clips"]
+    falls = [c for c in clips if c["shows"] == "Fall"]
+    people: dict[str, list[dict[str, Any]]] = {}
+    for c in sorted(falls, key=lambda c: c["person"] or "~"):
+        people.setdefault(c["person"] or "not named", []).append(c)
+    minutes = sum(c["duration_s"] for c in clips) / 60
+    lines = [
+        f"Suite `{doc['suite']}`, system `{doc['system']}`: {len(clips)} clips, {minutes:.0f} minutes. "
+        f"{_origin(doc['env'])}.",
+        "",
+        f'| The clip shows | Clips | With an alarm | Of these only "possible" | The rule alone '
+        f"| The rule alone, last picture held for {doc['after_s']:g} s |",
+        "|---|---|---|---|---|---|",
+    ]
+    for key, name in names.items():
+        rows = [c for c in clips if c["shows"] == key]
+        alarmed = [c for c in rows if c["alarms"]]
+        possible = sum(all(v == "unconfirmed" for _, v in c["alarms"]) for c in alarmed)
+        rule, late = sum(c["rule"] > 0 for c in rows), sum(c["rule_held"] > 0 for c in rows)
+        lines.append(f"| {name} | {len(rows)} | {len(alarmed)} | {possible} | {rule} | {late} |")
+    found = sum(bool(c["alarms"]) for c in falls)
+    again = sum(len(c["alarms"]) > 1 for c in falls)
+    low, high = doc["found_ci95"]
+    lines += [
+        "",
+        f"Falls found: {found} of {len(falls)}, {found / len(falls):.2f} [{low:.2f}-{high:.2f}]. "
+        f"With a second alarm in the same clip: {again}.",
+        "",
+        "| Person who falls | " + " | ".join(people) + " |",
+        "|---|" + "---|" * len(people),
+        "| Found | "
+        + " | ".join(f"{sum(bool(c['alarms']) for c in v)} of {len(v)}" for v in people.values())
+        + " |",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 RENDERERS: dict[str, Callable[[dict[str, Any]], str]] = {
     "oculyx.results/1": render_event_results,
     "oculyx.b0/1": render_b0,
@@ -399,6 +444,7 @@ RENDERERS: dict[str, Callable[[dict[str, Any]], str]] = {
     "oculyx.detectors/1": render_detectors,
     "oculyx.memory-full/1": render_memory_full,
     "oculyx.soak/1": render_soak,
+    "oculyx.whole-clips/1": render_whole_clips,
 }
 
 

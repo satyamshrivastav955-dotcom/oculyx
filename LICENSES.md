@@ -18,7 +18,8 @@ weights (partly trained on data for non-commercial use; [open question](https://
 | Dataset | Licence | Used for |
 |---|---|---|
 | [GMDCSA24 v2.0](https://doi.org/10.5281/zenodo.12921216) | CC-BY-4.0 | development, subjects 1 to 3; subject 4 held out |
-| [CAUCAFall v4](https://doi.org/10.17632/7w7fccy7ky.4) | CC-BY-4.0 | final test |
+| [CAUCAFall v4](https://doi.org/10.17632/7w7fccy7ky.4) | CC-BY-4.0 | second test, development since |
+| [HARE](https://doi.org/10.5281/zenodo.24432867), 1,216 clips | CC-BY-4.0; its authors ask for use in research only | third test |
 | [OmniFall](https://huggingface.co/datasets/simplexsigil2/omnifall), labels only | **CC-BY-NC-4.0** | when each fall starts and ends |
 
 OmniFall's labels must not be used commercially or redistributed. They are used to measure Oculyx, never to train or

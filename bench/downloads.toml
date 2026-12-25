@@ -3,7 +3,8 @@
 #
 #   rfdetr/nano  Qwen/Qwen3-VL-2B-Instruct/     what `oculyx serve` needs
 #   gmdcsa24/  simplexsigil2/omnifall/          the clips and labels used for development
-#   caucafall/                                  the clips used only for the final test
+#   caucafall/                                  the clips of the final test
+#   hare/                                       the clips of the third test, 1,216 of the 4,299 in the archive
 #
 # Written by `oculyx-bench pin-hf` for Hugging Face, by hand from the hosts' published checksums otherwise.
 
@@ -1086,3 +1087,32 @@ dest = "suites/caucafall/media/side/FallSittingS9.avi"
 size_bytes = 1538776
 sha256 = "d531f4785f188f6dd94ef354557be1abf6715065f0431ee7fd65c72f55108a58"
 license = "CC-BY-4.0"
+
+[[item]]
+id = "hare/split.csv"
+kind = "dataset"
+url = "https://zenodo.org/api/records/24432867/files/hare_day_split.csv/content"
+dest = "datasets/hare/hare_day_split.csv"
+size_bytes = 313704
+md5 = "8cf915fd667d59fcf7c21bba80a89f9a"
+license = "CC-BY-4.0"
+notes = "Zenodo 10.5281/zenodo.24432867: what each clip shows, and who"
+
+[[item]]
+id = "hare/SHA256SUMS_DAY.txt"
+kind = "dataset"
+url = "https://zenodo.org/api/records/24432867/files/SHA256SUMS_DAY.txt/content"
+dest = "datasets/hare/SHA256SUMS_DAY.txt"
+size_bytes = 438382
+md5 = "997c096866a73df28adee5d1dee665a7"
+license = "CC-BY-4.0"
+
+[[item]]
+id = "hare/clips"
+kind = "dataset"
+url = "https://zenodo.org/api/records/24432867/files/HARE_DAY.zip/content"
+dest = "suites/hare/media"
+size_bytes = 2831405974
+members = "hare-clips.sha256"
+license = "CC-BY-4.0"
+notes = "single files out of an archive of 9.9 GB; the authors ask for use in research only and to identify nobody"

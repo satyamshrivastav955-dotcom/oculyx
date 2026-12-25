@@ -1,5 +1,8 @@
 import hashlib
 import textwrap
+import urllib.error
+import zipfile
+from email.message import Message
 
 import pytest
 
@@ -270,3 +273,110 @@ def test_md5_checksum_verifies(tmp_path):
     assert fetch.verify(item, tmp_path) == "ok"
     dest.write_bytes(b"zenodo fil3")
     assert fetch.verify(item, tmp_path) == "corrupt"
+
+
+# ---- single files out of a large archive ---------------------------------------------------
+
+
+class _ArchiveServer:
+    """Serves parts of one file. `trouble` lists HTTP statuses that come before the real answers."""
+
+    def __init__(self, payload, trouble=(), ignore_range=False):
+        self.payload, self.trouble, self.ignore_range = payload, list(trouble), ignore_range
+        self.sent = 0
+
+    def open(self, request, timeout=0):
+        if self.trouble:
+            headers = Message()
+            headers["Retry-After"] = "7"
+            raise urllib.error.HTTPError(request.full_url, self.trouble.pop(0), "busy", headers, None)
+        start, end = (int(x) for x in request.get_header("Range").removeprefix("bytes=").split("-"))
+        response = _FakeResponse(self.payload[start : end + 1], 200 if self.ignore_range else 206)
+        response.headers = {"Content-Range": f"bytes {start}-{end}/{len(self.payload)}"}
+        self.sent += end + 1 - start
+        return response
+
+
+CONTENT = {f"set/{n}.mp4": bytes([i]) * 5000 for i, n in enumerate("abcd")}
+
+
+@pytest.fixture
+def archive(tmp_path, monkeypatch):
+    """An archive of four files of which a and c are wanted."""
+
+    def build(wrong=None, **server):
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as z:
+            for i, (name, content) in enumerate(CONTENT.items()):
+                z.writestr(name, content, zipfile.ZIP_DEFLATED if i == 2 else zipfile.ZIP_STORED)
+        wanted = {n: hashlib.sha256(CONTENT[n]).hexdigest() for n in ("set/a.mp4", "set/c.mp4")}
+        wanted |= wrong or {}
+        (tmp_path / "chosen.sha256").write_text(
+            "# a comment\n" + "".join(f"{sha}  {name}\n" for name, sha in wanted.items())
+        )
+        (tmp_path / "a.toml").write_text(
+            '[[item]]\nid="set/clips"\nkind="dataset"\nurl="https://zenodo.org/big.zip"\ndest="media"\n'
+            'size_bytes=10000\nmembers="chosen.sha256"\nlicense="CC-BY-4.0"\n'
+        )
+        served = _ArchiveServer(packed.getvalue(), **server)
+        monkeypatch.setattr(fetch.urllib.request, "build_opener", lambda *a: served)
+        return served
+
+    return build
+
+
+def test_only_the_named_files_of_an_archive_are_downloaded(tmp_path, archive):
+    server = archive()
+    (item,) = fetch.load_items(tmp_path / "a.toml")
+    assert fetch.verify(item, tmp_path) == "missing"
+    fetch.fetch(item, tmp_path)
+    found = {p.relative_to(tmp_path / "media").as_posix(): p.read_bytes() for p in tmp_path.rglob("*.mp4")}
+    assert found == {n: CONTENT[n] for n in ("set/a.mp4", "set/c.mp4")}
+    assert fetch.verify(item, tmp_path) == "ok"
+    assert server.sent < 7000  # c is compressed; b and d would have been 5000 each
+
+
+def test_complete_files_are_not_downloaded_again_and_broken_ones_are(tmp_path, archive):
+    server = archive()
+    (item,) = fetch.load_items(tmp_path / "a.toml")
+    fetch.fetch(item, tmp_path)
+    server.sent = 0
+    fetch.fetch(item, tmp_path)
+    assert server.sent == 0
+    broken = tmp_path / "media" / "set" / "a.mp4"
+    broken.write_bytes(b"x")
+    assert fetch.verify(item, tmp_path) == "corrupt"
+    fetch.fetch(item, tmp_path)
+    assert broken.read_bytes() == CONTENT["set/a.mp4"]
+
+
+def test_a_file_that_differs_from_the_list_is_discarded(tmp_path, archive):
+    archive(wrong={"set/a.mp4": "0" * 64})
+    (item,) = fetch.load_items(tmp_path / "a.toml")
+    with pytest.raises(fetch.FetchError, match="checksum mismatch in media/set/a.mp4"):
+        fetch.fetch(item, tmp_path)
+    assert not (tmp_path / "media" / "set" / "a.mp4").exists()
+
+
+def test_a_busy_server_is_given_the_time_it_asks_for(tmp_path, archive, monkeypatch):
+    waits = []
+    monkeypatch.setattr(fetch.time, "sleep", waits.append)
+    archive(trouble=[429, 503])
+    (item,) = fetch.load_items(tmp_path / "a.toml")
+    fetch.fetch(item, tmp_path)
+    assert waits[:2] == [7.0, 7.0] and fetch.verify(item, tmp_path) == "ok"
+
+
+def test_a_server_that_only_sends_whole_files_is_refused(tmp_path, archive):
+    archive(ignore_range=True)
+    (item,) = fetch.load_items(tmp_path / "a.toml")
+    with pytest.raises(fetch.FetchError, match="cannot send a part"):
+        fetch.fetch(item, tmp_path)
+
+
+@pytest.mark.parametrize("name", ["../outside.mp4", "/outside.mp4", "a\\..\\outside.mp4", ""])
+def test_a_list_cannot_name_files_outside_its_folder(tmp_path, archive, name):
+    archive()
+    (tmp_path / "chosen.sha256").write_text(f"{'0' * 64}  {name}\n")
+    with pytest.raises(fetch.FetchError, match="not a checksum and a name"):
+        fetch.load_items(tmp_path / "a.toml")

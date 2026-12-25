@@ -84,6 +84,24 @@ GMDCSA24, subjects 1 to 3, used for development | gmdcsa24-dev__shipped-v4
 The first row is the only one about people whom nobody had looked at before. What the present version does for the next new
 people is not known; it takes a third dataset to find out.
 
+### The third test: new people under surveillance cameras
+
+**Written before the test ran.** This paragraph and the program that scores were committed before Oculyx had seen any of these
+clips, and nobody had watched one.
+
+- **The clips.** [HARE](https://doi.org/10.5281/zenodo.24432867): volunteers in one room, filmed by four cameras in its corners.
+  Used are the 1,216 clips that its authors put into their "val" and "test" parts, 266 of them with a fall. Their other clips
+  were not downloaded and stay unseen.
+- **What counts.** HARE says what a clip shows, not when. So a fall is found if there is an alarm while its clip plays or within
+  two seconds after it. An alarm in any other clip is a false one. This is not the measure of the tests above, and the numbers
+  cannot be compared one to one.
+- **The result** is the whole product with its default settings. The version is the one that finds 38 of 50 in CAUCAFall.
+  Nothing is changed for HARE, and the test runs once.
+- **Short clips.** Some may end before somebody has lain still for the 0.8 s that the rule wants. The table therefore also has the
+  rule alone with the last picture of every clip held for two seconds. That is an upper limit and not the result.
+- **Uncertainty.** The same fall can be in up to four clips, and one person falls many times. The interval comes from drawing
+  people, not clips.
+
 ### Ten new people in a new room
 
 **The test.** It ran once, with the version before this one.

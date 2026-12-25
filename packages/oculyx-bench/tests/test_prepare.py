@@ -1,5 +1,6 @@
 import json
 import zipfile
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -63,3 +64,35 @@ def test_missing_videos_are_reported_with_the_command_that_gets_them(data, capsy
     error = capsys.readouterr().err
     assert "HopS1.avi" in error and "fetch caucafall/" in error
     assert json.dumps(list((data / "suites").glob("*"))) == "[]"
+
+
+def test_clips_of_one_action_become_a_suite_without_moments(tmp_path, capsys):
+    header = "rel_path,file,class,split,participant\n"
+    files = {
+        "FALL/1.mp4-2.mp4": "Fall,test,P01",
+        "NGU/1.mp4-3.mp4": "NGU,val,",
+        "WALK/9.mp4": "WALK,train,P02",
+    }
+    (tmp_path / "datasets" / "hare").mkdir(parents=True)
+    (tmp_path / "datasets" / "hare" / "hare_day_split.csv").write_text(
+        header + "".join(f"HARE/DAY/{f},{f.split('/')[1]},{rest}\n" for f, rest in files.items())
+    )
+    assert main(["prepare", "hare", "--data", str(tmp_path)]) == 1
+    assert "fetch hare/ --yes" in capsys.readouterr().err
+    for f in list(files)[:2]:  # the third belongs to the part that is not used
+        target = tmp_path / "suites" / "hare" / "media" / "HARE" / "DAY" / f
+        target.parent.mkdir(parents=True)
+        video(target)
+    assert main(["prepare", "hare", "--data", str(tmp_path)]) == 0
+    fall, other = load_suite(tmp_path / "suites" / "hare")
+    assert (fall.events[0].start_s, fall.events[0].end_s) == (0.0, 3.0) and other.events == ()
+    assert fall.conditions["person"] == "P01" and fall.conditions["recording"] == "1"
+    assert other.conditions["shows"] == "NGU" and other.conditions["person"] == ""
+
+
+def test_the_pinned_clips_are_the_ones_that_are_prepared():
+    """Only the authors' "val" and "test" parts may be used; the rest is kept for later tests."""
+    listing = Path(__file__).resolve().parents[3] / "bench" / "hare-clips.sha256"
+    names = [r.split("  ")[1] for r in listing.read_text(encoding="utf-8").splitlines() if r[0] != "#"]
+    assert len(names) == len(set(names)) == 1216
+    assert sum("/FALL/" in n for n in names) == 266 and all(n.startswith("HARE/DAY/") for n in names)
