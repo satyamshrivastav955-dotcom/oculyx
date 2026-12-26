@@ -16,6 +16,8 @@ data/
 *.mov
 *.mkv
 *.webm
+# Except the online demo: acted, public clips with blurred people.
+!apps/dashboard/src/demo/media/*.webm
 *.npz
 # Model weights
 *.pt

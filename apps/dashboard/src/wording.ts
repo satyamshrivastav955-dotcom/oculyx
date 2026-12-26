@@ -1,11 +1,20 @@
 import type { Alert, Incident, Status } from "./api";
 
+/** Numbers stay on one line with their units. */
 export function duration(seconds: number): string {
-  if (seconds < 59.95) return `${seconds.toFixed(1)} s`;
+  if (seconds < 59.95) return `${seconds.toFixed(1)}\u00a0s`;
   const whole = Math.round(seconds);
-  if (whole < 3600) return `${Math.floor(whole / 60)} min ${whole % 60} s`;
+  if (whole < 3600) return `${Math.floor(whole / 60)}\u00a0min ${whole % 60}\u00a0s`;
   const minutes = Math.round(whole / 60);
-  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  return `${Math.floor(minutes / 60)}\u00a0h ${minutes % 60}\u00a0min`;
+}
+
+/** For a glance: whole minutes, so that the text does not flicker. */
+export function roughly(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 1) return "less than a minute";
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+  return `${Math.floor(minutes / 60)}\u00a0h ${minutes % 60}\u00a0min`;
 }
 
 export function clock(unix: number): string {
@@ -22,7 +31,29 @@ export function moment(unix: number, now = Date.now() / 1000): string {
     : `${at.toLocaleDateString([], { day: "numeric", month: "short" })}, ${clock(unix)}`;
 }
 
-export function outcome(i: Incident): { text: string; tone: "alert" | "good" | "soft" } {
+/** "Today", "Yesterday" or a date. */
+export function day(unix: number, now = Date.now() / 1000): string {
+  const start = (t: number) => new Date(t * 1000).setHours(0, 0, 0, 0);
+  const days = Math.round((start(now) - start(unix)) / 86_400_000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  return new Date(unix * 1000).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+}
+
+/** What an incident is called: a person's word first, then the vision model's. */
+export function label(i: Incident): string {
+  if (i.review === "real") return "Real fall";
+  if (i.review === "false_alarm") return "False alarm";
+  if (i.verification === "rejected") return "Dismissed";
+  return i.verification === "confirmed" ? "Likely fall" : "Possible fall";
+}
+
+/** The time of a live incident; the place in the video for a recording. */
+export function at(i: Incident): string {
+  return i.live ? clock(i.wall) : i.when;
+}
+
+export function outcome(i: Incident): { text: string; tone: "alert" | "good" } {
   if (i.outcome === "recovered" && i.outcome_ts !== null)
     return { text: `Upright again after ${duration(i.outcome_ts - i.ts_start)}`, tone: "good" };
   const down = duration(i.last_seen_ts - i.ts_start);
@@ -35,7 +66,7 @@ export function verdict(i: Incident): string {
   if (i.review === "false_alarm") return "You marked this as a false alarm";
   switch (i.verification) {
     case "confirmed":
-      return "The vision model thinks it was a fall";
+      return "The vision model agrees that it was a fall";
     case "rejected":
       return "The vision model thinks it was not a fall";
     case "pending":

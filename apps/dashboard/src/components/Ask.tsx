@@ -1,27 +1,31 @@
 import { type FormEvent, useState } from "react";
-import { type Answer, api, message } from "../api";
-import { Button, Panel, Problem, inputLook } from "./ui";
+import { type Answer, EXAMPLES, api, message } from "../api";
+import { IncidentRow } from "./IncidentRow";
+import { Button, Problem, input } from "./ui";
 
-const EXAMPLES = [
-  "Did anyone fall last night?",
-  "Did anyone fall near a chair this week?",
-  "Did the person get back up?",
-  "What happened before the person fell?",
-];
+const SHOWN = 20; // as many as the answer names
 
-export function Ask({ onOpen }: { onOpen: (id: string) => void }) {
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState<Answer | null>(null);
+export interface Asked {
+  question: string;
+  answer: Answer | null;
+}
+
+/** The answer names each incident on a line of its own; here they are shown as cards instead. */
+function withoutIncidents(a: Answer): string {
+  return a.incidents.length ? a.text.replace(/^- .*$\n?/gm, "").trim() : a.text;
+}
+
+/** `asked` is kept by the page around it, so that the answer is still there after looking at an incident. */
+export function Ask({ asked, onAsked }: { asked: Asked; onAsked: (a: Asked) => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false); // the vision model may need a few seconds to search
 
-  async function ask(text: string) {
-    setQuestion(text);
-    setAnswer(null);
+  async function ask(question: string) {
+    onAsked({ question, answer: null });
     setError("");
     setBusy(true);
     try {
-      setAnswer(await api.ask(text));
+      onAsked({ question, answer: await api.ask(question) });
     } catch (e) {
       setError(message(e));
     } finally {
@@ -30,45 +34,47 @@ export function Ask({ onOpen }: { onOpen: (id: string) => void }) {
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (question.trim() && !busy) void ask(question);
+    if (asked.question.trim() && !busy) void ask(asked.question);
   }
 
   return (
-    <Panel title="Ask what happened">
-      <form onSubmit={submit} className="flex gap-2">
+    <section aria-labelledby="ask">
+      <h2 id="ask" className="text-2xl font-bold">
+        Ask what happened
+      </h2>
+      <form onSubmit={submit} className="mt-3 flex max-w-3xl gap-2">
         <input
           aria-label="Question"
-          className={inputLook}
-          value={question}
+          className={input}
+          value={asked.question}
           maxLength={500}
           placeholder="How long were they on the floor?"
-          onChange={(e) => setQuestion(e.target.value)}
+          onChange={(e) => onAsked({ ...asked, question: e.target.value })}
         />
-        <Button type="submit" className="shrink-0" disabled={busy || !question.trim()}>
+        <Button look="primary" type="submit" className="shrink-0" disabled={busy || !asked.question.trim()}>
           Ask
         </Button>
       </form>
-      <p
-        aria-live="polite"
-        className={`text-sm leading-relaxed break-words whitespace-pre-line ${busy || answer ? "mt-3" : ""}`}
-      >
-        {busy ? "Looking through the saved incidents…" : answer?.text}
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {answer?.incidents.slice(0, 5).map((i) => (
-          <Button key={i.id} onClick={() => onOpen(i.id)}>
-            Open {i.when}
+      <div className="mt-2 flex flex-wrap gap-x-6">
+        {EXAMPLES.map((e) => (
+          <Button key={e} look="quiet" className="font-normal!" disabled={busy} onClick={() => void ask(e)}>
+            {e}
           </Button>
         ))}
-        {!answer &&
-          !busy &&
-          EXAMPLES.map((e) => (
-            <Button key={e} onClick={() => void ask(e)}>
-              {e}
-            </Button>
-          ))}
       </div>
+      <p aria-live="polite" className="mt-4 max-w-3xl text-lg wrap-anywhere whitespace-pre-line empty:hidden">
+        {busy ? "Looking through the saved incidents…" : asked.answer && withoutIncidents(asked.answer)}
+      </p>
+      {asked.answer?.incidents.length ? (
+        <ul className="-mx-2 mt-2 grid max-w-5xl gap-1 sm:grid-cols-2">
+          {asked.answer.incidents.slice(0, SHOWN).map((i) => (
+            <li key={i.id}>
+              <IncidentRow incident={i} described />
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <Problem text={error} />
-    </Panel>
+    </section>
   );
 }
