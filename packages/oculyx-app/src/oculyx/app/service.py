@@ -24,7 +24,7 @@ from oculyx.core.shared import Shared
 from oculyx.core.types import Frame, Track
 from oculyx.memory.store import EventStore
 from oculyx.perceive.pipeline import PerceivePipeline
-from oculyx.perceive.rules.fall import FallRule
+from oculyx.perceive.rules import fall_rules
 from oculyx.perceive.source import CameraSource, FileSource, ReplaySource, SourceError, open_source
 from oculyx.perceive.tracking import IoUTracker
 from oculyx.perceive.view import view_problem
@@ -186,7 +186,7 @@ class MonitorService:
             if self._state["state"] == "loading":
                 self._state = {**self._state, "state": "connecting"}
             self._numbers_due = 0.0
-            self._pipeline = PerceivePipeline(detector, IoUTracker(), [FallRule()], buffer_s=BUFFER_S)
+            self._pipeline = PerceivePipeline(detector, IoUTracker(), fall_rules(), buffer_s=BUFFER_S)
             monitor(
                 source,
                 self._pipeline,

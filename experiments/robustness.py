@@ -30,7 +30,7 @@ import numpy as np
 
 from oculyx.bench.cli import filter_clips, make_system, rule_system
 from oculyx.bench.metrics import ClipOutcome, compute_metrics
-from oculyx.bench.rule_system import ahead
+from oculyx.bench.rule_system import ahead, one_per_fall
 from oculyx.bench.runner import environment
 from oculyx.bench.schema import ClipRecord, Prediction, load_suite
 from oculyx.core.types import Detection, EventCandidate, Frame
@@ -86,7 +86,9 @@ def score(clips, system, change) -> dict:
     outcomes = []
     for clip in clips:
         found = [c for _, _, cs in system.replay(clip, change(system.seen(clip).rows, clip)) for c in cs]
-        outcomes.append(ClipOutcome(clip, tuple(Prediction("fall", c.ts_detect) for c in found)))
+        outcomes.append(
+            ClipOutcome(clip, tuple(Prediction("fall", c.ts_detect) for c in one_per_fall(found)))
+        )
     return compute_metrics(outcomes)["overall"]
 
 
@@ -223,9 +225,10 @@ def pictures(clips, system, only: list[str]) -> dict:
         verdicts = [shipped.vision.judge(p) for p in scores(name, change, moments)]
 
         def alerts(kept, moments=moments) -> list[ClipOutcome]:
-            times: dict[str, list[Prediction]] = {c.clip_id: [] for c in clips}
+            left: dict[str, list[EventCandidate]] = {c.clip_id: [] for c in clips}
             for (clip, cand), keep in zip(moments, kept, strict=True):
-                times[clip.clip_id] += [Prediction("fall", cand.ts_detect)] * keep
+                left[clip.clip_id] += [cand] * keep
+            times = {i: [Prediction("fall", c.ts_detect) for c in one_per_fall(cs)] for i, cs in left.items()}
             return [ClipOutcome(c, tuple(times[c.clip_id])) for c in clips]
 
         a = compute_metrics(alerts([True] * len(moments)))["overall"]

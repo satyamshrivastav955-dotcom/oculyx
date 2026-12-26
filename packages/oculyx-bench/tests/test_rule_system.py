@@ -1,9 +1,10 @@
 from pathlib import Path
 
+import numpy as np
 import pytest
 
-from oculyx.bench.rule_system import AnalysisSettings, DetectionCache, Seen, _load, _save, ahead
-from oculyx.core.types import Detection
+from oculyx.bench.rule_system import AnalysisSettings, DetectionCache, Seen, _load, _save, ahead, one_per_fall
+from oculyx.core.types import Detection, EventCandidate, EventKind
 
 
 class CountingDetector:
@@ -37,9 +38,16 @@ def test_save_load_round_trip(tmp_path):
     assert abs(back[2][1][0].score - 0.9) < 1e-6
 
 
+def test_the_points_of_the_body_are_saved_with_everybody(tmp_path):
+    body = np.random.default_rng(0).random((17, 3), np.float32)
+    here = Detection("person", 0.5, (0, 0, 10, 20), body), Detection("person", 0.7, (5, 5, 9, 9), body + 1)
+    _save(tmp_path / "c.npz", Seen([(0.0, []), (0.1, list(here))], (48, 64)))
+    first, second = _load(tmp_path / "c.npz").rows[1][1]
+    assert (first.points == body).all() and (second.points == body + 1).all()
+
+
 def _tiny_video(path: Path, frames=12, fps=10):
     import cv2
-    import numpy as np
 
     writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"), fps, (32, 24))
     for i in range(frames):
@@ -119,3 +127,11 @@ def test_cache_key_changes_with_settings(tmp_path):
     calls = det.calls
     cache.get_or_compute(clip, "counting", AnalysisSettings(5, 32), lambda: det)
     assert det.calls > calls
+
+
+def test_a_fall_that_both_rules_report_is_one_alert():
+    def says(rule, ts):
+        return EventCandidate("cam", EventKind.FALL, ts - 1, ts, 0.9, {"rule": rule})
+
+    first, other, again, later = says("a", 2.0), says("b", 3.0), says("a", 10.0), says("b", 20.0)
+    assert one_per_fall([first, other, again, later]) == [first, again, later]

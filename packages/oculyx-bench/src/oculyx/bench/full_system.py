@@ -1,8 +1,8 @@
 """The whole product as a system under test: detector, tracker and rule, then the vision model's judgement.
 
 Settings come from the same `OculyxConfig` the product uses, and the model sees the same pictures it would
-see live. Its answers are cached per (candidate, model, view, prompt), so changing only the thresholds
-costs nothing.
+see live. Its answers are cached per (candidate, detector, model, view, prompt), so changing only the
+thresholds costs nothing.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from oculyx.bench.rule_system import RuleSystem
+from oculyx.bench.rule_system import RuleSystem, same_fall
 from oculyx.bench.schema import ClipRecord, Prediction
 from oculyx.core.config import VisionConfig
 from oculyx.core.interfaces import Reasoner
@@ -34,7 +34,9 @@ class FullSystem:
         self._make = make_reasoner
         self._reasoner: Reasoner | None = None
         s = rule.settings
-        self.cache_root = cache_root / f"{reasoner_name}@{s.target_fps:g}fps-{s.max_side}px"
+        self.cache_root = (
+            cache_root / f"{reasoner_name}@{s.target_fps:g}fps-{s.max_side}px" / rule.detector_key
+        )
         limits = f"{vision.reject_below:g}-{vision.confirm_from:g}"
         self.name = f"{rule.name}+confirm:{reasoner_name}[{limits}]"
         self._log: list[dict] = []
@@ -72,12 +74,18 @@ class FullSystem:
         self.rule.prepare(clips)
 
     def process_clip(self, clip: ClipRecord) -> list[Prediction]:
-        preds = []
+        preds: list[Prediction] = []
+        kept: list[EventCandidate] = []
         for cand in self.rule.candidates(clip):
+            # A second rule's report of a fall that already raised an alarm raises no other. If the first
+            # was dismissed, the second is checked. `SceneMonitor` does the same.
+            if any(same_fall(k, cand) for k in kept):
+                continue
             row = self._assess(clip, cand)
             verdict = self.vision.judge(row["probability"])
             self._log.append({"clip": clip.clip_id, "ts": cand.ts_detect, "verdict": verdict, **row})
             if verdict != "rejected":
+                kept.append(cand)
                 # An alert cannot leave before the model has answered: add its measured latency.
                 preds.append(Prediction("fall", cand.ts_detect + row["latency_s"], cand.confidence))
         return preds

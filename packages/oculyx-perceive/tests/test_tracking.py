@@ -84,3 +84,15 @@ def test_box_shape_change_during_fall_keeps_id():
         for tr_ in tr.update([Detection("person", 0.6, (x, y, x + w, y + h))], 1.0 + k / 10):
             ids.add(tr_.track_id)
     assert ids == {1}
+
+
+def test_the_points_of_the_body_stay_with_their_person():
+    tr = IoUTracker()
+    for i in range(6):
+        bodies = [np.full((17, 3), i, np.float32), np.full((17, 3), 100 + i, np.float32)]
+        boxes = [(100 + 5 * i, 50, 140 + 5 * i, 150), (400, 50, 440, 150)]
+        found = [Detection("person", 0.9, b, p) for b, p in zip(boxes, bodies, strict=True)]
+        out = tr.update(found[:: 1 if i % 2 else -1], i / 10)
+    assert {t.detection.box[0]: t.detection.points[0, 0] for t in out} == {125.0: 5.0, 400.0: 105.0}
+    (plain,) = IoUTracker(min_hits=1).update([det(1, 1)], 0.0)
+    assert plain.detection.points is None

@@ -1,4 +1,4 @@
-"""The product's detector, tracker and fall rule as a system under test, with saved detections.
+"""The product's detector, tracker and fall rules as a system under test, with saved detections.
 
 The detector takes by far the most time and trying a rule needs many runs, so detections are saved for each
 clip, detector and analysis setting. Tracker and rule then replay them in seconds, without opening the videos.
@@ -10,19 +10,19 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import deque
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
 from itertools import islice
 from pathlib import Path
-from typing import TypeVar
+from typing import Any, TypeVar
 
 import numpy as np
 
 from oculyx.bench.schema import ClipRecord, Prediction
-from oculyx.core.interfaces import Detector
+from oculyx.core.interfaces import Detector, EventRule
 from oculyx.core.types import Detection, EventCandidate, Frame, Track, as_box
-from oculyx.perceive.rules.fall import FallConfig, FallRule
+from oculyx.perceive.rules import fall_rules
 from oculyx.perceive.source import video_frames
 from oculyx.perceive.tracking import IoUTracker
 
@@ -116,8 +116,10 @@ def _save(path: Path, seen: Seen) -> None:
     counts = np.array([len(d) for _, d in rows], dtype=np.int32)
     boxes = np.array([d.box for _, ds in rows for d in ds], dtype=np.float32).reshape(-1, 4)
     scores = np.array([d.score for _, ds in rows for d in ds], dtype=np.float32)
+    points = [d.points for _, ds in rows for d in ds if d.points is not None]
+    more: dict[str, Any] = {"points": np.stack(points)} if points else {}
     tmp = path.with_suffix(".tmp.npz")
-    np.savez(tmp, ts=ts, counts=counts, boxes=boxes, scores=scores, shape=seen.shape)
+    np.savez(tmp, ts=ts, counts=counts, boxes=boxes, scores=scores, shape=seen.shape, **more)
     tmp.replace(path)
 
 
@@ -125,16 +127,34 @@ def _load(path: Path) -> Seen:
     with np.load(path) as z:
         ts, counts, boxes, scores = z["ts"], z["counts"], z["boxes"], z["scores"]
         height, width = z["shape"]
+        points = z["points"] if "points" in z else [None] * len(boxes)
     rows, i = [], 0
     for t, n in zip(ts, counts, strict=True):
-        dets = [Detection("person", float(scores[j]), as_box(boxes[j])) for j in range(i, i + n)]
+        dets = [Detection("person", float(scores[j]), as_box(boxes[j]), points[j]) for j in range(i, i + n)]
         rows.append((float(t), dets))
         i += n
     return Seen(rows, (int(height), int(width)))
 
 
+SAME_FALL_S = 8.0
+
+
+def same_fall(first: EventCandidate, second: EventCandidate) -> bool:
+    """Whether another rule reported what `first` had reported already."""
+    another = first.evidence.get("rule") != second.evidence.get("rule")
+    return another and second.ts_detect - first.ts_detect < SAME_FALL_S
+
+
+def one_per_fall(reported: Iterable[EventCandidate]) -> list[EventCandidate]:
+    kept: list[EventCandidate] = []
+    for cand in reported:
+        if not any(same_fall(k, cand) for k in kept):
+            kept.append(cand)
+    return kept
+
+
 class RuleSystem:
-    """Every moment that the fall rule reports is an alert, at the time at which it is reported."""
+    """Every fall that a rule reports is an alert, at the time at which it is first reported."""
 
     def __init__(
         self,
@@ -142,14 +162,15 @@ class RuleSystem:
         threshold: float = 0.4,
         settings: AnalysisSettings | None = None,
         cache_root: Path = Path("data/cache/detections"),
-        rule_config: FallConfig | None = None,
+        rules: Callable[[], Sequence[EventRule]] = fall_rules,
     ) -> None:
         self.settings = settings or AnalysisSettings()
         self.detector_size, self.threshold = detector_size, threshold
         self.detector_key = f"rfdetr-{detector_size}-t{threshold}"
         self.cache = DetectionCache(cache_root)
-        self.rule_config = rule_config
-        self.name = f"{FallRule.name}+{self.detector_key}@{self.settings.target_fps:g}fps"
+        self.rules = rules
+        names = [r.name for r in rules()][: 2 if detector_size == "pose" else 1]
+        self.name = f"{'+'.join(names)}+{self.detector_key}@{self.settings.target_fps:g}fps"
         self._detector: Detector | None = None
 
     def _make_detector(self) -> Detector:
@@ -169,15 +190,15 @@ class RuleSystem:
     def replay(
         self, clip: ClipRecord, rows: Rows | None = None
     ) -> Iterator[tuple[Frame, list[Track], list[EventCandidate]]]:
-        """Track people and apply the rule to saved detections, or to changed ones. Pictures are blank."""
-        tracker, rule, seen = IoUTracker(), FallRule(self.rule_config), self.seen(clip)
+        """Track people and apply the rules to saved detections, or to changed ones. Pictures are blank."""
+        tracker, rules, seen = IoUTracker(), self.rules(), self.seen(clip)
         blank = seen.blank
         for i, (ts, found) in enumerate(seen.rows if rows is None else rows):
             frame, tracks = Frame(clip.camera_id, i, ts, blank), tracker.update(found, ts)
-            yield frame, tracks, rule.update(frame, tracks)
+            yield frame, tracks, [c for rule in rules for c in rule.update(frame, tracks)]
 
     def candidates(self, clip: ClipRecord) -> list[EventCandidate]:
         return [c for _, _, found in self.replay(clip) for c in found]
 
     def process_clip(self, clip: ClipRecord) -> list[Prediction]:
-        return [Prediction("fall", c.ts_detect, c.confidence) for c in self.candidates(clip)]
+        return [Prediction("fall", c.ts_detect, c.confidence) for c in one_per_fall(self.candidates(clip))]

@@ -20,7 +20,6 @@ from oculyx.bench.rule_system import RuleSystem
 from oculyx.bench.runner import environment
 from oculyx.bench.schema import load_suite
 from oculyx.core.config import OculyxConfig
-from oculyx.perceive.detectors import RFDetrDetector
 
 RECORD = Path("bench/records/detector-size-dev.json")
 
@@ -44,7 +43,7 @@ def cost(system: RuleSystem, camera: Camera) -> dict:
 def main() -> None:
     env, clips = environment(), filter_clips(load_suite(Path("data/suites/gmdcsa24")), [], ["subject=4"])
     camera, threshold, rows = Camera(), OculyxConfig().detector.threshold, []
-    for size in RFDetrDetector.SIZES:
+    for size in ("nano", "small", "medium"):
         system = RuleSystem(size, threshold)
         row = {"size": size, **cost(system, camera)}
         system.prepare(clips)

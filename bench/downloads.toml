@@ -29,6 +29,16 @@ license = "Apache-2.0"
 notes = "md5 as pinned in rfdetr 1.11.2 assets/model_weights.py and matching the bucket's x-goog-hash"
 
 [[item]]
+id = "rfdetr/pose"
+kind = "model"
+url = "https://storage.googleapis.com/rfdetr/rf-detr-keypoint-preview-xlarge.pth"
+dest = "models/rfdetr/rf-detr-keypoint-preview-xlarge.pth"
+size_bytes = 163696618
+md5 = "6de511943ee85a547d4c5cb527daf0eb"
+license = "Apache-2.0"
+notes = "md5 as pinned in rfdetr 1.11.2 assets/model_weights.py"
+
+[[item]]
 id = "rfdetr/small"
 kind = "model"
 url = "https://storage.googleapis.com/rfdetr/small_coco/checkpoint_best_regular.pth"

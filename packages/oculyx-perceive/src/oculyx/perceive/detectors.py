@@ -11,14 +11,38 @@ import cv2
 import numpy as np
 
 from oculyx.core.types import Detection, Frame, as_box
+from oculyx.perceive.tracking import iou_matrix
 
 COCO_PERSON = 1  # RF-DETR uses the 1-based COCO category ids; person is 1
 
 
-class RFDetrDetector:
-    """RF-DETR (Apache-2.0 sizes only: nano, small, medium)."""
+TWIN_IOU = 0.8
 
-    SIZES = {"nano": "RFDETRNano", "small": "RFDETRSmall", "medium": "RFDETRMedium"}
+
+def without_twins(people: list[Detection]) -> list[Detection]:
+    """In four of ten pictures the pose model reports somebody twice, with almost the same box. Only the surer
+    one is kept. Two people who stand close together overlap far less."""
+    if len(people) < 2:
+        return people
+    boxes = np.array([d.box for d in people])
+    same = iou_matrix(boxes, boxes) >= TWIN_IOU
+    kept: list[int] = []
+    for i in sorted(range(len(people)), key=lambda i: -people[i].score):
+        if not same[i, kept].any():
+            kept.append(i)
+    return [people[i] for i in sorted(kept)]
+
+
+class RFDetrDetector:
+    """RF-DETR (Apache-2.0 models only). "pose" also finds 17 points of each body, for the posture rule."""
+
+    SIZES = {
+        "nano": "RFDETRNano",
+        "small": "RFDETRSmall",
+        "medium": "RFDETRMedium",
+        "pose": "RFDETRKeypointPreview",
+    }
+    FILES = {"pose": "rf-detr-keypoint-preview-xlarge.pth"}
 
     def __init__(
         self,
@@ -40,7 +64,7 @@ class RFDetrDetector:
         logging.getLogger("rf-detr").setLevel(logging.ERROR)
         self.name = f"rfdetr-{size}"
         self.threshold = threshold
-        weights = weights_dir / f"rf-detr-{size}.pth"
+        weights = weights_dir / self.file(size)
         get = f"run `oculyx-bench fetch rfdetr/{size} --yes` (verified download)"
         if not weights.exists():
             raise FileNotFoundError(f"{weights} is missing; {get}")
@@ -55,14 +79,27 @@ class RFDetrDetector:
         chosen = {} if device == "auto" else {"device": device}
         self._model = getattr(rfdetr, self.SIZES[size])(pretrain_weights=str(weights), **chosen)
         if optimize:
-            self._model.inference(compile=False)  # eval mode and an inference copy
+            # Eval mode and an inference copy. Half precision makes the pose model a third faster and moves
+            # its points by 0.1 pixels.
+            half = size == "pose" and device != "cpu" and torch.cuda.is_available()
+            self._model.inference(compile=False, dtype=torch.float16 if half else torch.float32)
         # The first run on a GPU takes seconds. Paid here, so that it never costs the first seconds of a
         # camera that already counts as being watched.
         self.detect(Frame("warm-up", 0, 0.0, np.zeros((360, 640, 3), np.uint8)))
 
+    @classmethod
+    def file(cls, size: str) -> str:
+        return cls.FILES.get(size, f"rf-detr-{size}.pth")
+
     def detect(self, frame: Frame) -> list[Detection]:
         rgb = cv2.cvtColor(frame.image, cv2.COLOR_BGR2RGB)
         result = self._model.predict(rgb, threshold=self.threshold)
+        if self.name == "rfdetr-pose":  # the model knows nothing but people
+            if not len(result.xy):
+                return []
+            points = np.concatenate([result.xy, result.keypoint_confidence[..., None]], -1, dtype=np.float32)
+            people = zip(result.data["xyxy"], result.detection_confidence, points, strict=True)
+            return without_twins([Detection("person", float(s), as_box(b), p) for b, s, p in people])
         out = []
         for box, score, cls in zip(result.xyxy, result.confidence, result.class_id, strict=True):
             if int(cls) == COCO_PERSON:

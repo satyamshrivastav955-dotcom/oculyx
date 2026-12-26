@@ -30,7 +30,7 @@ from oculyx.core.types import Frame
 from oculyx.memory.store import EventStore
 from oculyx.perceive.detectors import RFDetrDetector
 from oculyx.perceive.pipeline import PerceivePipeline
-from oculyx.perceive.rules.fall import FallRule
+from oculyx.perceive.rules import fall_rules
 from oculyx.perceive.source import video_frames
 from oculyx.perceive.tracking import IoUTracker
 from oculyx.reason.transformers_reasoner import TransformersReasoner
@@ -76,7 +76,7 @@ def main() -> None:
         detector = RFDetrDetector(CFG.detector.size, CFG.detector.threshold)
         reasoner = Shared(TransformersReasoner)
         load_vision(reasoner)
-        pipeline = PerceivePipeline(detector, IoUTracker(), [FallRule()], buffer_s=BUFFER_S)
+        pipeline = PerceivePipeline(detector, IoUTracker(), fall_rules(), buffer_s=BUFFER_S)
 
         def look(frame: Frame, *_) -> None:
             took.append(pipeline.stats.per_frame_ms[-1])

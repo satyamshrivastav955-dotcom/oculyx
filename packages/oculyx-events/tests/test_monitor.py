@@ -145,3 +145,26 @@ def test_standing_before_a_fall_out_of_sight_does_not_count_as_getting_up():
     assert r.opened[0].outcome is Outcome.DOWN  # seen again for half a second: too short to say
     r.step(1, person(STAND))
     assert r.opened[0].outcome is Outcome.RECOVERED and abs(r.opened[0].outcome_ts - 4.0) < 0.01
+
+
+def test_a_second_rule_is_not_silenced_by_the_dismissal_of_the_first():
+    """Both rules report the same fall while the first report is still being checked."""
+    r = Run().step(2, person(STAND)).step(1, person(LIE), fall=1).step(1, person(LIE), fall=1)
+    assert len(r.opened) == 1  # so far it is one fall
+    r.dismissed.add(r.opened[0].incident_id)
+    r.step(3, person(LIE))
+    first, second = r.opened
+    assert first.candidate.ts_detect == 2.0 and second.candidate.ts_detect == 3.0
+    r.dismissed.add(second.incident_id)
+    assert len(r.step(9, person(LIE)).opened) == 2
+
+
+def test_a_second_report_is_forgotten_when_its_pictures_are_gone():
+    r = Run().step(2, person(STAND)).step(1, person(LIE), fall=1).step(6, person(LIE), fall=1)
+    r.dismissed.add(r.opened[0].incident_id)
+    assert len(r.step(5, person(LIE)).opened) == 1
+
+
+def test_a_confirmed_fall_raises_no_second_alarm():
+    r = Run().step(2, person(STAND)).step(1, person(LIE), fall=1).step(9, person(LIE), fall=1)
+    assert len(r.opened) == 1

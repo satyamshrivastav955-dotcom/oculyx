@@ -151,7 +151,7 @@ def _serve(args: argparse.Namespace, cfg: OculyxConfig) -> int:
 
 def _run(args: argparse.Namespace, cfg: OculyxConfig) -> int:
     from oculyx.perceive.pipeline import PerceivePipeline
-    from oculyx.perceive.rules.fall import FallRule
+    from oculyx.perceive.rules import fall_rules
     from oculyx.perceive.tracking import IoUTracker
 
     source = open_source(args.source, target_fps=cfg.camera.fps, max_side=cfg.camera.max_side)
@@ -159,7 +159,7 @@ def _run(args: argparse.Namespace, cfg: OculyxConfig) -> int:
     with _monitoring(cfg) as (store, _):
         try:
             print("Loading the models (this can take a minute)...")
-            pipeline = PerceivePipeline(detector.get(), IoUTracker(), [FallRule()], buffer_s=BUFFER_S)
+            pipeline = PerceivePipeline(detector.get(), IoUTracker(), fall_rules(), buffer_s=BUFFER_S)
             _, why = load_vision(reasoner)
             if why:
                 print(f"Falls will stay unconfirmed: {why}.")

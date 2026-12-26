@@ -30,7 +30,7 @@ from oculyx.core.power import full_speed
 from oculyx.core.types import EventCandidate, EventKind, Frame
 from oculyx.perceive.detectors import RFDetrDetector
 from oculyx.perceive.pipeline import PerceivePipeline
-from oculyx.perceive.rules.fall import FallRule
+from oculyx.perceive.rules import fall_rules
 from oculyx.perceive.source import video_frames
 from oculyx.perceive.tracking import IoUTracker
 
@@ -158,7 +158,7 @@ def main() -> None:
     t = time.perf_counter()
     detector = RFDetrDetector(CFG.detector.size, CFG.detector.threshold)
     note("detector_load_s", round(time.perf_counter() - t, 1))
-    pipeline = PerceivePipeline(detector, IoUTracker(), [FallRule()], buffer_s=8.0)
+    pipeline = PerceivePipeline(detector, IoUTracker(), fall_rules(), buffer_s=8.0)
     for i in range(20):
         pipeline.process(camera.frame(i, i / 10))
     took = []
@@ -170,7 +170,7 @@ def main() -> None:
     rate = round(1000 / statistics.mean(took), 1)
     note("as_fast_as_possible", {"pictures_per_s": rate, **typical(took), **meter.load})
 
-    pipeline = PerceivePipeline(detector, IoUTracker(), [FallRule()], buffer_s=8.0)
+    pipeline = PerceivePipeline(detector, IoUTracker(), fall_rules(), buffer_s=8.0)
     with Meter() as meter:
         watching = camera.watch(pipeline, for_seconds(15))
     note("watching", {**watching, **meter.load})
@@ -230,7 +230,7 @@ def main() -> None:
     t = time.perf_counter()
     cpu = RFDetrDetector(CFG.detector.size, CFG.detector.threshold, device="cpu")
     note("cpu_detector_load_s", round(time.perf_counter() - t, 1))
-    pipeline = PerceivePipeline(cpu, IoUTracker(), [FallRule()], buffer_s=8.0)
+    pipeline = PerceivePipeline(cpu, IoUTracker(), fall_rules(), buffer_s=8.0)
     with Meter() as meter:
         watching = camera.watch(pipeline, for_seconds(12))
     note("watching_on_processor", {**watching, **meter.load})

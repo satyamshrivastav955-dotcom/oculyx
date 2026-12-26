@@ -23,9 +23,21 @@ clips and described in [BENCHMARKS.md](../BENCHMARKS.md).
 
 1. **The posture of the body instead of its outline.** The
    [third test](../BENCHMARKS.md#the-third-test-new-people-under-surveillance-cameras) found 46% of the falls. In 84 of 266 the rule
-   never fired although the person was seen, because the camera looks down steeply or the fall is slow. Compare a pose model with a
-   permissive licence against the rule on the clips that are no longer unseen: more falls, without more false alarms, and still ten
-   pictures a second. If it does not win, that is the result.
+   never fired although the person was seen, because the camera looks down steeply or the fall is slow. RF-DETR's pose model
+   (Apache-2.0) is compared with the rule on the clips that are no longer unseen. **Decided before it was built:**
+   - *Designed on* HARE's "val" part, CAUCAFall subjects 1 to 5 and GMDCSA24 subjects 1 to 3. *Checked on* other people: HARE's
+     "test" part, CAUCAFall subjects 6 to 10 and GMDCSA24 subject 4. The check is not a new test, because some of its clips have
+     been looked at.
+   - *It replaces the rule only if*, as the whole product and on the people of the check, it finds at least 97 of 188 falls in HARE
+     (now 78) and at least 32 of 42 in the other two (now 32), raises a false alarm in at most 27 of 721 everyday clips (now 18), and
+     keeps up with ten pictures a second while the vision model works, within 6 GB.
+   - If it does not, that is the result.
+   - *Frozen before the check:* a small network judges three seconds of body points and reports a possible fall when its score stays
+     above 0.6 for 0.3 s. It works beside the present rule, and only the vision model, with unchanged limits, dismisses. On the
+     people it was designed on, each judged by a network that never saw them, both together found 150 of 164 falls with a false
+     alarm in 15 of 361 other clips; the present product finds 126, with 12. The check runs once, with the graphics card free,
+     because a vision model that has to share it answers too late to count. (Frozen a second time before the check ran, because the
+     pose model had reported many people twice.)
 2. **The test after that.** 4,522 clips of HARE were never downloaded, among them a session in a darkened room. They are kept for one
    run of the next version. Some of their people may also be in the clips that were used, so check that first.
 3. **A real home for a week.** All clips so far are short and acted. Only days of ordinary life show how many false alarms a

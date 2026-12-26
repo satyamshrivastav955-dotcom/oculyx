@@ -43,6 +43,7 @@ class _State:
     age: int
     hits: int
     score: float
+    points: np.ndarray | None = None  # of the body, in the picture in which the box was found
 
     def predicted(self, ts: float) -> np.ndarray:
         moved: np.ndarray = self.box + self.velocity * (ts - self.last_ts)
@@ -84,7 +85,7 @@ class IoUTracker:
             dt = ts - track.last_ts
             if dt > 0:
                 track.velocity = 0.5 * track.velocity + 0.5 * (box - track.box) / dt
-            track.box, track.last_ts, track.score = box, ts, det.score
+            track.box, track.last_ts, track.score, track.points = box, ts, det.score, det.points
             track.age += 1
             track.hits += 1
             updated.add(track.track_id)
@@ -105,7 +106,14 @@ class IoUTracker:
         # New tracks only from unmatched high-confidence detections.
         for det in unmatched_high:
             state = _State(
-                self._next_id, np.array(det.box, dtype=np.float64), np.zeros(4), ts, 1, 1, det.score
+                self._next_id,
+                np.array(det.box, dtype=np.float64),
+                np.zeros(4),
+                ts,
+                1,
+                1,
+                det.score,
+                det.points,
             )
             self._next_id += 1
             self._tracks.append(state)
@@ -115,5 +123,6 @@ class IoUTracker:
         out = []
         for t in self._tracks:
             if t.track_id in updated and t.hits >= self.min_hits:
-                out.append(Track(t.track_id, Detection("person", t.score, as_box(t.box)), t.age, ts))
+                found = Detection("person", t.score, as_box(t.box), t.points)
+                out.append(Track(t.track_id, found, t.age, ts))
         return out

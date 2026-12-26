@@ -49,6 +49,8 @@ class Detection:
     label: str
     score: float
     box: Box  # in pixels
+    # 17 points of the body in COCO's order, each x, y in pixels and how sure it is; None if not looked for
+    points: np.ndarray | None = field(default=None, compare=False, repr=False)
 
     @property
     def width(self) -> float:

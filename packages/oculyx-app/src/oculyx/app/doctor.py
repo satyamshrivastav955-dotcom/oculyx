@@ -19,6 +19,7 @@ from oculyx.app.run import write_video
 from oculyx.core.config import OculyxConfig
 from oculyx.core.hardware import detect_hardware
 from oculyx.core.types import Frame
+from oculyx.perceive.detectors import RFDetrDetector
 
 
 @dataclass(frozen=True)
@@ -49,7 +50,7 @@ def _graphics() -> Check:
 
 def _detector(cfg: OculyxConfig) -> Check:
     size = cfg.detector.size
-    path = cfg.storage.models / "rfdetr" / f"rf-detr-{size}.pth"
+    path = cfg.storage.models / "rfdetr" / RFDetrDetector.file(size)
     fix = f"run: uv run oculyx-bench fetch rfdetr/{size} --yes"
     return Check("Person detector", path.is_file(), str(path) if path.is_file() else fix)
 

@@ -432,6 +432,33 @@ def render_whole_clips(doc: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_posture(doc: dict[str, Any]) -> str:
+    """The same clips with and without the posture rule, both as the whole product."""
+    names = {"hare": "HARE", "caucafall": "CAUCAFall", "gmdcsa24": "GMDCSA24"}
+    old, new = doc["clips"]["outline"], doc["clips"]["posture"]
+    pairs = list(zip(old, new, strict=True))
+    lines = [
+        *(f"{name.capitalize()}: `{doc['systems'][name]}`." for name in ("outline", "posture")),
+        f"{_origin(doc['env'])}.",
+        "",
+        "| People of the check | Falls | Found by the outline | Found with the posture | Other clips "
+        "| False alarm, outline | False alarm, posture |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for suite, name in [*names.items(), (None, "**All**")]:
+        of = [(a, b) for a, b in pairs if suite in (None, a["suite"])]
+        falls, others = [p for p in of if p[0]["fall"]], [p for p in of if not p[0]["fall"]]
+        found = [sum(p[i]["found"] for p in falls) for i in (0, 1)]
+        false = [sum(bool(p[i]["alarms"]) for p in others) for i in (0, 1)]
+        cells = [name, len(falls), *found, len(others), *false]
+        lines.append("| " + " | ".join(str(c) for c in cells) + " |")
+    falls = [p for p in pairs if p[0]["fall"]]
+    gained = sum(b["found"] and not a["found"] for a, b in falls)
+    lost = sum(a["found"] and not b["found"] for a, b in falls)
+    lines += ["", f"Falls that only the second finds: {gained}. Falls that only the first finds: {lost}."]
+    return "\n".join(lines) + "\n"
+
+
 RENDERERS: dict[str, Callable[[dict[str, Any]], str]] = {
     "oculyx.results/1": render_event_results,
     "oculyx.b0/1": render_b0,
@@ -445,6 +472,7 @@ RENDERERS: dict[str, Callable[[dict[str, Any]], str]] = {
     "oculyx.memory-full/1": render_memory_full,
     "oculyx.soak/1": render_soak,
     "oculyx.whole-clips/1": render_whole_clips,
+    "oculyx.posture/1": render_posture,
 }
 
 

@@ -16,7 +16,8 @@ mistaken for the same person.
 
 A person can have several open incidents. Someone on the floor often triggers again while trying to get up,
 which is the same fall. But someone who lay down on a bed, which was judged harmless, can still fall out of
-it, so a false alarm never stands in the way of a later fall.
+it, so a false alarm never stands in the way of a later fall. The same holds while the first is still being
+checked: what another rule reports meanwhile is kept, and gets a check of its own if the first is dismissed.
 """
 
 from __future__ import annotations
@@ -86,6 +87,7 @@ class MonitorConfig:
     incident_handover_s: float = 60.0  # longer after a fall: detectors often miss people on the floor
     lost_after_s: float = 5.0
     same_fall_s: float = 300.0  # a trigger this soon after an open incident began belongs to it
+    keep_s: float = 5.0  # and for so long it can still become an incident; its pictures are kept for 8 s
 
 
 @dataclass
@@ -117,6 +119,7 @@ class SceneMonitor:
         self.cfg = config or MonitorConfig()
         self._dismissed = dismissed
         self._people: dict[int, _Person] = {}
+        self._kept: list[tuple[Incident, _Person, EventCandidate]] = []  # taken for the same fall so far
         self._next = 1
 
     def update(self, ts: float, tracks: Sequence[Track], candidates: Sequence[EventCandidate]) -> Update:
@@ -129,8 +132,13 @@ class SceneMonitor:
             by_track[t.track_id] = person
             self._seen(ts, person, out)
             self._posture(ts, person, out)
+        self._kept = [k for k in self._kept if ts - k[2].ts_detect <= self.cfg.keep_s]
+        for kept in [k for k in self._kept if self._dismissed(k[0].incident_id)]:
+            self._kept.remove(kept)
+            self._report(kept[1], kept[2], out)
         for cand in candidates:
-            self._open_incident(cand, by_track, out)
+            for person in [by_track[t] for t in cand.track_ids if t in by_track][:1]:
+                self._report(person, cand, out)
         self._expire(ts, out)
         return out
 
@@ -230,9 +238,9 @@ class SceneMonitor:
 
     # ---- incidents
 
-    def _open_incident(self, cand: EventCandidate, by_track: dict[int, _Person], out: Update) -> None:
-        person = next((by_track[t] for t in cand.track_ids if t in by_track), None)
-        if person is None or any(self._same_fall(i, cand) for i in person.incidents):
+    def _report(self, person: _Person, cand: EventCandidate, out: Update) -> None:
+        if same := next((i for i in person.incidents if self._same_fall(i, cand)), None):
+            self._kept.append((same, person, cand))
             return
         inc = Incident(uuid.uuid4().hex[:12], person.number, cand, last_seen_ts=person.last_ts)
         person.incidents.append(inc)

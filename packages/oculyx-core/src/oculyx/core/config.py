@@ -94,7 +94,7 @@ class CameraConfig(_Section):
 
 
 class DetectorConfig(_Section):
-    size: Literal["nano", "small", "medium"] = "nano"
+    size: Literal["nano", "small", "medium", "pose"] = "nano"
     threshold: float = Field(0.15, gt=0, lt=1)
     device: Literal["auto", "cuda", "cpu"] = "auto"
 
