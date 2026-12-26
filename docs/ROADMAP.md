@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated 2026-12-26. Earlier plans are in the Git history, and what became of them in
+Last updated 2026-12-26. What became of earlier plans is in
 [DECISIONS.md](DECISIONS.md#what-turned-out-differently).
 
 ## Goal
