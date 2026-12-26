@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated 2026-12-25. Earlier plans are in the Git history, and what became of them in
+Last updated 2026-12-26. Earlier plans are in the Git history, and what became of them in
 [DECISIONS.md](DECISIONS.md#what-turned-out-differently).
 
 ## Goal
@@ -21,18 +21,22 @@ clips and described in [BENCHMARKS.md](../BENCHMARKS.md).
 
 ## Next, in order of what it would teach
 
-1. **A third dataset.** The [last test](../BENCHMARKS.md#ten-new-people-in-a-new-room) showed that falls towards the camera were
-   missed. They are found now, on the same clips. Whether that holds for new people needs new clips, run once.
-2. **Alarms that come too late.** 6 of 50 falls raise one more than two seconds after their end, and in 6 there is none, mostly
-   because the person keeps moving. Compare a pose model with a permissive licence against the rule.
+1. **The posture of the body instead of its outline.** The
+   [third test](../BENCHMARKS.md#the-third-test-new-people-under-surveillance-cameras) found 46% of the falls. In 84 of 266 the rule
+   never fired although the person was seen, because the camera looks down steeply or the fall is slow. Compare a pose model with a
+   permissive licence against the rule on the clips that are no longer unseen: more falls, without more false alarms, and still ten
+   pictures a second. If it does not win, that is the result.
+2. **The test after that.** 4,522 clips of HARE were never downloaded, among them a session in a darkened room. They are kept for one
+   run of the next version. Some of their people may also be in the clips that were used, so check that first.
 3. **A real home for a week.** All clips so far are short and acted. Only days of ordinary life show how many false alarms a
    family would get. Needs a volunteer, not code.
-4. **People getting up from the floor.** No public clip here shows it, so it is only tested with falls played backwards. The
+4. **People getting up from the floor.** HARE shows it only in clips cut off from the fall, so it is only tested with falls played
+   backwards. The
    [recording protocol](RECORDING_PROTOCOL.md) and [consent form](CONSENT_FORM.md) are ready.
 5. **A score that means something.** 0.7 is a cutoff, not a probability of 70%. With a few hundred reviewed incidents (the
    *Real fall* and *False alarm* buttons collect them) it can be calibrated.
-6. **Is the vision model worth its memory?** It dismissed nothing on new people. Test it on many everyday moments, such as
-   lying down on a bed, before keeping it as a filter.
+6. **Falls that the vision model dismisses.** It silences 73 of 91 false alarms, but also 13 of 136 falls. See whether a lower limit or
+   another question keeps more of them.
 7. **Somebody to call when Oculyx itself stops.** A second device that asks `/healthz` and raises the alarm.
 
 ## Only if a measurement calls for it
@@ -45,7 +49,7 @@ Recognising who somebody is, sending video to a cloud, or calling it a medical d
 
 ## Rules for measuring
 
-- Subject 4 of GMDCSA24 has been a test twice and CAUCAFall once. Neither counts as unseen any more.
-- Nothing is tuned on the final test. If it is ever used to choose something, it becomes development data and says so.
+- Subject 4 of GMDCSA24 has been a test twice, CAUCAFall and the 1,216 clips of HARE once. None counts as unseen any more.
+- Nothing is tuned on a test. If it is ever used to choose something, it becomes development data and says so.
 - The labels of OmniFall are only for measuring ([D-010](DECISIONS.md#d-010-datasets-are-for-measuring-only)).
 - Results that disappoint are published like the others.

@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 import pytest
 
+from oculyx.bench import prepare
 from oculyx.bench.cli import main
 from oculyx.bench.schema import load_suite
 
@@ -88,6 +89,21 @@ def test_clips_of_one_action_become_a_suite_without_moments(tmp_path, capsys):
     assert (fall.events[0].start_s, fall.events[0].end_s) == (0.0, 3.0) and other.events == ()
     assert fall.conditions["person"] == "P01" and fall.conditions["recording"] == "1"
     assert other.conditions["shows"] == "NGU" and other.conditions["person"] == ""
+
+
+@pytest.mark.parametrize(
+    ("file", "recording"),
+    [
+        ("0713 (4)(10).mp4", "0713 (4)"),
+        ("0612-10.mp4", "0612"),
+        ("0711 (1)-20.mp4", "0711 (1)"),
+        ("D2_1 (16).mp4", "D2_1"),
+        ("fl_23_02_2025_18_58_12_00000000160000000.mp4", "00000000160000000"),
+        ("00000000159000000.mp4-24.mp4", "00000000159000000"),
+    ],
+)
+def test_clips_of_one_recording_belong_together(file, recording):
+    assert prepare._recording(file) == recording
 
 
 def test_the_pinned_clips_are_the_ones_that_are_prepared():

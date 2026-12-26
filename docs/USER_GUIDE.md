@@ -2,9 +2,8 @@
 
 Oculyx watches one camera on your own computer and tells you when someone seems to have fallen.
 
-**It misses many falls and raises some false alarms**: in its last test on new people it found
-29 of 50, and 38 of the same 50 since its largest weakness was repaired
-([measurements](../BENCHMARKS.md)). Use it as an extra pair of eyes. It does not replace a pendant alarm, a carer
+**It misses many falls and raises some false alarms**: in its latest test on new people, filmed
+steeply from above, it found 123 of 266 falls ([measurements](../BENCHMARKS.md)). Use it as an extra pair of eyes. It does not replace a pendant alarm, a carer
 or a visit, and it is not a medical device.
 
 ## What you need

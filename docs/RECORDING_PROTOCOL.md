@@ -23,7 +23,7 @@ camera, your room and your furniture. With fewer falls than below, report counts
 | What | At least | Variety |
 |---|---|---|
 | Staged falls | 30 | forward, backward, sideways, from a chair, a slow collapse; three people or more |
-| **Falls and getting up again** | 10 | after 5 to 60 seconds on the floor; no public clip used here shows this |
+| **Falls and getting up again** | 10 | after 5 to 60 seconds on the floor; no public clip used here shows both in one piece |
 | **Harmless moments** | 40 | lying down on a bed or sofa, sitting down fast, picking something up, exercising on the floor, playing with a child or pet |
 | **Ordinary hours** | 6 hours | nobody performs anything; day, evening and night |
 

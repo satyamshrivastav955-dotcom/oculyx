@@ -22,13 +22,14 @@ its record differ, or if a record is not shown here.
 
 ## In short
 
-- **The last test on unseen people found 29 of 50 falls (58%)**, in a new room with ten new people, with one false alarm in 50
-  everyday clips. Falls towards the camera were nearly always missed.
-- **That has been repaired since: 38 of 50 on the same clips.** They are no longer unseen, so this number is optimistic. For the
-  five people who were not used for the repair it is 16 of 25, before it 13. [Both below](#ten-new-people-in-a-new-room).
+- **The latest test on unseen people found 123 of 266 falls (46%)**, with a false alarm in 18 of 950 other clips (2%). Steep
+  surveillance cameras, many slow falls, and clips that often end right after the fall.
+  [More below](#the-third-test-new-people-under-surveillance-cameras).
+- **The test before it found 29 of 50 (58%)**, and 38 of the same 50 after a repair. The repair did not make Oculyx reliable for
+  new people and cameras.
 - On the three people it was developed on Oculyx finds 59 of 61, on a fourth person of the same dataset 16 of 17.
-- **The vision model did not prove its worth on new people.** In development it dismissed 4 of the rule's 9 false alarms. On the
-  eleven new people it was asked 59 times and dismissed nothing.
+- **The vision model earns its place, at a price.** In the latest test it silenced 73 of the rule's 91 false alarms, and 13 of 136
+  real falls with them. In the two tests before, it had dismissed nothing.
 - **A message is sent about four seconds after a fall begins.**
 - **It keeps up with ten pictures a second** on a laptop, with 3.5 of 6 GB of graphics memory in use, also while it checks a
   fall.
@@ -52,7 +53,8 @@ falls found on the development clips would count.
 |---|---|---|---|
 | [GMDCSA24](https://doi.org/10.5281/zenodo.12921216), subjects 1 to 3 | 3 | 61 with a fall, 62 of everyday life | **development:** every choice was made on them, so results on them are optimistic |
 | GMDCSA24, subject 4 | 1 | 17 with a fall, 20 of everyday life | **held out:** used once for the first version and once for the third; run again since, to see that nothing got worse |
-| [CAUCAFall](https://doi.org/10.17632/7w7fccy7ky.4) | 10 | 50 with a fall, 50 of everyday life | **final test:** another dataset, room and camera; used once as a test, after everything was finished; since then subjects 1 to 5 for development and 6 to 10 as a check |
+| [CAUCAFall](https://doi.org/10.17632/7w7fccy7ky.4) | 10 | 50 with a fall, 50 of everyday life | **second test:** another dataset, room and camera; used once as a test, after everything was finished; since then subjects 1 to 5 for development and 6 to 10 as a check |
+| [HARE](https://doi.org/10.5281/zenodo.24432867), its "val" and "test" clips by bright light | 14 named, some not | 266 with a fall, 950 without | **third test:** another dataset, room and cameras; used once |
 
 The everyday clips show what is easily mistaken for a fall: lying down on a bed, sitting down, bending, picking something up.
 When each fall begins and ends is taken from [OmniFall](https://huggingface.co/datasets/simplexsigil2/omnifall). One clip,
@@ -68,26 +70,26 @@ interval mean nothing.
 ## Falls
 
 <!-- compare:falls
-**CAUCAFall**, unseen: the final test, before the repair | caucafall__shipped-v3
+**CAUCAFall**, unseen: the second test, before the repair | caucafall__shipped-v3
 CAUCAFall now, no longer unseen | caucafall__shipped-v4
 GMDCSA24, subject 4 | gmdcsa24-test__shipped-v4
 GMDCSA24, subjects 1 to 3, used for development | gmdcsa24-dev__shipped-v4
 -->
 | | Falls found | False alerts | Recall [95% CI] | Precision [95% CI] | Median delay (s) | Code |
 |---|---|---|---|---|---|---|
-| **CAUCAFall**, unseen: the final test, before the repair | 29 of 50 | 7, 1 of them only "possible" | 0.58 [0.44-0.71] | 0.81 [0.65-0.90] | 3.67 | `39ea987` |
+| **CAUCAFall**, unseen: the second test, before the repair | 29 of 50 | 7, 1 of them only "possible" | 0.58 [0.44-0.71] | 0.81 [0.65-0.90] | 3.67 | `39ea987` |
 | CAUCAFall now, no longer unseen | 38 of 50 | 9, 1 of them only "possible" | 0.76 [0.63-0.86] | 0.81 [0.67-0.90] | 3.61 | `8b053ac` |
 | GMDCSA24, subject 4 | 16 of 17 | 7, 4 of them only "possible" | 0.94 [0.73-0.99] | 0.70 [0.49-0.84] | 2.62 | `8b053ac` |
 | GMDCSA24, subjects 1 to 3, used for development | 59 of 61 | 5, 4 of them only "possible" | 0.97 [0.89-0.99] | 0.92 [0.83-0.97] | 3.01 | `8b053ac` |
 <!-- /compare:falls -->
 
-The first row is the only one about people whom nobody had looked at before. What the present version does for the next new
-people is not known; it takes a third dataset to find out.
+The first row is the only one here about people whom nobody had looked at before. How the present version does with new people is
+in the next section; it is scored differently and therefore not in this table.
 
 ### The third test: new people under surveillance cameras
 
-**Written before the test ran.** This paragraph and the program that scores were committed before Oculyx had seen any of these
-clips, and nobody had watched one.
+**The rules, written before the test ran.** They and the program that scores were committed (`615c59c`) before Oculyx had seen any
+of these clips, and nobody had watched one.
 
 - **The clips.** [HARE](https://doi.org/10.5281/zenodo.24432867): volunteers in one room, filmed by four cameras in its corners.
   Used are the 1,216 clips that its authors put into their "val" and "test" parts, 266 of them with a fall. Their other clips
@@ -101,6 +103,52 @@ clips, and nobody had watched one.
   rule alone with the last picture of every clip held for two seconds. That is an upper limit and not the result.
 - **Uncertainty.** The same fall can be in up to four clips, and one person falls many times. The interval comes from drawing
   people, not clips.
+
+**The result.**
+
+<!-- generated:hare -->
+Suite `hare`, system `fall-bbox-v3+rfdetr-nano-t0.15@10fps+confirm:qwen3vl-2b-nf4-f16-s640-fall-confirm-v1[0.3-0.7]`: 1216 clips, 172 minutes. NVIDIA GeForce RTX 4050 Laptop GPU, commit `0e11bde`, 2026-12-26T07:57:46+00:00.
+
+| The clip shows | Clips | With an alarm | Of these only "possible" | The rule alone | The rule alone, last picture held for 2 s |
+|---|---|---|---|---|---|
+| **A fall** | 266 | 123 | 24 | 136 | 182 |
+| Getting down | 34 | 0 | 0 | 1 | 8 |
+| Getting up | 239 | 4 | 2 | 7 | 24 |
+| Sitting | 178 | 5 | 3 | 24 | 24 |
+| Walking | 499 | 9 | 6 | 59 | 107 |
+
+Falls found: 123 of 266, 0.46 [0.32-0.58]. With a second alarm in the same clip: 0.
+
+| Person who falls | P10 | P11 | P12 | P14 | P15 | P17 | P24 | not named |
+|---|---|---|---|---|---|---|---|---|
+| Found | 20 of 30 | 5 of 9 | 8 of 10 | 12 of 29 | 12 of 24 | 33 of 52 | 9 of 44 | 24 of 68 |
+<!-- /generated:hare -->
+
+- **Fewer than half of the falls were found.** The repair after the second test was not enough for new people and cameras.
+- **False alarms are rare:** 18 of 950 clips, 11 of them only "possible". That is thanks to the vision model. The rule alone would
+  have raised an alarm in 91, most of them while somebody walks or sits. But the model also dismissed 13 of the 136 falls that
+  the rule had noticed.
+
+**Why 143 falls were missed.** Looked at after the result, with the detections of every clip and pictures of 18 of them:
+
+| Falls | What happened |
+|---|---|
+| 84 | **The rule never saw a fall.** The person was found in nearly every picture; the shape of their outline did not say "fall" |
+| 46 | **The clip ends too early** for the rule. With the last picture held for two seconds it reports them |
+| 13 | **The vision model said no** |
+
+- **The camera looks down steeply.** From there somebody who lies lengthwise or diagonally has an outline about as high as wide,
+  and their head hardly moves down in the picture. An outline is too little information for this view.
+- **Many falls are slow or acted in stages:** crouching, kneeling, then lying down. The rule asks for a fast drop. In 12 clips
+  picked at random from the 84, 4 were of the first kind, 4 slow, in 3 the person ended on their knees or sat up at once, and one
+  clip began in the middle of the fall.
+- **How much is due to the short clips?** Of the 82 clips shorter than three seconds 21 were found, of the 184 longer ones 102 (55%).
+  A real camera does not stop, so 46% is on the strict side. But 55% is not good either, and choosing the clips after the result
+  would not be a test.
+- **One mistake in the scoring was found afterwards.** Unnamed clips were not grouped by recording as the rules say, which made
+  the interval slightly too narrow (0.33 to 0.57). It is corrected above, by scoring the saved
+  answers of the one run again; no alarm changed.
+- **These clips are no longer unseen.** The other 4,522 clips of HARE were not downloaded and can serve for a next test.
 
 ### Ten new people in a new room
 
@@ -333,7 +381,7 @@ Suite `gmdcsa24[!subject=4]`, 61 falls. NVIDIA GeForce RTX 4050 Laptop GPU, comm
 - **320 pixels across are as good as the original.** At 160 pixels, out of focus or with strong noise, two to five fewer
   falls are found and the false alarms double, although the vision model removes some. **Of this, Oculyx says nothing.**
 - Artificial darkness is not a real night. Infrared pictures, which most cameras deliver in the dark, occur in
-  some clips of the [final test](#ten-new-people-in-a-new-room), but were not measured separately.
+  some clips of the [second test](#ten-new-people-in-a-new-room), but were not measured separately.
 
 ## Slow computers, lost pictures and getting up
 
@@ -502,7 +550,7 @@ Descriptions found by *loosely* for a name, which none of them contains: "anna" 
   is arithmetic on a few minutes of video, not a forecast.
 - **How it does with older people.** Everybody in the clips is a healthy adult who falls on purpose.
 - **How it does with several people**, pets, or people half hidden by furniture.
-- **That a real recovery is noticed.** No public clip here shows one.
+- **That a real recovery is noticed.** HARE shows people getting up, but in clips of their own, cut off from the fall before.
 - **That it runs for months.** The long run is hours of video in a row, not days of waiting.
 - **Other hardware.** Everything ran on one laptop.
 
@@ -516,9 +564,13 @@ uv run oculyx-bench prepare gmdcsa24                                            
 uv run oculyx-bench run --suite gmdcsa24 --suite-dir data/suites/gmdcsa24 --system shipped --where-not subject=4
 uv run oculyx-bench run --suite gmdcsa24 --suite-dir data/suites/gmdcsa24 --system rule --where-not subject=4
 
-uv run oculyx-bench fetch caucafall/ --yes                                                 # 135 MB, the final test
+uv run oculyx-bench fetch caucafall/ --yes                                                 # 135 MB, the second test
 uv run oculyx-bench prepare caucafall
 uv run oculyx-bench run --suite caucafall --suite-dir data/suites/caucafall --system shipped
+
+uv run oculyx-bench fetch hare/ --yes                                                      # 2.8 GB, the third test
+uv run oculyx-bench prepare hare
+uv run python -m oculyx.bench.whole_clips --suite hare --suite-dir data/suites/hare --out bench/records/hare.json
 
 uv run python experiments/verification.py          # what the vision model should see
 uv run python experiments/detectors.py             # detector size

@@ -116,13 +116,22 @@ def _prepare_hare(data: Path) -> tuple[int, int]:
                 "source": "hare",
                 "shows": row["class"],
                 "person": row["participant"],  # a made-up name, empty where the authors could not tell
-                "recording": file.partition(".")[0],
+                "recording": _recording(file),
                 "part": row["split"],
             },
             "events": [whole] if fall else [],
         }
         (suite / f"{folder}__{file}.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
     return len(rows), sum(r["class"] == "Fall" for r in rows)
+
+
+def _recording(file: str) -> str:
+    """HARE names a clip after the recording it was cut from: `0713 (4)(10).mp4`, `0612-10.mp4`,
+    `fl_23_02_2025_18_58_12_00000000160000000.mp4` or `00000000159000000.mp4-24.mp4`."""
+    name = file.partition(".")[0]
+    if camera_file := re.search(r"_(0{6,}\d+)$", name):
+        return camera_file[1]
+    return re.sub(r" ?\(\d+\)$|-\d+$", "", name)
 
 
 def _require(suite: Path, videos: list[str]) -> None:

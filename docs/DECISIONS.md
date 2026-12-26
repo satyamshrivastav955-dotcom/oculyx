@@ -74,9 +74,12 @@ see somebody on the floor. Three small additions brought back 6 of the 8 at no c
 helped where the detector lost the person, and the licences of the training data of the common ones are disputed
 ([mmpose #3275](https://github.com/open-mmlab/mmpose/issues/3275)).
 
-The [final test](../BENCHMARKS.md#ten-new-people-in-a-new-room) asked the same question again: somebody who falls towards the
-camera keeps the outline of somebody standing. Again the boxes were enough, because the head ends up where the feet were. A
-pose model may still do better; that has to be measured on new clips.
+The [second test](../BENCHMARKS.md#ten-new-people-in-a-new-room) asked the same question again: somebody who falls towards the
+camera keeps the outline of somebody standing. Again the boxes were enough, because the head ends up where the feet were.
+
+*Evidence against:* the [third test](../BENCHMARKS.md#the-third-test-new-people-under-surveillance-cameras). Under steep cameras the
+rule never fired in 84 of 266 falls, although the detector saw the person nearly all the time. This is no lack of memory, and no
+further addition to the outline is planned. A pose model with a permissive licence comes next.
 
 *Cost:* the outline cannot tell a fall from lying down quickly. That is what the vision model is for.
 
@@ -101,9 +104,9 @@ The model's answer is its own probability of the word "yes" as its first word. F
 is dismissed, in between it is unconfirmed and still alerted. If the model fails, is unsure, too slow or missing, that is
 also "unconfirmed". **Only a clear no silences a fall.**
 
-*Evidence, development clips:* at 0.3 no fall that was found is lost and 4 of 9 false alarms go. *Evidence against:*
-on eleven new people it was asked 59 times and dismissed nothing, not one of the false alarms among them, and each check costs
-about a second. What it still gives is a careful wording ("possible") and the description. The score is not calibrated.
+*Evidence, development clips:* at 0.3 no fall that was found is lost and 4 of 9 false alarms go. On the eleven people of the next
+two tests it dismissed nothing. In the third test, with far more everyday clips, it silenced 73 of 91 false alarms, and 13 of 136
+real falls. *Cost:* those falls, and about a second for each check. The score is not calibrated.
 
 ### D-023 More pictures, no foveation
 The plan was foveation: a small picture of the room plus a sharp one of the person. Tested on 123 identical moments

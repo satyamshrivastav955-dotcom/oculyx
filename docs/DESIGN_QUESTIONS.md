@@ -48,13 +48,14 @@ Because each is bad at what the other does well.
 | | Rule on the detector's boxes | Vision model |
 |---|---|---|
 | Time | about 20 ms a picture at full speed | most of a second for one moment |
-| Misses falls | 2 of 61 in development, 18 of 50 in the final test, 8 of 50 since | |
+| Misses falls | 2 of 61 in development, 18 of 50 in the second test, 130 of 266 in the third | dismissed 13 of 136 in the third test |
 | Tells a fall from lying down quickly | no, both look the same as a box | mostly |
 
 The vision model cannot look at every picture, and does not need to: it is asked about a few seconds, a few times a day. The
 rule is tuned to miss little. On the development clips the model then dismisses 4 of the rule's 9 false alarms and no real fall.
-**On eleven new people it was asked 59 times and dismissed nothing.** So as a filter it has not proved its worth. What remains is
-a description to search, and a more careful wording for some false alarms. If memory is short, it is the first thing to leave out.
+On the eleven people of the next two tests it dismissed nothing, and it looked like the first thing to leave out. **The third test,
+with 950 clips without a fall, changed that:** the rule alone raised a false alarm in 91 of them, with the model it was 18. The price
+is 13 real falls that it dismissed too.
 
 ## How is a fall recognised?
 
@@ -213,7 +214,12 @@ none of their falls ends that way, but 16 of the 50 new ones do.
 **What was done with it.** First the result was published as it was. Then the rule was repaired on five of the ten people, committed,
 and only then run on the other five. It finds 22 instead of 16 of 25 falls on the first five, and 16 instead of 13 on the
 others. The gain is half as large where the rule was not designed, which is what overfitting looks like, and why "38 of 50
-now" always stands next to "29 of 50 when it was a test". The next honest number needs a third dataset.
+now" always stands next to "29 of 50 when it was a test".
+
+**The third test proved that caution right.** Other people, another room, four steep surveillance cameras, 1,216 clips. The rules were
+committed first, then it ran once: 123 of 266 falls, 46%. Some of that is the material, because many clips end right after the fall.
+But in 84 falls the rule never fired although the person was clearly seen. An outline does not tell enough from steeply above, and
+many falls are slow. That is why the next step is the posture of the body and not one more exception in the rule.
 
 With this few falls the uncertainty is large, so every rate comes with a 95% interval.
 
@@ -252,8 +258,8 @@ watches every network call while Oculyx runs and finds none. Details: [PRIVACY.m
 
 ## What are its limits?
 
-- **Of ten unseen people's falls it found 58%.** The main cause is repaired, but not yet tested on anybody new.
-- It misses falls after which somebody keeps moving, and slow sliding down.
+- **In the latest test on unseen people it found 46% of the falls**, in the one before 58%.
+- It misses falls under cameras that look down steeply, slow falls, and falls after which somebody keeps moving.
 - It misses falls out of view, in the dark, or too far away.
 - The clips are short, acted by healthy adults, mostly with one person in the room. Older people fall differently.
 - An outline cannot tell a fall from lying down quickly, and the vision model corrects that only in part.
