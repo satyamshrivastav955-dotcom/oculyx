@@ -6,7 +6,9 @@
 the moment with a vision-language model, alerts you, and answers questions about what happened. No cloud, no subscription, no
 telemetry.
 
-![The dashboard: somebody walks through a room and falls. The incident appears, the vision model confirms it, and an alert is shown](docs/images/dashboard.webp)
+**[Try the demo in your browser](https://satyamshrivastav955-dotcom.github.io/oculyx/)**: a real run, recorded, nothing to install.
+
+[![The dashboard: somebody walks through a room and falls. Oculyx marks them as down, and a red band says that somebody fell](docs/images/dashboard.webp)](https://satyamshrivastav955-dotcom.github.io/oculyx/)
 
 *Real output, not a mock-up. The clip is from [GMDCSA24](https://doi.org/10.5281/zenodo.12921216) (CC BY 4.0), acted. The person
 was blurred before Oculyx saw the video, and the last picture is held.*
@@ -78,7 +80,7 @@ uv run oculyx doctor                                                     # says 
 uv run oculyx serve                                                      # then open http://127.0.0.1:8780
 ```
 
-Type `0` for the webcam, an `rtsp://` address, or the path of a video. Without the dashboard:
+Choose a webcam, a network camera or a video on the page. Without the page:
 
 ```bash
 uv run oculyx run --source kitchen.mp4
@@ -110,6 +112,7 @@ uv run ruff check . && uv run mypy
 uv run oculyx-bench run                    # synthetic clips: tests the benchmark itself
 uv run oculyx-bench report --check         # every table in BENCHMARKS.md matches its record
 cd apps/dashboard && npm ci && npm run dev # the page with live reload; needs `oculyx serve` running
+npm run dev -- --mode demo                 # the online demo, which needs no server
 ```
 
 Tested with Python 3.12, which uv installs by itself. Strict types on both sides, and one package per stage of the pipeline: see

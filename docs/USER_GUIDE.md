@@ -49,14 +49,17 @@ Then look at what was reported.
 uv run oculyx serve
 ```
 
-Open <http://127.0.0.1:8780>, type a source and press *Start watching*:
+Open <http://127.0.0.1:8780>, choose what to watch and press *Start watching*:
 
-| Source | Meaning |
-|---|---|
-| `0` | the first webcam (`1` is the second, and so on) |
-| `rtsp://user:password@192.168.1.20/stream` | a network camera; the password is never shown or logged |
-| `C:\videos\kitchen.mp4` | a recorded video, analysed as fast as possible |
-| `replay:C:\videos\kitchen.mp4` | the same video played as if it were a live camera |
+| Choose | Fill in | In the settings file and on the command line |
+|---|---|---|
+| Webcam | its number: 0 is the first, 1 the second | `0` |
+| Network camera | its RTSP address; the password is never shown or logged | `rtsp://user:password@192.168.1.20/stream` |
+| Video file, played like a live camera | where the file is | `replay:C:\videos\kitchen.mp4` |
+| Video file, as fast as possible | where the file is | `C:\videos\kitchen.mp4` |
+
+The eye at the top left shows the state, also in the browser's tab: **closed** means that nobody is watching, **yellow** that
+Oculyx watches, **red** that somebody fell and nobody has answered yet.
 
 Loading the models takes about a minute, the first time after a restart longer; watching starts when they are
 ready. If the camera is lost, Oculyx keeps trying to reach it and tells you.
@@ -70,16 +73,21 @@ To start watching by itself, set `camera.source` (see [Settings](#settings)). Wi
 
 ## What the words mean
 
-![The page after a fall: the alert, the live picture, the times that were watched, a question with its answer, and the incident with its clip, score and description](images/page.webp)
+![The page after a fall: a red band with the alarm and two buttons, the live picture with the person marked as down, and the latest incidents](images/page.webp)
 
 *Real output from an acted clip of [GMDCSA24](https://doi.org/10.5281/zenodo.12921216) (CC BY 4.0); the person was blurred
 before Oculyx saw it.*
+
+*I'm responding* stops the reminders. *See what happened* opens the incident: its clip, what came before and after, and how sure
+the vision model was. Choose a line to see that moment in the clip.
+
+![An incident: the clip, what happened, how sure the vision model was, and the buttons "Real fall" and "False alarm"](images/incident.webp)
 
 | On the page | Meaning |
 |---|---|
 | **Possible fall** | The person's outline dropped and stayed low. The vision model was unsure or has not answered |
 | **Likely fall** | The vision model also thinks it was a fall |
-| **The vision model thinks it was not a fall** | Kept in the list, but no alert is raised |
+| **Dismissed** | The vision model thinks it was not a fall. Kept in the list, but no alert is raised |
 | **Unconfirmed** | No clear verdict, for example because the vision model is off. You are still alerted |
 | **Upright again** | They were up for at least a second: standing, or sitting on a chair or bed |
 | **Lost from view** | They were down and then no longer visible. This is *not* an all-clear |
@@ -99,11 +107,11 @@ You can ask in plain English:
 The last kind compares your words with the sentence saved for each incident. While the vision model is loaded, that is
 while Oculyx watches, other wordings are found too; otherwise only the very same words. It misses some, so the answer
 says how many incidents did not fit. Answers come from saved records only, and tell you for how long nobody was
-watching. Oculyx cannot tell people apart: a question about "mum" is answered for anyone it saw.
+watching. Under *The last 24 hours* the same is drawn: yellow was watched, dark was not. Oculyx cannot tell people apart: a question about "mum" is answered for anyone it saw.
 
 ## Alerts on your phone
 
-Alerts always appear on the dashboard, with a sound and, if you allow it, a desktop notification. To get them
+Alerts always appear on the page. Under *Settings* you can add a sound and a desktop notification. To get them
 on a phone as well, use [ntfy](https://ntfy.sh), a free app for Android and iPhone:
 
 1. Install the ntfy app.

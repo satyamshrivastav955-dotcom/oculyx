@@ -21,6 +21,8 @@ Why Oculyx is built the way it is. Each entry gives the decision, the evidence a
 | | [D-027](#d-027-time-first-then-meaning-and-no-model-writes-the-answer) Time first, then meaning, and no model writes the answer | in force |
 | **Telling** | [D-028](#d-028-alerts-are-an-outbox) Alerts are an outbox | in force |
 | | [D-021](#d-021-the-dashboard-is-served-by-the-api-and-polls-it) The dashboard is served by the API and polls it | in force |
+| | [D-031](#d-031-the-page-answers-one-question-first) The page answers one question first | in force |
+| | [D-032](#d-032-the-online-demo-is-a-recording) The online demo is a recording | in force |
 | **Building** | [D-015](#d-015-one-process-several-threads) One process, several threads | in force |
 | | [D-014](#d-014-pytorch-is-part-of-the-product) PyTorch is part of the product | in force |
 | | [D-029](#d-029-full-speed-awake-and-no-busy-waiting) Full speed, awake, and no busy waiting | in force |
@@ -194,6 +196,23 @@ One address, one login, no cross-origin rules to get wrong, and nothing loaded f
 security policy enforces. One or two people look at it, so asking every few seconds is enough, and it recovers by itself
 when the connection was gone. Off loopback, the token is exchanged for a cookie that scripts cannot read. Clips are WebM,
 because the OpenCV build cannot write H.264 and browsers do not play what it can.
+
+### D-031 The page answers one question first
+The first page showed nine boxes of the same size, as a control panel does. Somebody who worries about a parent asks one thing: is
+everything all right? So the page now starts with one sentence that answers it, and an alarm covers the width of every page.
+- **It never says "all is well".** It says "No falls noticed", for how long somebody watched, and "Not watching" in the same size.
+- **Colour has a meaning:** yellow is watched, red is a fall, green is up again. Everything else is grey, and no colour stands
+  alone: each comes with a word or a shape.
+- **Atkinson Hyperlegible** is a typeface made for people who see badly, and it comes with the page, because nothing is loaded from
+  the internet (D-021).
+
+Given up: everything at one glance. Speed and memory are under *Settings*.
+
+### D-032 The online demo is a recording
+Oculyx needs a graphics card and a camera at home, so it cannot run on a public website, and a video of a stranger's living room
+should not be sent to one. The demo is the same page with a recording of what the real program answered while it watched acted
+clips. It includes a false alarm that the vision model believed. Only the times are changed, to now, and the page says so. A visitor's
+answers stay in the browser. The demo's code is in a build of its own and not in the program.
 
 ## Building
 
