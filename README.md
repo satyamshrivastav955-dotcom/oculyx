@@ -67,7 +67,7 @@ rule that only sees the outline of a person cannot recognise a fall from steeply
 | On an RTX 4050 laptop | Measured |
 |---|---|
 | From the start of a fall until the message is sent | about 4 seconds |
-| Speed | 10 pictures a second, each done in about 45 ms |
+| Speed | 10 pictures a second, each done in about 45 ms; 9 while it checks a fall |
 | Checking one possible fall | about 1 second |
 | Memory | 3.5 of 6 GB on the graphics card, 2.1 GB of system memory |
 
@@ -187,6 +187,16 @@ npm run dev -- --mode demo                 # the online demo, which needs no ser
 The code is a workspace with one package per stage of the pipeline:
 [the packages, and what each may use](docs/ARCHITECTURE.md#the-packages-and-what-each-may-use). CI runs lint, types, tests, a
 benchmark check and a security audit on Linux and Windows, and tests the page and the container image on Linux.
+
+## Where it comes from
+
+Oculyx brings together three earlier projects of mine. Their ideas were measured again, and only what helped with falls stayed.
+
+| Earlier project | What stayed | What did not, and why |
+|---|---|---|
+| **ai-surveillance** | Noticing falls, clips around an incident, alerts on a phone | Face recognition, for privacy; detectors for fire, fights and smoking, to do one thing properly |
+| **argus-vlm-optimization** | Showing the large model only what matters | Token pruning and a compressed cache: they pay off on long videos, not on sixteen pictures |
+| **foveal-vlm** | A 4-bit model on 6 GB, questions about a time | Blurring all but the person: [it did not help](docs/DECISIONS.md#what-turned-out-differently) |
 
 ## Licence
 

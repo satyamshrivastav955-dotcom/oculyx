@@ -34,8 +34,8 @@ its record differ, or if a record is not shown here.
   18 of 721 other clips. It is a setting and not yet the default, because it missed one condition that was fixed beforehand.
   [More below](#the-posture-of-the-body-beside-the-outline).
 - **A message is sent about four seconds after a fall begins.**
-- **It keeps up with ten pictures a second** on a laptop, with 3.5 of 6 GB of graphics memory in use, also while it checks a
-  fall.
+- **It keeps up with ten pictures a second** on a laptop, with 3.5 of 6 GB of graphics memory in use. While it checks a
+  fall it manages nine.
 - **In poor light it gets worse, and says so.**
 - **Search by meaning finds a third to a half** of what belongs to a topic: useful for finding a moment again, not for proving
   that something never happened.
