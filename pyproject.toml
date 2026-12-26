@@ -43,10 +43,11 @@ conflicts = [[{ group = "ml" }, { group = "ml-cpu" }]]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.18", "httpx>=0.27"]
+# PyTorch 2.16 removed `torch.jit.script`, which rfdetr 1.11 calls when it is imported.
 # Both models, for an NVIDIA graphics card: `uv sync --group ml`. Tests and CI do without.
-ml = ["torch", "torchvision", "transformers>=5.1", "accelerate", "bitsandbytes", "rfdetr>=1.11"]
+ml = ["torch<2.15", "torchvision", "transformers>=5.1", "accelerate", "bitsandbytes", "rfdetr>=1.11"]
 # Only the person detector, on the processor: for recorded videos, and for the default container.
-ml-cpu = ["torch", "torchvision", "rfdetr>=1.11"]
+ml-cpu = ["torch<2.15", "torchvision", "rfdetr>=1.11"]
 
 [tool.pytest.ini_options]
 testpaths = ["packages"]
