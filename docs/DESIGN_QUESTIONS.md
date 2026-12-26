@@ -219,7 +219,12 @@ now" always stands next to "29 of 50 when it was a test".
 **The third test proved that caution right.** Other people, another room, four steep surveillance cameras, 1,216 clips. The rules were
 committed first, then it ran once: 123 of 266 falls, 46%. Some of that is the material, because many clips end right after the fall.
 But in 84 falls the rule never fired although the person was clearly seen. An outline does not tell enough from steeply above, and
-many falls are slow. That is why the next step is the posture of the body and not one more exception in the rule.
+many falls are slow. That is why the next step was the posture of the body and not one more exception in the rule.
+
+**The posture finds far more:** 156 instead of 110 of 230 falls of people on whom neither way was designed, with 23 instead of 18
+false alarms in 721 other clips. It still is not the default. Four conditions had been written down before it was built, and it missed
+the one on speed, 8.4 instead of ten pictures a second during a check. The present version misses it too, and the gaps cost hardly a
+fall, but whoever built something should not be the one who changes the conditions afterwards. The rooms and cameras were also not new.
 
 With this few falls the uncertainty is large, so every rate comes with a 95% interval.
 

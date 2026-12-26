@@ -151,7 +151,7 @@ fps = 10.0                # pictures checked per second; falls are missed below 
 max_side = 640            # longest side of the checked picture, in pixels
 
 [detector]
-size = "nano"             # "small" and "medium" find people more reliably, but are slower
+size = "nano"             # "pose" also judges how the body moves and finds more falls; see below
 threshold = 0.15
 device = "auto"           # "cuda" or "cpu"
 
@@ -176,6 +176,13 @@ remind_after_s = [60.0, 300.0]
 Any setting can also come from the environment: `OCULYX_ALERTS_TOKEN` is `token` in `[alerts]`.
 
 Lowering `reject_below` lets more false alarms through and dismisses fewer real falls; 0 dismisses none.
+
+`size = "pose"` [finds clearly more falls](../BENCHMARKS.md#the-posture-of-the-body-beside-the-outline) with a few more false alarms.
+It needs an NVIDIA graphics card and one more download of 164 MB, after which `uv run oculyx doctor` says if everything is there:
+
+```bash
+uv run oculyx-bench fetch rfdetr/pose --yes
+```
 
 ## Open the dashboard from another device
 

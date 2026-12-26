@@ -459,6 +459,25 @@ def render_posture(doc: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_posture_slow(doc: dict[str, Any]) -> str:
+    lines = [
+        f"People of the design: {doc['falls']} falls, {doc['others']} other clips. {_origin(doc['env'])}.",
+        "",
+        "| Pictures that arrive | Falls noticed, outline | Falls noticed, with posture "
+        "| False reports, outline | False reports, with posture |",
+        "|---|---|---|---|---|",
+    ]
+    for rate in dict.fromkeys(r["rate"] for r in doc["rows"]):
+        total = {
+            (way, what): sum(r[what] for r in doc["rows"] if r["rate"] == rate and r["way"] == way)
+            for way in ("outline", "posture")
+            for what in ("found", "false")
+        }
+        cells = [total[way, what] for what in ("found", "false") for way in ("outline", "posture")]
+        lines.append(f"| {rate} | " + " | ".join(str(c) for c in cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
 RENDERERS: dict[str, Callable[[dict[str, Any]], str]] = {
     "oculyx.results/1": render_event_results,
     "oculyx.b0/1": render_b0,
@@ -473,6 +492,7 @@ RENDERERS: dict[str, Callable[[dict[str, Any]], str]] = {
     "oculyx.soak/1": render_soak,
     "oculyx.whole-clips/1": render_whole_clips,
     "oculyx.posture/1": render_posture,
+    "oculyx.posture-slow/1": render_posture_slow,
 }
 
 

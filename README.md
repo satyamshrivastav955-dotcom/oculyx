@@ -39,8 +39,12 @@ was blurred before Oculyx saw the video, and the last picture is held.*
 
 **The first row is the honest one.** Its rules were written down before it ran, once. It shows the limit of the approach: a rule that
 only sees the outline of a person cannot recognise a fall from steeply above, nor a slow one. In many of these clips the video
-also ends right after the fall. Next comes a comparison with [the posture of the body](docs/ROADMAP.md). How this was measured,
-what else was tried, and what the numbers do *not* show: **[BENCHMARKS.md](BENCHMARKS.md)**.
+also ends right after the fall.
+
+**Better, but not the default yet:** judging [the posture of the body](BENCHMARKS.md#the-posture-of-the-body-beside-the-outline) as
+well finds 156 instead of 110 of 230 falls, with a false alarm in 23 instead of 18 of 721 other clips. The people were new to it, the
+rooms were not. How everything was measured, what else was tried, and what the numbers do *not* show:
+**[BENCHMARKS.md](BENCHMARKS.md)**.
 
 ## How it works
 
@@ -114,4 +118,4 @@ security audit of all packages on Linux and Windows, and tests the dashboard and
 
 ## Licence
 
-Apache-2.0 ([LICENSE](LICENSE)), as are both models. [LICENSES.md](LICENSES.md) lists all models, datasets and packages.
+Apache-2.0 ([LICENSE](LICENSE)), as are the models. [LICENSES.md](LICENSES.md) lists all models, datasets and packages.

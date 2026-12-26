@@ -10,6 +10,7 @@ spinning, and Windows 11 keeps programs without a visible window on the slowest 
 and two parts measure what they would cost.
 
     python experiments/speed.py
+    python experiments/speed.py --detector pose --out bench/records/speed-pose.json
 """
 
 from __future__ import annotations
@@ -140,7 +141,9 @@ def main() -> None:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--out", type=Path, default=Path("bench/records/speed.json"))
+    parser.add_argument("--detector", default=CFG.detector.size)
     args = parser.parse_args()
+    size = args.detector
     import torch
 
     from oculyx.reason.transformers_reasoner import TransformersReasoner
@@ -156,7 +159,7 @@ def main() -> None:
         time.sleep(5)
     note("computer_before", meter.load)  # what other programs are doing decides whether this is a fair test
     t = time.perf_counter()
-    detector = RFDetrDetector(CFG.detector.size, CFG.detector.threshold)
+    detector = RFDetrDetector(size, CFG.detector.threshold)
     note("detector_load_s", round(time.perf_counter() - t, 1))
     pipeline = PerceivePipeline(detector, IoUTracker(), fall_rules(), buffer_s=8.0)
     for i in range(20):
@@ -228,7 +231,7 @@ def main() -> None:
 
     torch.set_num_threads(usual_threads)
     t = time.perf_counter()
-    cpu = RFDetrDetector(CFG.detector.size, CFG.detector.threshold, device="cpu")
+    cpu = RFDetrDetector(size, CFG.detector.threshold, device="cpu")
     note("cpu_detector_load_s", round(time.perf_counter() - t, 1))
     pipeline = PerceivePipeline(cpu, IoUTracker(), fall_rules(), buffer_s=8.0)
     with Meter() as meter:

@@ -1,25 +1,35 @@
 # Third-party licences
 
-Oculyx itself is Apache-2.0 ([LICENSE](LICENSE)). It does not contain any model or dataset: `oculyx-bench fetch`
-downloads them from their own hosts, with fixed versions and checksums ([bench/downloads.toml](bench/downloads.toml)).
+Oculyx itself is Apache-2.0 ([LICENSE](LICENSE)). It contains no dataset and one small network of its own, see
+[below](#the-posture-network). `oculyx-bench fetch` downloads everything else from its own host, with fixed versions and
+checksums ([bench/downloads.toml](bench/downloads.toml)).
 
 ## Models
 
 | Model | Licence | Where the licence is stated |
 |---|---|---|
-| RF-DETR Nano, Small, Medium | Apache-2.0 | [repository](https://github.com/roboflow/rf-detr) |
+| RF-DETR Nano, Small, Medium, Keypoint Preview | Apache-2.0 | [repository](https://github.com/roboflow/rf-detr) |
 | Qwen3-VL-2B-Instruct | Apache-2.0 | [model page](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct), checked by `pin-hf` |
 
 Not used because of their licences: RF-DETR XL and 2XL (PML 1.0), Ultralytics YOLO (AGPL-3.0), and RTMPose's Body7
 weights (partly trained on data for non-commercial use; [open question](https://github.com/open-mmlab/mmpose/issues/3275)).
 
-## Datasets, for evaluation only
+### The posture network
+
+`packages/oculyx-perceive/src/oculyx/perceive/rules/posture-v1.json` was trained for Oculyx on body points from 525 clips of
+GMDCSA24 (subjects 1 to 3), CAUCAFall (subjects 1 to 5) and HARE (its "val" part), all CC-BY-4.0, linked in the table below. Of the
+labels only the authors' own "fall" or "no fall" was used, never OmniFall's. It contains no picture and names nobody.
+
+**Before any commercial use:** HARE's licence allows it, but its authors ask for use in research only. Ask them, or train the network
+again without HARE (`experiments/posture_model.py`). It is used only with `detector.size = "pose"`.
+
+## Datasets
 
 | Dataset | Licence | Used for |
 |---|---|---|
-| [GMDCSA24 v2.0](https://doi.org/10.5281/zenodo.12921216) | CC-BY-4.0 | development, subjects 1 to 3; subject 4 held out |
-| [CAUCAFall v4](https://doi.org/10.17632/7w7fccy7ky.4) | CC-BY-4.0 | second test, development since |
-| [HARE](https://doi.org/10.5281/zenodo.24432867), 1,216 clips | CC-BY-4.0; its authors ask for use in research only | third test |
+| [GMDCSA24 v2.0](https://doi.org/10.5281/zenodo.12921216) | CC-BY-4.0 | development and the posture network, subjects 1 to 3; subject 4 held out |
+| [CAUCAFall v4](https://doi.org/10.17632/7w7fccy7ky.4) | CC-BY-4.0 | second test, development since; the posture network, subjects 1 to 5 |
+| [HARE](https://doi.org/10.5281/zenodo.24432867), 1,216 clips | CC-BY-4.0; its authors ask for use in research only | third test; since then the posture network, "val" part |
 | [OmniFall](https://huggingface.co/datasets/simplexsigil2/omnifall), labels only | **CC-BY-NC-4.0** | when each fall starts and ends |
 
 OmniFall's labels must not be used commercially or redistributed. They are used to measure Oculyx, never to train or

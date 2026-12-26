@@ -131,3 +131,14 @@ def test_the_posture_comparison_counts_what_each_way_finds():
     text = report.render(doc)
     assert "| HARE | 1 | 1 | 1 | 1 | 0 | 1 |" in text and "| **All** | 2 | 1 | 2 | 1 | 0 | 1 |" in text
     assert "only the second finds: 1. Falls that only the first finds: 0." in text
+
+
+def test_slow_pictures_are_summed_over_the_datasets():
+    rows = [
+        {"way": way, "suite": suite, "rate": "5 a second", "found": found, "false": 1}
+        for way, found in (("outline", 2), ("posture", 3))
+        for suite in ("hare", "caucafall")
+    ]
+    env = {"hardware": {}, "git": "abc", "timestamp_utc": "now"}
+    doc = {"schema": "oculyx.posture-slow/1", "env": env, "falls": 9, "others": 9, "rows": rows}
+    assert "| 5 a second | 4 | 6 | 2 | 2 |" in report.render(doc)

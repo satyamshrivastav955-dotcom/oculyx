@@ -10,7 +10,8 @@ Why Oculyx is built the way it is. Each entry gives the decision, the evidence a
 | | [D-005](#d-005-the-network-is-opt-in) The network is opt-in | in force |
 | | [D-020](#d-020-nothing-in-the-code-for-later) Nothing in the code "for later" | in force |
 | **Seeing** | [D-002](#d-002-rf-detr-nano-finds-people) RF-DETR Nano finds people | in force |
-| | [D-022](#d-022-repair-the-rule-before-adding-a-pose-model) Repair the rule before adding a pose model | in force |
+| | [D-022](#d-022-repair-the-rule-before-adding-a-pose-model) Repair the rule before adding a pose model | in force; what it could not repair led to D-030 |
+| | [D-030](#d-030-the-posture-beside-the-outline-as-a-setting) The posture beside the outline, as a setting | to be decided: the default or not |
 | | [D-019](#d-019-three-separate-questions-about-an-incident) Three separate questions about an incident | in force |
 | **Understanding** | [D-018](#d-018-a-vision-model-checks-but-doubt-raises-the-alarm) A vision model checks, but doubt raises the alarm | in force |
 | | [D-023](#d-023-more-pictures-no-foveation) More pictures, no foveation | in force |
@@ -24,7 +25,7 @@ Why Oculyx is built the way it is. Each entry gives the decision, the evidence a
 | | [D-014](#d-014-pytorch-is-part-of-the-product) PyTorch is part of the product | in force |
 | | [D-029](#d-029-full-speed-awake-and-no-busy-waiting) Full speed, awake, and no busy waiting | in force |
 | **Measuring** | [D-006](#d-006-the-benchmark-came-first) The benchmark came first | in force |
-| | [D-010](#d-010-datasets-are-for-measuring-only) Datasets are for measuring only | in force |
+| | [D-010](#d-010-omnifalls-labels-are-for-measuring-only) OmniFall's labels are for measuring only | in force |
 | | [D-011](#d-011-every-download-is-pinned-and-checked) Every download is pinned and checked | in force |
 | **Given up** | [What turned out differently](#what-turned-out-differently) | |
 
@@ -79,9 +80,24 @@ camera keeps the outline of somebody standing. Again the boxes were enough, beca
 
 *Evidence against:* the [third test](../BENCHMARKS.md#the-third-test-new-people-under-surveillance-cameras). Under steep cameras the
 rule never fired in 84 of 266 falls, although the detector saw the person nearly all the time. This is no lack of memory, and no
-further addition to the outline is planned. A pose model with a permissive licence comes next.
+further addition to the outline is planned. A pose model with a permissive licence was compared next (D-030).
 
 *Cost:* the outline cannot tell a fall from lying down quickly. That is what the vision model is for.
+
+### D-030 The posture beside the outline, as a setting
+RF-DETR's pose model (Apache-2.0) finds 17 points of each body, and a small network judges three seconds of them. It works beside
+the outline rule: either may report, and only the vision model dismisses. On people on whom neither was designed
+[it finds 156 instead of 110 of 230 falls](../BENCHMARKS.md#the-posture-of-the-body-beside-the-outline), with 23 instead of 18 false
+alarms in 721 clips.
+
+- **Why not the default yet:** one of four conditions that were fixed beforehand is missed, 8.4 instead of ten pictures a second while the
+  vision model works without a pause. The present version misses it too. Changing a condition after the result is a decision for a
+  person, not for whoever built it.
+- **Why both rules:** they miss different falls, and a second opinion that can only add costs few false alarms, because the vision model
+  sees each one.
+- **Two reports of one fall** are one incident. If the first is dismissed while the second is waiting, the second gets a check of its own.
+
+*Cost:* twice the time per picture, no use without a graphics card, and a network that was trained on acted falls in three rooms.
 
 ### D-019 Three separate questions about an incident
 Whether the person is still down, whether the vision model believes in a fall, and what a human says about it are
@@ -219,9 +235,10 @@ detector, rule, prompt and settings. It uses the product's packages, never the o
 The people are split, not the clips: three for development, one held out. Rates come with 95% intervals, because the
 numbers are small.
 
-### D-010 Datasets are for measuring only
-Nothing is trained. The labels of OmniFall may not be used commercially, so they only measure, are downloaded by whoever
-wants to repeat the measurement, and are not in this repository. No video is.
+### D-010 OmniFall's labels are for measuring only
+They may not be used commercially, so they only measure, are downloaded by whoever wants to repeat the measurement, and are not
+in this repository. No video is. The posture network (D-030) is the only thing that is trained here, and only with what the authors of
+the clips say themselves: a fall or none ([LICENSES.md](../LICENSES.md#the-posture-network)).
 
 ### D-011 Every download is pinned and checked
 Models and datasets come from a list with fixed versions, sizes and checksums; hosts that are not on the list are refused,
@@ -237,7 +254,7 @@ Kept because a wrong turn explains the design, too.
 | Foveation was the central idea after that | Measured, and it did not help (D-023) |
 | Faster decoding (CUDA graphs) and a compressed cache (KIVI) | The verdict is the probability of the first word, so there is nothing to decode. Only the sentence would come sooner, and it comes after the alarm |
 | MQTT and Home Assistant (D-004, D-009) | One phone notification was needed first. A webhook reaches Home Assistant |
-| Pose instead of boxes (D-016) | The misses had other causes (D-022) |
+| Pose instead of boxes (D-016) | The misses had other causes (D-022). Much later it helped, beside the boxes (D-030) |
 | Three processes (D-015), ONNX and llama.cpp (D-014) | One process and PyTorch, see above |
 | Hardware tiers and probing of runtimes (D-007) | One supported kind of computer. The doctor tries the real thing |
 | ChromaDB for the search | Not needed for some hundred sentences (D-027) |

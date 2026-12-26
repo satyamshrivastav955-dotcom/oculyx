@@ -30,6 +30,9 @@ its record differ, or if a record is not shown here.
 - On the three people it was developed on Oculyx finds 59 of 61, on a fourth person of the same dataset 16 of 17.
 - **The vision model earns its place, at a price.** In the latest test it silenced 73 of the rule's 91 false alarms, and 13 of 136
   real falls with them. In the two tests before, it had dismissed nothing.
+- **Judging the posture of the body as well finds far more:** 156 instead of 110 of 230 falls, with a false alarm in 23 instead of
+  18 of 721 other clips. It is a setting and not yet the default, because it missed one condition that was fixed beforehand.
+  [More below](#the-posture-of-the-body-beside-the-outline).
 - **A message is sent about four seconds after a fall begins.**
 - **It keeps up with ten pictures a second** on a laptop, with 3.5 of 6 GB of graphics memory in use, also while it checks a
   fall.
@@ -149,6 +152,95 @@ Falls found: 123 of 266, 0.46 [0.32-0.58]. With a second alarm in the same clip:
   the interval slightly too narrow (0.33 to 0.57). It is corrected above, by scoring the saved
   answers of the one run again; no alarm changed.
 - **These clips are no longer unseen.** The other 4,522 clips of HARE were not downloaded and can serve for a next test.
+
+### The posture of the body beside the outline
+
+An outline says little when the camera looks down steeply or a fall is slow. RF-DETR's pose model finds 17 points of each body
+instead, and a small network (three times 44,000 parameters, in numpy) judges three seconds of their movement. It works *beside*
+the present rule: either may report a possible fall, and only the vision model dismisses.
+
+**The rules of the comparison** were committed (`b547d13`) before anything was built, and the finished version (`98a4ca9`) before the
+check ran, once. The posture replaces the present way only if all four conditions hold on people on whom neither was designed:
+
+| Condition | Present version | With the posture | |
+|---|---|---|---|
+| at least 97 of 188 falls in HARE | 78 | 116 | met |
+| at least 32 of 42 falls in the other two | 32 | 40 | met |
+| a false alarm in at most 27 of 721 everyday clips | 18 | 23 | met |
+| ten pictures a second while the vision model works, within 6 GB | 9.0, 3.5 GB | 8.4, 3.4 GB | **missed**; the memory is fine |
+
+<!-- generated:posture -->
+Outline: `fall-bbox-v3+rfdetr-nano-t0.15@10fps+confirm:qwen3vl-2b-nf4-f16-s640-fall-confirm-v1[0.3-0.7]`.
+Posture: `fall-bbox-v3+posture-v1+rfdetr-pose-t0.15@10fps+confirm:qwen3vl-2b-nf4-f16-s640-fall-confirm-v1[0.3-0.7]`.
+NVIDIA GeForce RTX 4050 Laptop GPU, commit `98a4ca9`, 2026-12-26T10:13:21+00:00.
+
+| People of the check | Falls | Found by the outline | Found with the posture | Other clips | False alarm, outline | False alarm, posture |
+|---|---|---|---|---|---|---|
+| HARE | 188 | 78 | 116 | 676 | 11 | 16 |
+| CAUCAFall | 25 | 16 | 23 | 25 | 1 | 1 |
+| GMDCSA24 | 17 | 16 | 17 | 20 | 6 | 6 |
+| **All** | 230 | 110 | 156 | 721 | 18 | 23 |
+
+Falls that only the second finds: 48. Falls that only the first finds: 2.
+<!-- /generated:posture -->
+
+- **It finds 156 instead of 110 of 230 falls**, and loses only 2 that the outline finds. In HARE that is 0.62 [0.39-0.80] instead of
+  0.41 [0.24-0.57], with intervals from drawing people. All three named people who fall there gain: 12 to 18 of 24, 33 to 44
+  of 52, and 9 to 16 of 44.
+- **Five more false alarms in 721 clips:** 8 new ones, 5 of them somebody walking, and 3 old ones gone.
+- **This is not a test on a new home.** The people are others than those of the design, but the rooms and cameras are the same, and
+  the network may have learned them. In 68 falls of HARE the person is not named and may be one of the design. A next test needs
+  other rooms.
+- **What it still misses in HARE:** in 60 of 72 falls neither rule reports anything, and 12 are dismissed or noticed too late.
+- **It needs the graphics card.** On the processor alone it manages 1.3 pictures a second, the present detector 7.6.
+
+**The speed condition was missed, and the present version misses it as well** (9.0): it asked for more than the product has ever done. It
+is measured under a check that never ends; in a home a check takes three seconds after a possible fall. So does it matter? Looked
+at after the result, with the rules alone, on the design people and with networks that never saw them:
+
+<!-- generated:posture-slow-dev -->
+People of the design: 164 falls, 361 other clips. NVIDIA GeForce RTX 4050 Laptop GPU, commit `4f1b61b`, 2026-12-26T10:30:50+00:00.
+
+| Pictures that arrive | Falls noticed, outline | Falls noticed, with posture | False reports, outline | False reports, with posture |
+|---|---|---|---|---|
+| 10 a second | 128 | 151 | 39 | 38 |
+| 8 a second: 0.4 s without any in every 2 s, as during a check | 118 | 146 | 38 | 40 |
+| 5 a second | 124 | 145 | 27 | 34 |
+| 3.3 a second | 112 | 148 | 29 | 35 |
+| 2 a second | 72 | 104 | 16 | 17 |
+<!-- /generated:posture-slow-dev -->
+
+With the gaps that a check causes, the posture finds more than the present version does without any. That is an argument for changing the
+condition, but a condition that is changed after the result is no condition. **So the present version stays the default for now**, and
+the posture is a setting: `detector.size = "pose"`.
+
+<!-- generated:speed-pose -->
+13th Gen Intel(R) Core(TM) i5-13450HX, NVIDIA GeForce RTX 4050 Laptop GPU, commit `98a4ca9`, 2026-12-26T10:22:51+00:00. Before the test, other programs used 9% of the processor and 6% of the graphics card.
+
+| Situation | Pictures per second | Time per picture: mean, median, slowest 5% (ms) | Longest gap (s) | Processor cores kept busy | GPU load | GPU clock (MHz) | GPU power (W) |
+|---|---|---|---|---|---|---|---|
+| Recorded video, as fast as possible | 25.9 | 38, 37, 51 |  | 1.0 | 40% | 2715 | 42.7 |
+| Camera, vision model idle | 10.0 | 58, 56, 73 | 0.13 | 0.6 | 35% | 1319 | 15.8 |
+| The same with PyTorch's usual number of threads | 10.0 | 55, 54, 64 | 0.12 | 9.3 | 38% | 1008 | 11.1 |
+| The same, if Windows were allowed to slow down a hidden program | 5.6 | 179, 180, 219 | 0.27 | 1.0 | 29% | 929 | 9.6 |
+| Camera, vision model checking falls without a pause | 8.4 | 99, 75, 346 | 0.43 | 1.4 | 50% | 2668 | 47.2 |
+| Camera, vision model loading (the product waits instead) | 3.6 | 268, 125, 772 | 1.78 |  |  |  |  |
+| Camera, detector on the processor | 1.3 | 762, 772, 790 | 0.82 | 9.9 | 1% | 230 | 3.4 |
+
+| Vision model | Verdict (s) | Description (s) |
+|---|---|---|
+| alone | 0.80 | 1.42 |
+| while watching | 0.88 | 2.28 |
+
+| | Loading (s) | System memory (MB) | Oculyx's peak GPU memory (MB) | All GPU memory in use (MB) |
+|---|---|---|---|---|
+| detector | 13.9 | 1965 | 344 | 1441 |
+| detector and vision model | + 12.6 | 2384 | 2372 | 3487 of 6140 |
+<!-- /generated:speed-pose -->
+
+Things found on the way: in four of ten pictures the pose model reports somebody twice, with almost the same box, which confused who
+is who. That was noticed on the design people and repaired before the check, which is why the version was frozen twice. And compiling the model makes it a quarter faster, but then it sees a different number of
+people in 28 of 150 pictures, so that is not used.
 
 ### Ten new people in a new room
 
@@ -572,12 +664,18 @@ uv run oculyx-bench fetch hare/ --yes                                           
 uv run oculyx-bench prepare hare
 uv run python -m oculyx.bench.whole_clips --suite hare --suite-dir data/suites/hare --out bench/records/hare.json
 
+uv run oculyx-bench fetch rfdetr/pose --yes                                                # the posture, 164 MB
+uv run python experiments/posture.py see                                                   # 80 minutes
+uv run python experiments/posture_model.py cv && uv run python experiments/posture_model.py fit    # trains
+uv run python experiments/posture.py design && uv run python experiments/posture.py slow
+uv run python experiments/posture.py check
+
 uv run python experiments/verification.py          # what the vision model should see
 uv run python experiments/detectors.py             # detector size
 uv run python experiments/robustness.py pictures   # poor pictures
 uv run python experiments/robustness.py timing     # slow computers, lost pictures and getting up
 uv run python experiments/delay.py                 # from the fall to the message
-uv run python experiments/speed.py
+uv run python experiments/speed.py                 # and with: --detector pose --out bench/records/speed-pose.json
 uv run python experiments/memory_full.py
 uv run python experiments/soak.py
 uv run python experiments/search.py describe && uv run python experiments/search.py search

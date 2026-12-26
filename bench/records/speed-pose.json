@@ -1,0 +1,143 @@
+{
+ "schema": "oculyx.speed/1",
+ "env": {
+  "oculyx_core": "0.1.0",
+  "oculyx_bench": "0.1.0",
+  "git": "98a4ca9",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "opencv": "5.0.0",
+  "hardware": {
+   "os": "Windows",
+   "machine": "AMD64",
+   "cpu_name": "13th Gen Intel(R) Core(TM) i5-13450HX",
+   "cpu_threads": 16,
+   "ram_total_mb": 16091,
+   "gpus": [
+    {
+     "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+     "vram_total_mb": 6141,
+     "vram_free_mb": 5622,
+     "driver": "581.86"
+    }
+   ]
+  },
+  "full_speed": true,
+  "timestamp_utc": "2026-12-26T10:22:51+00:00"
+ },
+ "computer_before": {
+  "gpu_watts": 8.0,
+  "gpu_percent": 6,
+  "gpu_mhz": 1179,
+  "processor_percent": 9,
+  "cores_busy": 0.01
+ },
+ "detector_load_s": 13.9,
+ "as_fast_as_possible": {
+  "pictures_per_s": 25.9,
+  "ms_mean": 38.5,
+  "ms_p50": 36.6,
+  "ms_p95": 50.7,
+  "gpu_watts": 42.7,
+  "gpu_percent": 40,
+  "gpu_mhz": 2715,
+  "processor_percent": 22,
+  "cores_busy": 0.98
+ },
+ "watching": {
+  "seconds": 15.1,
+  "pictures_per_s": 10.02,
+  "ms_mean": 58.2,
+  "ms_p50": 56.4,
+  "ms_p95": 72.9,
+  "longest_gap_s": 0.13,
+  "gpu_watts": 15.8,
+  "gpu_percent": 35,
+  "gpu_mhz": 1319,
+  "processor_percent": 18,
+  "cores_busy": 0.61
+ },
+ "memory_detector": {
+  "process_ram_mb": 1965,
+  "gpu_peak_mb": 344,
+  "gpu_used_mb": 1441,
+  "gpu_total_mb": 6140
+ },
+ "watching_with_usual_threads": {
+  "seconds": 15.1,
+  "pictures_per_s": 10.03,
+  "ms_mean": 55.3,
+  "ms_p50": 54.4,
+  "ms_p95": 64.5,
+  "longest_gap_s": 0.12,
+  "gpu_watts": 11.1,
+  "gpu_percent": 38,
+  "gpu_mhz": 1008,
+  "processor_percent": 62,
+  "cores_busy": 9.27,
+  "threads": 10
+ },
+ "watching_slowed_down": {
+  "seconds": 15.0,
+  "pictures_per_s": 5.6,
+  "ms_mean": 178.6,
+  "ms_p50": 179.5,
+  "ms_p95": 218.7,
+  "longest_gap_s": 0.27,
+  "gpu_watts": 9.6,
+  "gpu_percent": 29,
+  "gpu_mhz": 929,
+  "processor_percent": 22,
+  "cores_busy": 0.96
+ },
+ "watching_while_loading": {
+  "seconds": 12.7,
+  "pictures_per_s": 3.63,
+  "ms_mean": 267.7,
+  "ms_p50": 125.0,
+  "ms_p95": 771.5,
+  "longest_gap_s": 1.78
+ },
+ "vision_load_s": 12.6,
+ "vision_alone": {
+  "verdict_s": 0.8,
+  "sentence_s": 1.42
+ },
+ "watching_while_checking": {
+  "seconds": 25.4,
+  "pictures_per_s": 8.44,
+  "ms_mean": 99.3,
+  "ms_p50": 74.7,
+  "ms_p95": 346.1,
+  "longest_gap_s": 0.43,
+  "gpu_watts": 47.2,
+  "gpu_percent": 50,
+  "gpu_mhz": 2668,
+  "processor_percent": 25,
+  "cores_busy": 1.4
+ },
+ "vision_while_watching": {
+  "verdict_s": 0.88,
+  "sentence_s": 2.28
+ },
+ "memory_both": {
+  "process_ram_mb": 2384,
+  "gpu_peak_mb": 2372,
+  "gpu_used_mb": 3487,
+  "gpu_total_mb": 6140
+ },
+ "cpu_detector_load_s": 3.2,
+ "watching_on_processor": {
+  "seconds": 12.2,
+  "pictures_per_s": 1.31,
+  "ms_mean": 762.4,
+  "ms_p50": 771.5,
+  "ms_p95": 790.0,
+  "longest_gap_s": 0.82,
+  "gpu_watts": 3.4,
+  "gpu_percent": 1,
+  "gpu_mhz": 230,
+  "processor_percent": 77,
+  "cores_busy": 9.89
+ }
+}

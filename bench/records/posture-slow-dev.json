@@ -1,0 +1,242 @@
+{
+ "schema": "oculyx.posture-slow/1",
+ "env": {
+  "oculyx_core": "0.1.0",
+  "oculyx_bench": "0.1.0",
+  "git": "4f1b61b",
+  "python": "3.12.14",
+  "numpy": "2.5.4",
+  "opencv": "5.0.0",
+  "hardware": {
+   "os": "Windows",
+   "machine": "AMD64",
+   "cpu_name": "13th Gen Intel(R) Core(TM) i5-13450HX",
+   "cpu_threads": 16,
+   "ram_total_mb": 16091,
+   "gpus": [
+    {
+     "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+     "vram_total_mb": 6141,
+     "vram_free_mb": 5713,
+     "driver": "581.86"
+    }
+   ]
+  },
+  "full_speed": true,
+  "timestamp_utc": "2026-12-26T10:30:50+00:00"
+ },
+ "falls": 164,
+ "others": 361,
+ "rows": [
+  {
+   "way": "outline",
+   "suite": "caucafall",
+   "rate": "10 a second",
+   "found": 22,
+   "false": 0
+  },
+  {
+   "way": "outline",
+   "suite": "caucafall",
+   "rate": "8 a second: 0.4 s without any in every 2 s, as during a check",
+   "found": 17,
+   "false": 0
+  },
+  {
+   "way": "outline",
+   "suite": "caucafall",
+   "rate": "5 a second",
+   "found": 20,
+   "false": 0
+  },
+  {
+   "way": "outline",
+   "suite": "caucafall",
+   "rate": "3.3 a second",
+   "found": 17,
+   "false": 0
+  },
+  {
+   "way": "outline",
+   "suite": "caucafall",
+   "rate": "2 a second",
+   "found": 13,
+   "false": 1
+  },
+  {
+   "way": "outline",
+   "suite": "gmdcsa24",
+   "rate": "10 a second",
+   "found": 59,
+   "false": 9
+  },
+  {
+   "way": "outline",
+   "suite": "gmdcsa24",
+   "rate": "8 a second: 0.4 s without any in every 2 s, as during a check",
+   "found": 57,
+   "false": 7
+  },
+  {
+   "way": "outline",
+   "suite": "gmdcsa24",
+   "rate": "5 a second",
+   "found": 57,
+   "false": 9
+  },
+  {
+   "way": "outline",
+   "suite": "gmdcsa24",
+   "rate": "3.3 a second",
+   "found": 53,
+   "false": 7
+  },
+  {
+   "way": "outline",
+   "suite": "gmdcsa24",
+   "rate": "2 a second",
+   "found": 32,
+   "false": 4
+  },
+  {
+   "way": "outline",
+   "suite": "hare",
+   "rate": "10 a second",
+   "found": 47,
+   "false": 30
+  },
+  {
+   "way": "outline",
+   "suite": "hare",
+   "rate": "8 a second: 0.4 s without any in every 2 s, as during a check",
+   "found": 44,
+   "false": 31
+  },
+  {
+   "way": "outline",
+   "suite": "hare",
+   "rate": "5 a second",
+   "found": 47,
+   "false": 18
+  },
+  {
+   "way": "outline",
+   "suite": "hare",
+   "rate": "3.3 a second",
+   "found": 42,
+   "false": 22
+  },
+  {
+   "way": "outline",
+   "suite": "hare",
+   "rate": "2 a second",
+   "found": 27,
+   "false": 11
+  },
+  {
+   "way": "posture",
+   "suite": "caucafall",
+   "rate": "10 a second",
+   "found": 23,
+   "false": 1
+  },
+  {
+   "way": "posture",
+   "suite": "caucafall",
+   "rate": "8 a second: 0.4 s without any in every 2 s, as during a check",
+   "found": 23,
+   "false": 0
+  },
+  {
+   "way": "posture",
+   "suite": "caucafall",
+   "rate": "5 a second",
+   "found": 22,
+   "false": 0
+  },
+  {
+   "way": "posture",
+   "suite": "caucafall",
+   "rate": "3.3 a second",
+   "found": 23,
+   "false": 0
+  },
+  {
+   "way": "posture",
+   "suite": "caucafall",
+   "rate": "2 a second",
+   "found": 17,
+   "false": 0
+  },
+  {
+   "way": "posture",
+   "suite": "gmdcsa24",
+   "rate": "10 a second",
+   "found": 60,
+   "false": 11
+  },
+  {
+   "way": "posture",
+   "suite": "gmdcsa24",
+   "rate": "8 a second: 0.4 s without any in every 2 s, as during a check",
+   "found": 60,
+   "false": 10
+  },
+  {
+   "way": "posture",
+   "suite": "gmdcsa24",
+   "rate": "5 a second",
+   "found": 59,
+   "false": 11
+  },
+  {
+   "way": "posture",
+   "suite": "gmdcsa24",
+   "rate": "3.3 a second",
+   "found": 57,
+   "false": 10
+  },
+  {
+   "way": "posture",
+   "suite": "gmdcsa24",
+   "rate": "2 a second",
+   "found": 43,
+   "false": 6
+  },
+  {
+   "way": "posture",
+   "suite": "hare",
+   "rate": "10 a second",
+   "found": 68,
+   "false": 26
+  },
+  {
+   "way": "posture",
+   "suite": "hare",
+   "rate": "8 a second: 0.4 s without any in every 2 s, as during a check",
+   "found": 63,
+   "false": 30
+  },
+  {
+   "way": "posture",
+   "suite": "hare",
+   "rate": "5 a second",
+   "found": 64,
+   "false": 23
+  },
+  {
+   "way": "posture",
+   "suite": "hare",
+   "rate": "3.3 a second",
+   "found": 68,
+   "false": 25
+  },
+  {
+   "way": "posture",
+   "suite": "hare",
+   "rate": "2 a second",
+   "found": 44,
+   "false": 11
+  }
+ ]
+}
