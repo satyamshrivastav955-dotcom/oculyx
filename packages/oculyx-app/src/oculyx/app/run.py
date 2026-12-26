@@ -171,16 +171,30 @@ def encode_jpeg(image: np.ndarray) -> bytes:
     return jpeg.tobytes()
 
 
+WATCHED_BGR, DOWN_BGR = (31, 191, 255), (45, 64, 229)  # the dashboard's yellow and red
+
+
 def draw(frame: Frame, tracks: Sequence[Track], down: set[int]) -> np.ndarray:
-    """A copy of the frame with a box per person, red while they are down."""
+    """A copy of the frame with corner marks around each person, and a full red box while they are down."""
     image: np.ndarray = frame.image.copy()
+    height, width = image.shape[:2]
+    line = max(2, round(height / 240))
     for t in tracks:
         x1, y1, x2, y2 = (round(v) for v in t.detection.box)
-        is_down = t.track_id in down
-        colour = (0, 0, 255) if is_down else (0, 200, 0)
-        cv2.rectangle(image, (x1, y1), (x2, y2), colour, 2)
-        label = f"{'DOWN ' if is_down else ''}#{t.track_id} {t.detection.score:.2f}"
-        cv2.putText(image, label, (x1, max(12, y1 - 5)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, colour, 1)
+        x1, y1, x2, y2 = max(x1, 0), max(y1, 0), min(x2, width - 1), min(y2, height - 1)
+        if t.track_id not in down:
+            arm = max(4, min(x2 - x1, y2 - y1) // 5)
+            for x, y, dx, dy in ((x1, y1, 1, 1), (x2, y1, -1, 1), (x1, y2, 1, -1), (x2, y2, -1, -1)):
+                corner = np.array([(x + dx * arm, y), (x, y), (x, y + dy * arm)], np.int32)
+                cv2.polylines(image, [corner], False, WATCHED_BGR, line, cv2.LINE_AA)
+            continue
+        cv2.rectangle(image, (x1, y1), (x2, y2), DOWN_BGR, line, cv2.LINE_AA)
+        scale = height / 700
+        (w, h), _ = cv2.getTextSize("Down", cv2.FONT_HERSHEY_SIMPLEX, scale, line)
+        top = max(y1 - 2 * h, 0)
+        cv2.rectangle(image, (x1, top), (x1 + w + h, top + 2 * h), DOWN_BGR, cv2.FILLED)
+        at = (x1 + h // 2, top + h + h // 2)
+        cv2.putText(image, "Down", at, cv2.FONT_HERSHEY_SIMPLEX, scale, (255, 255, 255), line, cv2.LINE_AA)
     return image
 
 
