@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { api, message } from "../api";
-import { Button, Panel, Problem, inputLook } from "./ui";
+import { Button, Eye, Problem, input } from "./ui";
 
 export function Login({ onDone }: { onDone: () => void }) {
   const [token, setToken] = useState("");
@@ -15,26 +15,30 @@ export function Login({ onDone }: { onDone: () => void }) {
     }
   }
   return (
-    <main className="mx-auto mt-24 max-w-sm px-4">
-      <Panel title="Open Oculyx">
-        <form onSubmit={submit}>
-          <label htmlFor="token" className="mb-1 block text-sm">
-            Access token from your settings file
-          </label>
-          <input
-            id="token"
-            type="password"
-            autoComplete="current-password"
-            className={inputLook}
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-          />
-          <Button primary type="submit" className="mt-3" disabled={!token}>
-            Open
-          </Button>
-          <Problem text={error} />
-        </form>
-      </Panel>
+    <main className="mx-auto max-w-sm px-4 pt-[18vh]">
+      <Eye look="off" className="size-14" />
+      <h1 className="mt-5 text-4xl font-bold tracking-tight">Open Oculyx</h1>
+      <form onSubmit={(e) => void submit(e)} className="mt-6">
+        <label htmlFor="token" className="mb-2 block font-semibold">
+          Access token
+        </label>
+        <input
+          id="token"
+          type="password"
+          autoComplete="current-password"
+          aria-describedby="token-hint"
+          className={input}
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+        />
+        <p id="token-hint" className="mt-2 text-soft">
+          It is in the settings file of the computer that runs Oculyx.
+        </p>
+        <Button look="primary" type="submit" className="mt-5 w-full" disabled={!token}>
+          Open
+        </Button>
+        <Problem text={error} />
+      </form>
     </main>
   );
 }

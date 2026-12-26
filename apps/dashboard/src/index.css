@@ -1,62 +1,120 @@
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 @import "tailwindcss";
 
+/* Colour only ever means something: the lamp says "watching", red says "fall", green says "up again".
+   Everything else is neutral. */
 @theme inline {
   --color-page: var(--page);
-  --color-panel: var(--panel);
+  --color-raised: var(--raised);
   --color-line: var(--line);
+  --color-edge: var(--edge);
   --color-ink: var(--ink);
   --color-soft: var(--soft);
-  --color-accent: var(--accent);
-  --color-on-accent: var(--on-accent);
+  --color-lamp: var(--lamp);
+  --color-on-lamp: #1b1503;
+  --color-night: var(--night);
   --color-alert: var(--alert);
-  --color-on-alert: var(--on-alert);
+  --color-alarm: #b3261a;
+  --color-mark: #e5402d;
   --color-warn: var(--warn);
-  --color-watched: var(--watched);
-  --color-mark: var(--mark);
   --color-good: var(--good);
+  --font-sans: "Atkinson Hyperlegible Next Variable", "Segoe UI", system-ui, sans-serif;
 }
 
 :root {
-  --page: #f3f5f5;
-  --panel: #ffffff;
-  --line: #d5dcdc;
-  --ink: #142022;
-  --soft: #55666a;
-  --accent: #0f5c63;
-  --on-accent: #ffffff;
-  --alert: #b3261e;
-  --on-alert: #ffffff;
-  --warn: #b26a00;
-  --good: #1f6b3a;
-  --watched: #0082a0;
-  --mark: #c42b21;
+  color-scheme: light;
+  --page: #f5f6f7;
+  --raised: #ffffff;
+  --line: #dcdfe3;
+  --edge: #868e98;
+  --ink: #15181c;
+  --soft: #575f69;
+  --lamp: #ffbf1f;
+  --night: #20242a;
+  --alert: #b3261a;
+  --warn: #8a5300;
+  --good: #1a7345;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0e1516;
-    --panel: #162022;
-    --line: #2b3a3d;
-    --ink: #e6eded;
-    --soft: #9bb0b3;
-    --accent: #6cc5cd;
-    --on-accent: #0b2528;
-    --alert: #ff9389;
-    --on-alert: #3a0905;
-    --warn: #f2b35e;
-    --good: #82d3a0;
-    --watched: #1fa3bb;
-    --mark: #f0625a;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #111316;
+  --raised: #1a1d21;
+  --line: #2c3036;
+  --edge: #6c747e;
+  --ink: #eef0f2;
+  --soft: #a0a8b2;
+  --lamp: #ffc533;
+  --night: #24282e;
+  --alert: #ff8476;
+  --warn: #ffc533;
+  --good: #67d09a;
 }
 
 body {
   background: var(--page);
   color: var(--ink);
-  font-family: "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+button,
+summary,
+[role="switch"] {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
+}
+.on-alarm :focus-visible {
+  outline-color: #ffffff;
+}
+
+/* The mark is an eye. It is open while somebody is being watched over. */
+.eye path,
+.eye circle {
+  transform-origin: 16px 16px;
+  transition:
+    transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    fill 200ms;
+}
+.eye[data-open="false"] path {
+  transform: scaleY(0.32);
+}
+.eye[data-open="false"] circle {
+  transform: scale(0);
+}
+
+@keyframes arrive {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.arrive {
+  animation: arrive 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

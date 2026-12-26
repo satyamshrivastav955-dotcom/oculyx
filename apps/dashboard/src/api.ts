@@ -1,3 +1,7 @@
+// Everything the pages need to know about the server: the shapes here, the requests in `backend.ts`.
+// The online demo is the same build with `demo/backend.ts` in its place (vite.config.ts).
+export { DEMO, EXAMPLES, api, media } from "./backend";
+
 export type Review = "" | "real" | "false_alarm";
 
 export interface Problem {
@@ -32,6 +36,7 @@ export interface Incident {
   person: number;
   wall: number;
   ts_start: number;
+  ts_detect: number;
   outcome: "down" | "recovered" | "lost";
   outcome_ts: number | null;
   last_seen_ts: number;
@@ -85,6 +90,9 @@ export interface Activity {
   incidents: { id: string; wall: number; dismissed: boolean }[];
 }
 
+/** How many incidents the list shows. Older ones are found by a question or in the day bar. */
+export const LISTED = 100;
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -93,51 +101,6 @@ export class ApiError extends Error {
     super(message);
   }
 }
-
-async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { "X-Oculyx": "1" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  let response: Response;
-  try {
-    response = await fetch(`/api/${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new ApiError(0, "Oculyx is not responding. Is it still running in the terminal?");
-  }
-  if (!response.ok) {
-    const problem: unknown = await response.json().catch(() => null);
-    const detail =
-      problem && typeof problem === "object" && "detail" in problem ? problem.detail : null;
-    throw new ApiError(
-      response.status,
-      typeof detail === "string" ? detail : `Request failed (${response.status})`,
-    );
-  }
-  return (await response.json()) as T;
-}
-
-/** How many incidents the list shows. Older ones are found by a question or in the activity strip. */
-export const LISTED = 100;
-
-export const api = {
-  status: () => call<Status>("status"),
-  incidents: () => call<Incident[]>(`incidents?limit=${LISTED}`),
-  incident: (id: string) => call<IncidentDetail>(`incidents/${id}`),
-  review: (id: string, review: Review) =>
-    call<IncidentDetail>(`incidents/${id}/review`, "PUT", { review }),
-  remove: (id: string) => call<{ ok: boolean }>(`incidents/${id}`, "DELETE"),
-  alerts: () => call<Alert[]>("alerts"),
-  acknowledge: (id: number) => call<{ ok: boolean }>(`alerts/${id}/acknowledge`, "POST"),
-  testAlert: () => call<{ ok: boolean }>("alerts/test", "POST"),
-  activity: (start: number, end: number) => call<Activity>(`activity?start=${start}&end=${end}`),
-  start: (source: string, vlm: boolean) => call<Status>("monitor", "POST", { source, vlm }),
-  stop: () => call<Status>("monitor", "DELETE"),
-  ask: (question: string) => call<Answer>("ask", "POST", { question }),
-  login: (token: string) => call<{ ok: boolean }>("login", "POST", { token }),
-};
 
 export function message(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong";

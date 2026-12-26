@@ -1,34 +1,38 @@
 import { useCallback, useEffect, useState } from "react";
 import { needAttention } from "./alerts";
-import { type Alert, ApiError, type Incident, type Status, api, message } from "./api";
+import { type Alert, ApiError, DEMO, type Incident, type Status, api, message } from "./api";
 import { useAnnouncer } from "./announce";
-import { ActivityStrip } from "./components/ActivityStrip";
-import { Alerts } from "./components/Alerts";
-import { Ask } from "./components/Ask";
-import { Attention } from "./components/Attention";
-import { Detail } from "./components/Detail";
-import { Health } from "./components/Health";
-import { Incidents } from "./components/Incidents";
-import { Live } from "./components/Live";
+import { AlarmBand } from "./components/AlarmBand";
+import type { Asked } from "./components/Ask";
+import { DemoNotice } from "./components/DemoNotice";
+import { IncidentsPage } from "./components/IncidentsPage";
 import { Login } from "./components/Login";
+import { NowPage } from "./components/NowPage";
+import { SettingsPage } from "./components/SettingsPage";
+import { Eye, type Look, favicon } from "./components/ui";
+import { headline } from "./headline";
+import { type Page, link, parse } from "./route";
+import { useTheme } from "./theme";
 
 const POLL_MS = 1500;
-
-/** Links in phone alerts end in #incident=<id>. */
-function linked(): string | null {
-  return /^#incident=([0-9a-f]+)$/.exec(window.location.hash)?.[1] ?? null;
-}
+const NOTHING_ASKED: Asked = { question: "", answer: null };
+const PAGES: [Page, string][] = [
+  ["now", "Now"],
+  ["incidents", "Incidents"],
+  ["settings", "Settings"],
+];
 
 export function App() {
   const [status, setStatus] = useState<Status | null>(null);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [chosen, setChosen] = useState<string | null>(linked);
-  const [deleted, setDeleted] = useState(0);
+  const [route, setRoute] = useState(() => parse(window.location.hash));
+  const [asked, setAsked] = useState(NOTHING_ASKED);
   const [needsLogin, setNeedsLogin] = useState(false);
   const [reached, setReached] = useState(true);
   const [error, setError] = useState("");
-  const { announce, ...announcer } = useAnnouncer();
+  const [theme, setTheme] = useTheme();
+  const { announce, turnSound, turnNotify, ...announcing } = useAnnouncer();
 
   const refresh = useCallback(async () => {
     try {
@@ -62,88 +66,101 @@ export function App() {
   }, [refresh]);
 
   useEffect(() => {
-    const follow = () => setChosen(linked());
+    const follow = () => {
+      setRoute(parse(window.location.hash));
+      window.scrollTo(0, 0);
+    };
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
   }, []);
 
+  const urgent = needAttention(alerts);
+  const now = status ? headline(status, incidents, reached, Date.now() / 1000) : null;
+  const look: Look = urgent.length ? "alarm" : now?.tone === "watching" ? "watching" : "off";
+  const title = urgent[0]?.title ?? now?.title;
+
+  useEffect(() => {
+    document.title = title ? `${title} · Oculyx` : "Oculyx";
+    const icon = document.querySelector<HTMLLinkElement>("link[rel=icon]");
+    if (icon) icon.href = favicon(look);
+  }, [title, look]);
+
   if (needsLogin) return <Login onDone={() => void refresh()} />;
 
-  function open(id: string) {
-    setChosen(id);
-    document.getElementById("incident")?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }
-  // The chosen one may be older than the list, or deleted: `Detail` asks for it and says so.
-  const selected = chosen ?? incidents[0]?.id ?? null;
-  const row = incidents.find((i) => i.id === selected);
-  const version = row
-    ? [row.outcome, row.outcome_ts, row.verification, row.description, row.review, row.keyframe, row.clip].join()
-    : "";
-  const dismissed = incidents.filter((i) => i.dismissed).length;
-  const urgent = needAttention(alerts);
-
   return (
-    <div className="mx-auto max-w-7xl px-4 py-5">
-      <header className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Oculyx</h1>
-        <p className="text-sm text-soft">
-          Runs only on this computer. It can miss falls, so do not rely on it for safety.
-        </p>
+    <div className="flex min-h-screen flex-col">
+      {DEMO ? <DemoNotice /> : null}
+      <AlarmBand alerts={urgent} incidents={incidents} onChange={() => void refresh()} onError={setError} />
+      <header className="border-b border-line">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          <a href={link.now} className="flex items-center gap-3 py-3 text-xl font-bold tracking-tight">
+            <Eye look={look} className="size-10" />
+            <span className="max-[26rem]:sr-only">Oculyx</span>
+          </a>
+          <nav aria-label="Pages" className="flex self-stretch">
+            {PAGES.map(([page, text]) => (
+              <a
+                key={page}
+                href={link[page]}
+                aria-current={route.page === page ? "page" : undefined}
+                className="-outline-offset-4! flex items-center border-b-3 border-transparent px-3 pt-0.75 text-soft hover:text-ink aria-[current=page]:border-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink sm:px-5"
+              >
+                {text}
+              </a>
+            ))}
+          </nav>
+        </div>
       </header>
-      {error ? (
-        <p role="alert" className="mb-4 rounded-md border border-alert px-3 py-2 text-sm text-alert">
-          {error}
+
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6">
+        {error && (reached || route.page !== "now" || !status) ? (
+          <p role="alert" className="mb-8 rounded-lg border border-alert px-4 py-3 text-alert">
+            {error}
+          </p>
+        ) : null}
+        {status && now ? (
+          route.page === "now" ? (
+            <NowPage
+              status={status}
+              reached={reached}
+              headline={now}
+              look={look}
+              incidents={incidents}
+              asked={asked}
+              onAsked={setAsked}
+              onStatus={setStatus}
+            />
+          ) : route.page === "incidents" ? (
+            <IncidentsPage
+              id={route.id}
+              incidents={incidents}
+              status={status}
+              onChanged={() => {
+                setAsked(NOTHING_ASKED); // the last answer may describe a deleted or corrected incident
+                void refresh();
+              }}
+            />
+          ) : (
+            <SettingsPage
+              status={status}
+              alerts={alerts}
+              announcing={announcing}
+              theme={theme}
+              onSound={turnSound}
+              onNotify={(on) => void turnNotify(on)}
+              onTheme={setTheme}
+              onChange={() => void refresh()}
+            />
+          )
+        ) : null}
+      </main>
+
+      <footer className="border-t border-line text-soft">
+        <p className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+          {DEMO ? "Oculyx runs only on your own computer." : "Runs only on this computer."} It can miss falls, so do not
+          rely on it for safety.
         </p>
-      ) : null}
-      {status ? (
-        <>
-          <Attention
-            alerts={urgent}
-            problems={status.problems}
-            onOpen={open}
-            onChange={() => void refresh()}
-            onError={setError}
-          />
-          <main className="grid items-start gap-4 lg:grid-cols-2">
-            <div className="grid min-w-0 gap-4">
-              <Live status={status} reached={reached} onChange={setStatus} />
-              <ActivityStrip
-                version={[incidents[0]?.id, incidents.length, dismissed, status.state].join()}
-                onOpen={open}
-              />
-              {/* A new key forgets the last answer, which may describe a deleted incident. */}
-              <Ask key={deleted} onOpen={open} />
-              <Alerts
-                rows={alerts}
-                push={status.push}
-                announcing={announcer}
-                onSound={announcer.turnSound}
-                onNotify={(on) => void announcer.turnNotify(on)}
-                onOpen={open}
-                onChange={() => void refresh()}
-              />
-              <Health status={status} />
-            </div>
-            <div className="grid min-w-0 gap-4">
-              <Incidents rows={incidents} selected={selected} onOpen={setChosen} />
-              <div id="incident" className="scroll-mt-4">
-                {selected ? (
-                  <Detail
-                    id={selected}
-                    version={version}
-                    status={status}
-                    onChanged={() => void refresh()}
-                    onDeleted={() => {
-                      setChosen(null);
-                      setDeleted((n) => n + 1);
-                    }}
-                  />
-                ) : null}
-              </div>
-            </div>
-          </main>
-        </>
-      ) : null}
+      </footer>
     </div>
   );
 }

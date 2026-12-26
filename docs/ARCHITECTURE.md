@@ -347,7 +347,7 @@ packages/
   oculyx-api/       HTTP API, access control
   oculyx-app/       the `oculyx` command, camera loop, health, retention
   oculyx-bench/     labels, metrics, runner, verified downloads, tables
-apps/dashboard/     React page, built into oculyx-api
+apps/dashboard/     React page, built into oculyx-api; src/demo plays a recording in place of the server
 experiments/        scripts behind the comparisons in BENCHMARKS.md
 bench/              records, baselines, list of downloads with checksums
 tools/              repository checks, API reference generator, labelling page

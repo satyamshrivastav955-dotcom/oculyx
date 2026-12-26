@@ -69,6 +69,8 @@ jobs:
         run: npm test
       - name: Type check and build
         run: npm run build
+      - name: Build the online demo
+        run: npm run demo
 
   # The processor-only image. The GPU image has the same steps but needs a graphics card, so it is not tested.
   container:

@@ -68,6 +68,9 @@ interval mean nothing.
 
 **The benchmark runs the product.** The same detector, tracker, rule, prompt and settings, in the same order.
 
+**The commits named here** are in the tag `full-history`. The history of `main` was condensed when it was published, so they are not
+on it.
+
 **Hardware:** a laptop with an NVIDIA GeForce RTX 4050 (6 GB), an Intel Core i5-13450HX and 16 GB of memory, on Windows 11.
 
 ## Falls

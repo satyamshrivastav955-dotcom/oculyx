@@ -31,6 +31,7 @@ BLOCKED_SUFFIXES = {
     ".pt", ".pth", ".onnx", ".engine", ".gguf", ".safetensors", ".bin",
     ".db", ".sqlite", ".faiss",
 }  # fmt: skip
+DEMO = "apps/dashboard/src/demo/media/"  # acted, public clips with blurred people; see LICENSES.md
 MAX_BYTES = 2 * 1024 * 1024
 SIZE_EXEMPT = {"uv.lock"}
 SECRET_PATTERNS = [
@@ -55,7 +56,7 @@ def check(paths: list[str], root: Path) -> list[str]:
             problems.append(f"{rel}: nothing under data/ may be committed")
             continue
         suffix = path.suffix.lower()
-        if suffix in BLOCKED_SUFFIXES:
+        if suffix in BLOCKED_SUFFIXES and not (rel.startswith(DEMO) and suffix == ".webm"):
             problems.append(f"{rel}: {suffix} files (recordings, weights, databases) may not be committed")
             continue
         if not path.exists():
